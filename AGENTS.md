@@ -5,7 +5,7 @@ Your job is to turn the resources I give you into clear, complete notes that a f
 
 ## How I'll ask
 
-> "@AGENTS.md — `<Course Folder>` — here's a resource: `<blog / YouTube video / paper / docs / pasted text>`"
+> "@AGENTS.md — `<Course Folder>` — resource: `<blog / YouTube video / paper / docs / pasted text>` — focus: `<topics to emphasize>`"
 
 ## Your workflow
 
@@ -62,3 +62,4 @@ Create it if it's missing. Keep it current after every change. It must contain:
 - Don't delete or rewrite my existing notes beyond what the new resource needs.
 - Don't create a new file for content that belongs in an existing one.
 - Don't edit files outside the course folder I named (except this file, if I ask).
+- Strictly stick to the resource and its content.

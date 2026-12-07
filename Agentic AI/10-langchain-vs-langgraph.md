@@ -1,0 +1,303 @@
+# LangChain vs. LangGraph: Why a Graph Framework for Agents
+
+> **In one line:** **LangChain** gives you the parts for LLM apps (models, prompts, retrievers, tools) and joins them in **straight-line chains**. **LangGraph** arranges those parts into a **graph** with branches, loops, shared state, pauses and crash recovery, which is what complex workflows and agents need.
+
+*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (especially the hiring example and the six traits) and [04 — Agent Architecture](04-agent-architecture-and-planning.md) (the **orchestrator**). It also helps to have built something small, such as in [09 — Build Your First Agent](09-build-your-first-agent.md).
+
+## Why it matters
+
+Building agentic apps from scratch in plain Python is hard. That's why **frameworks** exist: ready-made libraries such as **CrewAI**, Microsoft's **AutoGen** and newer agent SDKs. The CampusX playlist uses **LangGraph**, made by the team behind LangChain and one of the most popular agent frameworks.
+
+The key question this note answers: **for a given app, should you use LangChain or LangGraph?** The video answers it by taking one realistic workflow, trying to build it in LangChain, and listing where LangChain struggles.
+
+## Core concepts
+
+### 1. Quick recap: what LangChain is
+
+> "LangChain is an open-source library designed to simplify the process of building LLM-based applications." — CampusX
+
+An **LLM-based application** is any software with an LLM inside it: a chatbot inside a food-delivery app, or a browser plugin that lets you "chat with" a YouTube video. Building one means wiring many pieces together. LangChain gives you **modular building blocks** for this:
+
+| Building block | What it does |
+|---|---|
+| **Models** | One **unified interface** to talk to any LLM provider: OpenAI, Anthropic's Claude, Hugging Face models, Ollama (local models). Switching models needs few code changes. |
+| **Prompts** | Tools for designing and engineering prompts |
+| **Retrievers** | Fetch the relevant documents from a **vector store** or knowledge base. Used to build RAG apps. |
+| **Chains** | LangChain's headline feature (hence the name): **join components so each one's output becomes the next one's input automatically** |
+
+- **Analogy for a chain:** an assembly line. Each station does one job and passes the item to the next station.
+- **Technical example** (the video's prompt → LLM → output parser chain):
+
+```python
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+llm = ChatOpenAI()
+jd_prompt = PromptTemplate.from_template(
+    "Create a job description based on this hiring request: {request}"
+)
+jd_chain = jd_prompt | llm | StrOutputParser()   # `|` links the blocks into a chain
+
+jd = jd_chain.invoke({"request": "Remote backend engineer, 2-4 years of experience"})
+```
+
+**What LangChain is good at building:**
+1. **Simple conversational workflows:** a chatbot (prompt → LLM → show the reply, in a loop) or a text summarizer.
+2. **Multi-step (linear) workflows:** topic → LLM writes a detailed report → a second prompt asks for a summary → LLM → output parser.
+3. **RAG apps:** question → retriever fetches the matching text (the **context**) from your company documents → LLM answers. For example, "What's our leave policy?" or "How long is the notice period?"
+4. **Simple tool-using agents:** give the LLM a weather-API tool. Asked "What's the weather in Gurgaon?", the LLM calls the tool and formats the answer. (See [06](06-agent-tool-use.md) for how tool calling works.)
+
+### 2. The test case: an automated-hiring **workflow**
+
+The video turns the hiring scenario from [01](01-workflows-vs-agents.md) into a detailed flowchart. An important point first: **this flowchart is a workflow, not an agent.**
+- A **developer drew it in advance**, so it runs **the same way every time** (it's **static**).
+- In an **agent**, the LLM would decide the steps and their order, so the path could change on every run (it's **dynamic**).
+
+This is Anthropic's distinction from [01](01-workflows-vs-agents.md): workflows use "predefined code paths", while agents "dynamically direct their own processes". Both use LLMs. One is more autonomous, and the other is designed by humans.
+
+```mermaid
+flowchart TD
+    R([Hiring request]) --> C[Create JD - LLM]
+    C --> A{JD approved by human?}
+    A -->|No| C
+    A -->|Yes| P[Post JD - LinkedIn / Naukri APIs]
+    P --> W7[Wait 7 days]
+    W7 --> M[Monitor applications - LinkedIn API]
+    M --> E{Enough applications?<br/>threshold e.g. 20}
+    E -->|No| MOD[Modify JD: wider criteria,<br/>full-stack, higher salary]
+    MOD --> W2[Wait 48 hours]
+    W2 --> M
+    E -->|Yes| S[Shortlist - resume parser + LLM score]
+    S --> SCH[Schedule interviews - calendar + mail APIs]
+    SCH --> I[Conduct interviews - question bank, reminders]
+    I --> SEL{Candidate selected?}
+    SEL -->|No| REG[Send regret email]
+    SEL -->|Yes| OFF[Send offer letter - LLM + mail]
+    OFF --> ACC{Offer accepted?}
+    ACC -->|No| NEG[Human renegotiates] --> OFF
+    ACC -->|Yes| ON([Onboarding via HRMS:<br/>welcome email, KT session, laptop])
+```
+
+Now imagine coding this in LangChain. The video lists the problems one by one, and how LangGraph handles each.
+
+### 3. Challenge 1: complex control flow → graphs
+
+**Control flow** is the order steps run in, and the choice of what runs next. A chain is **linear**. This flowchart is **non-linear** in three ways:
+- **Conditional branches:** "enough applications?" sends you down one of two paths.
+- **Loops:** keep recreating the JD until it's approved.
+- **Jumps:** after "wait 48 hours", control jumps **back** to "monitor applications".
+
+**In LangChain**, there are no built-ins for branches, loops or jumps, so you write them yourself in Python. Here is a sketch of the video's example, just the "create JD until approved, then post" part:
+
+```python
+approved = False
+while not approved:                                    # Python loop: not LangChain
+    jd = jd_chain.invoke({"request": hiring_request})  # LangChain chain
+    approved = approve_jd(jd)                          # dummy function: ask a human
+post_jd(jd)                                            # dummy function
+```
+
+Code you write *outside* the library to stitch the flow together is called **glue code**. Here it's one small loop, but the full flowchart has many loops, branches and jumps. Lots of glue code is **hard to maintain, hard to debug and hard for a team to work on**. LangChain works really well for linear chains, but struggles once things become non-linear.
+
+**In LangGraph**, you draw the workflow as a **graph** (hence the name):
+- Each **task is a node**. A node is just a **plain Python function**.
+- **Edges** connect the nodes and decide the control flow.
+- **Conditional edges** pick the next node based on a condition, which gives you branches and loops.
+
+Because a graph is a non-linear data structure, any flowchart fits. A sketch of the same part in LangGraph:
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+class HiringState(TypedDict):          # the shared state (see Challenge 2)
+    request: str
+    jd: str
+    jd_approved: bool
+    jd_posted: bool
+
+def create_jd(state: HiringState):
+    return {"jd": jd_chain.invoke({"request": state["request"]})}   # still uses the LangChain chain
+
+def check_approval(state: HiringState):
+    return {"jd_approved": approve_jd(state["jd"])}
+
+def post_jd(state: HiringState):
+    return {"jd_posted": True}
+
+graph = StateGraph(HiringState)
+graph.add_node("create_jd", create_jd)
+graph.add_node("check_approval", check_approval)
+graph.add_node("post_jd", post_jd)
+
+graph.add_edge(START, "create_jd")
+graph.add_edge("create_jd", "check_approval")
+graph.add_conditional_edges(               # branch AND loop, with no while/if-else glue code
+    "check_approval",
+    lambda state: "post_jd" if state["jd_approved"] else "create_jd",
+)
+graph.add_edge("post_jd", END)
+
+app = graph.compile()
+app.invoke({"request": "Remote backend engineer, 2-4 years of experience"})
+```
+
+The video's point: **zero glue code**. You don't write the while loop or the if-else. LangGraph runs the loops, branches and jumps for you.
+
+> *About this code:* the video shows the same structure on screen (`hiring_request`, `create_jd`, `check_approval`, `post_jd` nodes and one conditional edge). The code above is a runnable-style sketch of it. LangGraph itself is taught later in the playlist.
+
+### 4. Challenge 2: state handling → stateful graphs
+
+**State** is the set of **data points the workflow needs, with their current values**. Those values **change as the workflow moves forward**. For the hiring workflow:
+
+| Data point | How it changes over time |
+|---|---|
+| `jd` | Empty at the start → filled at "Create JD" |
+| `jd_approved` | Set to true/false at the approval step |
+| `jd_posted` | True after "Post JD" |
+| `applications_count`, `min_applications` (e.g. 20) | Read at "Monitor applications" to decide the branch |
+| `shortlisted_candidates` (+ contact details) | Filled at "Shortlist" |
+| `offers_sent`, `offer_status`, `onboarding_status` | Filled near the end |
+
+Without tracking state, the workflow can't know where it is or where to go next.
+
+- **Analogy:** a patient's chart at a hospital. Every doctor and nurse reads it and adds to it, so the next person always knows the current situation.
+
+**In LangChain**, workflows are **stateless**: there's no built-in place to store and track key-value data like this. LangChain's **memory** feature is **conversational memory** (the chat history passed along so the LLM remembers the conversation), not workflow data. Your options are to treat the state as chat text, or to keep a **global dictionary** and update it by hand at every step. That's hectic and error-prone in a long workflow.
+
+**In LangGraph**, execution is **stateful**. When you build the graph, you define a **state object**, either a `TypedDict` (as above) or a **Pydantic** model (a Python library for typed data classes). The state is:
+- **Accessible to every node:** each node receives the state as input.
+- **Mutable:** each node can update it, and the updated state flows to the next node. In the code above, `create_jd` fills in `jd` and `check_approval` sets `jd_approved`.
+
+> **Clarification:** "stateless" here means LangChain chains have **no built-in shared workflow state**. Data still flows from one step to the next inside a chain.
+
+### 5. Challenge 3: event-driven execution → pause and resume
+
+A workflow can run in two ways:
+- **Sequential:** start to finish without stopping. This is how a LangChain chain runs: as soon as one block finishes, the next starts.
+- **Event-driven:** the workflow **pauses** midway and **waits for an outside trigger** (an **event**), then **resumes**.
+
+The hiring workflow is full of waits:
+- After posting, **wait 7 days**.
+- After modifying the JD, **wait 48 hours**.
+- After sending the offer, **wait for the candidate's reply** (accept or reject).
+
+**In LangChain**, chains weren't built to stop and continue days later. You'd have to split the flow into several chains, write outside Python code to track time and trigger the next chain, and **pass the state between chains by hand**. That means more glue code.
+
+**In LangGraph**, this is built in. Because the state is tracked all along, you can **save it** at any node using a **checkpointer**. The state can be saved in memory or in an external database. The workflow then pauses. When the trigger arrives, LangGraph loads the saved state and **resumes from exactly that point**.
+
+### 6. Challenge 4: fault tolerance → retries and recovery
+
+**Fault tolerance** means a system can **recover and keep working correctly after something goes wrong**. It matters most for **long-running workflows**, and the hiring flow can run for days or even months. There are two sizes of fault:
+
+| Fault | Example | LangChain | LangGraph |
+|---|---|---|---|
+| **Small** (one node fails) | The LinkedIn API is down when posting | You write your own handling | **Retry logic:** catch the error and try again after a while |
+| **Big** (the whole system stops) | The server (for example on AWS) or Docker container running the workflow crashes | **Start the whole chain again from the beginning.** LangChain assumes chains are short-lived. | **Recovery:** resume from the step where it stopped |
+
+LangGraph's recovery works because, after **every node**, it saves a **checkpoint**: a snapshot of the state at that moment, kept in a **persistence layer** (in memory or an external database). After a crash, LangGraph finds the last saved state, works out which node comes next, and continues from there.
+
+- **Analogy:** **saving your progress in a video game.** Quit at stage 3 today, and tomorrow you continue from stage 3, not stage 1.
+
+### 7. Challenge 5: human-in-the-loop → a "first-class citizen"
+
+**Human-in-the-loop (HITL)** means the workflow **pauses for a human decision** at certain points: approving the JD, or "may I post this on the job sites?" For risky actions, **accountability should stay with a human** ([01](01-workflows-vs-agents.md) lists HITL as an autonomy control).
+
+**In LangChain**, a chain can ask for input in the middle, but only for **short waits**. If a manager takes **24 hours** to approve, the script sits waiting the whole time, **using compute resources**, and may crash before the approval arrives. The workaround is to split the chain in two and pass the state across by hand, which means more glue code again.
+
+**In LangGraph**, HITL is a **first-class citizen**: designed in from the start, with its own section in the docs. The video reads from them:
+
+> "LangGraph allows you to pause execution indefinitely — for minutes, hours, or even days — until human input is received. This is possible because LangGraph checkpoints the graph state after every step, which allows the system to persist execution context and later resume the workflow, continuing from where it left off. This supports asynchronous human review or input without time constraints." — LangGraph docs, as quoted in the video
+
+Challenges 3, 4 and 5 share **one mechanism**: **stateful execution plus checkpoints**.
+
+### 8. Feature: nested workflows (subgraphs)
+
+In LangGraph, **any node can itself be a whole graph**.
+
+> "A subgraph is a graph that is used as a node in another graph — this is the concept of encapsulation applied to LangGraph." — LangGraph docs, as quoted in the video
+
+**Encapsulation** means hiding the details of a part inside a box with a simple outside.
+- **Example:** "Conduct interviews" is one box in the flowchart, but inside it there's a lot going on: generate questions for each candidate → round 1 → evaluate → round 2 → evaluate → round 3 → evaluate. Make that its own graph and plug it in as a single node. (Each graph has its **own state**. How the two states communicate is covered later in the playlist.)
+
+Two big uses:
+1. **Multi-agent systems:** several agents working together, each one its own subgraph. *Analogy:* a self-driving car with one agent for **sensor processing**, one for **driving**, one for **entertainment**, and a "**CEO**" agent coordinating the others.
+2. **Reusability:** build an "approval" subgraph once and reuse it wherever approval is needed (approve JD, approve posting, approve interview schedule). It works just like writing a **function** once and calling it many times.
+
+LangChain has no equivalent. If the outer workflow is already hard to build, a workflow inside it is even harder.
+
+### 9. Challenge 6: observability → full traces with LangSmith
+
+**Observability** is how easily you can **monitor, debug and understand what your workflow is doing at run time**. In production (the live system real users depend on), things go wrong: errors, crashes, or decisions you didn't expect.
+- **Example:** the agent ran **unlimited LinkedIn ads** and ran up a big bill. To **audit** it later, you need to trace back which steps and reasons led it there.
+
+**LangSmith** (from the LangChain team) is a tool for monitoring LLM apps. Connected to LangChain, it records each LLM call: the **prompt sent, the reply, the token count and the time taken**.
+
+| | LangChain + LangSmith | LangGraph + LangSmith |
+|---|---|---|
+| What gets traced | The LangChain parts only | Everything, because there's no glue code |
+| Blind spots | Your **glue code**. For example, it can't tell which loop iteration an LLM call belonged to. | None from glue code. LangGraph reports each step to LangSmith. |
+| Result | **Partial observability** | A full **chronological timeline**: which node ran, the state before and after each node, messages between human and agent, and when a human approved |
+
+> **Note:** The video promises "eight points" but covers **seven**: six challenges plus nested workflows, which it calls a feature rather than a challenge.
+
+## How it works: choosing between them
+
+> "LangGraph is an orchestration framework that enables you to build stateful, multi-step and event-driven workflows using LLMs. It's ideal for designing both single-agent and multi-agent agentic AI applications. Think of LangGraph as a **flowchart engine for LLMs**: you define the steps (nodes), how they're connected (edges), and the logic that governs the transitions. LangGraph takes care of state management, conditional branching, looping, pausing and resuming, and fault recovery: features essential for building robust, production-grade AI systems." — CampusX (summary slide)
+
+```mermaid
+flowchart TD
+    Q{What are you building?} -->|Straight line: prompt chain,<br/>summarizer, basic RAG| LC[LangChain chains]
+    Q -->|Branches, loops, HITL pauses,<br/>long waits, multi-agent| LG[LangGraph<br/>using LangChain components inside nodes]
+```
+
+| Use **LangChain** (chains) when... | Use **LangGraph** when you need... |
+|---|---|
+| The workflow is **simple and linear** | **Conditional paths** and **loops** |
+| Examples: a **prompt chain**, a **summarizer**, a **basic RAG** system | **Human-in-the-loop** steps |
+| | **Multi-agent** coordination |
+| | **Asynchronous, event-driven** execution (waits, triggers, long-running jobs) |
+
+**Don't drop LangChain.** LangGraph is **built on top of LangChain**. It doesn't replace it. Even complex workflows still need to call LLMs, write prompts and load documents, and those parts still come from LangChain: `ChatOpenAI`, `PromptTemplate`, retrievers, document loaders, text splitters and tools.
+- **LangChain** = the **components** (plus simple chains).
+- **LangGraph** = the **orchestration**: wiring components into a complex workflow.
+
+They are used **hand in hand**. In the code above, the `create_jd` node calls a LangChain chain.
+
+> **Note (things have moved since the video):** Since **LangChain 1.0** (late 2025), LangChain's own agent-building function runs **on LangGraph underneath**, so the two are even more tightly linked. The split in this note still holds: LangChain gives you components and quick agents, and LangGraph gives you fine control over the graph.
+
+## Examples / hands-on
+
+1. **Spot the shape.** For each app, say LangChain chain or LangGraph, and why:
+   - (a) Summarize a PDF into 5 bullets.
+   - (b) A support bot that escalates to a human and waits for their reply.
+   - (c) "Write code → run tests → if they fail, fix and retry up to 3 times."
+
+   *Answers:* (a) chain: linear. (b) LangGraph: HITL plus waiting. (c) LangGraph: a loop with a condition.
+2. **Name the state.** For workflow (c), list the state fields you'd need. One possible answer: `code`, `test_output`, `attempts`, `passed`.
+3. **Map the flowchart.** Take the hiring Mermaid diagram above. Mark every **conditional edge** (diamond), every **loop**, and every **wait** that needs pause/resume.
+
+## Common mistakes & misconceptions
+
+- **"LangGraph replaces LangChain."** No. LangGraph orchestrates, and LangChain still supplies the components.
+- **"A flowchart that uses LLMs is an agent."** If the developer fixed the path in advance, it's a **workflow**. It's an agent only when the LLM decides the path ([01](01-workflows-vs-agents.md)).
+- **"I'll just write a while loop around my chain."** That works for one loop. In a real workflow, the glue code grows until it's hard to maintain, debug and monitor.
+- **"LangChain memory = workflow state."** LangChain's memory is **conversation history**. Workflow state is structured data (`jd_approved`, `applications_count`...) that every step reads and updates.
+- **Keeping a script running while waiting for a human.** Long waits should **save state and pause**, not block a running process for hours.
+
+## Key takeaways
+
+- **LangChain** = modular building blocks (**models, prompts, retrievers, tools**) plus **chains**, where each output feeds the next input. Great for **linear** workflows: chatbots, summarizers, basic RAG, simple tool use.
+- **LangGraph** = an **orchestration framework**: workflows as **graphs** (nodes are Python functions, edges are control flow, conditional edges give branches and loops). It's a "flowchart engine for LLMs".
+- Building a complex workflow in LangChain needs lots of **glue code**. LangGraph handles **control flow, state, event-driven pauses, fault tolerance, HITL, subgraphs and observability** natively.
+- **State** = the workflow's evolving data points. LangChain chains are **stateless**. LangGraph is **stateful**: a shared, mutable `TypedDict`/Pydantic object passed through every node.
+- **Checkpoints** (a state snapshot after every node) let LangGraph **pause for days, retry, recover from crashes and wait for humans**, like saving a video game.
+- **Subgraphs** enable **multi-agent systems** and **reusable** sub-workflows. **LangSmith** gives LangGraph runs a **full timeline**.
+- Use LangChain chains for simple linear flows and LangGraph for anything non-linear, long-running or human-gated. **Use them together.**
+
+## Sources
+
+- [LangChain Vs LangGraph — CampusX, "Agentic AI using LangGraph" Video 3 (YouTube, July 4, 2025)](https://youtu.be/31qyMKNB2RA): the whole note. Transcript read from the auto-generated Hindi captions. Code shown on screen was reconstructed from the narration.
+- [Building Effective AI Agents — Anthropic](https://www.anthropic.com/research/building-effective-agents): the workflow vs. agent definitions the video quotes
+- LangGraph docs, "Human-in-the-loop" and "Subgraphs" sections: quoted in the video *(not read directly)*

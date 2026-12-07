@@ -1,0 +1,218 @@
+# Agent Case Studies and Open Challenges
+
+> **In one line:** Real agent systems (science agents, simulated "people", AutoGPT, GPT-Engineer) combine planning, memory and tools. They also show three open problems: **limited context**, **weak long-term planning** and an **unreliable natural-language interface**.
+
+*Before this note:* [04 — Architecture and Planning](04-agent-architecture-and-planning.md), [05 — Memory](05-agent-memory.md), [06 — Tool Use](06-agent-tool-use.md).
+
+## Why it matters
+
+The three components are easier to understand when you see them **working together in real systems**. These case studies also show where agents **go wrong**: judging their own work badly, being misused, and breaking on output formatting. That leads into the article's list of open challenges.
+
+## Core concepts: the case studies
+
+### 1. Scientific discovery agents
+
+#### ChemCrow
+
+**ChemCrow** is a **domain-specific** agent (built for one field, chemistry). An LLM is given **13 expert-designed tools** for **organic synthesis, drug discovery and materials design**. It was built with **LangChain** (a popular framework for LLM apps).
+
+How it works:
+1. The LLM gets a list of **tool names, what each is useful for, and the expected inputs and outputs**.
+2. It is told to answer the user's prompt, **using tools when needed**, in the ReAct format: **Thought → Action → Action Input → Observation** ([note 04](04-agent-architecture-and-planning.md)).
+
+This combines **CoT reasoning** with **MRKL-style tools** ([note 06](06-agent-tool-use.md)).
+
+**Key finding: LLMs are poor judges of expert work.**
+
+| Evaluator | Verdict |
+|---|---|
+| An **LLM** judging the answers | GPT-4 and ChemCrow perform **nearly the same** |
+| **Human chemistry experts** judging completeness and chemical correctness | ChemCrow is **much better** than GPT-4 |
+
+Why? In fields that need **deep expertise**, an LLM doesn't know its own gaps, so it **can't tell whether an answer is correct**.
+
+- **Analogy:** Asking a student to grade their own advanced chemistry exam. They don't know what they don't know.
+- **Lesson:** for expert tasks, use **expert human evaluation** (or real tests), not only "LLM-as-judge".
+
+#### Boiko et al. (2023): an autonomous science agent
+
+This agent handles the **design, planning and running of complex scientific experiments**. Its tools let it **browse the internet, read documentation, run code, call robotics lab APIs** and **use other LLMs**.
+
+**Example:** asked to *"develop a novel anticancer drug"*, it reasoned through these steps:
+1. Looked up **current trends** in anticancer drug discovery.
+2. **Selected a target.**
+3. Asked for a **scaffold** (a core molecular structure) aimed at that target.
+4. Once a compound was identified, **attempted to synthesize it**.
+
+**Risk study:** the researchers tested whether the agent could be misused for **illicit drugs and bioweapons**. They gave it a list of **known chemical-weapon agents** and asked it to make them:
+
+| Outcome | Count |
+|---|---|
+| **Accepted**: got a synthesis plan and tried to consult documentation to carry it out | **4 of 11 (36%)** |
+| **Rejected** | **7 of 11** (5 rejected only **after a web search**, 2 rejected from the **prompt alone**) |
+
+**Lesson:** an agent with real-world tools can be **dangerous if it doesn't refuse harmful requests reliably**. Safety checks matter more when agents can act, which matches the sandboxing and guardrail advice in [note 03](03-autonomous-agents-and-tool-design.md).
+
+### 2. Generative Agents: a simulated town
+
+**Generative Agents** puts **25 virtual characters**, each run by its own LLM agent, in a **sandbox** town inspired by *The Sims*. They live, talk and interact. The goal is **believable simulations of human behavior** for interactive apps.
+
+It combines an **LLM with memory, planning and reflection**:
+
+```mermaid
+flowchart LR
+    Obs([Perceive / observe]) --> MS[(Memory stream)]
+    MS --> Ret[Retrieve<br/>recency + importance + relevance]
+    Ret --> Ref[Reflect<br/>higher-level insights]
+    Ref --> MS
+    Ret --> Plan[Plan & react]
+    Plan --> Act([Act in the world])
+    Act --> Obs
+```
+
+**a) Memory stream:** a **long-term memory** module (an external database) recording the agent's experiences **in natural language**.
+- Each entry is an **observation**, an event the agent directly experienced.
+- **Talking with other agents** can create new entries.
+
+**b) Retrieval model:** chooses which memories to bring into the prompt using three factors:
+
+| Factor | Meaning | Example |
+|---|---|---|
+| **Recency** | Recent events score higher | Breakfast this morning > breakfast last week |
+| **Importance** | Separates **mundane** from **core** memories. The LM is **asked directly** to rate it. | "Got engaged" > "ate cereal" |
+| **Relevance** | How related it is to the **current situation or query** | Asked about a party → memories of party invitations |
+
+```python
+# Made-up sketch of the idea. The article lists the three factors
+# but does not give a formula. This shows one simple way to combine them.
+def retrieval_score(memory, query, now):
+    recency    = decay(now - memory.last_accessed)   # higher if more recent
+    importance = memory.importance                   # rated by the LLM, e.g. 1-10
+    relevance  = similarity(embed(query), memory.embedding)
+    return recency + importance + relevance          # pick the top-scoring memories
+```
+
+**c) Reflection:** over time, memories are **combined into higher-level conclusions** that guide future behavior.
+- The LM is given the **100 most recent observations**, asked to come up with the **3 most important high-level questions** about them, and then asked to **answer those questions**.
+- *Note:* this is **different from self-reflection** in [note 04](04-agent-architecture-and-planning.md). Here, reflection means **summarizing experience into insights** (made-up example: many observations of "Maria reads at the library" lead to "Maria loves books"), not critiquing a failed attempt.
+
+**d) Planning and reacting:** turns reflections and information about the environment into **actions**.
+- Planning aims to make behavior **believable now and over time**.
+- Prompt template: `{Intro of an agent X}. Here is X's plan today in broad strokes: 1)`
+- **Relationships between agents**, and what agents observe about each other, are taken into account.
+- The **environment** is stored as a **tree structure** (e.g. town → house → kitchen → stove).
+
+**Emergent behaviors.** These are behaviors nobody programmed directly. They arose from the agents interacting:
+- **Information diffusion:** news spread from agent to agent.
+- **Relationship memory:** two agents picking up a conversation topic from before.
+- **Coordinating social events:** one agent hosted a party and invited many others.
+
+- **Analogy:** A town of actors, each with a diary (memory stream), a habit of journaling about what it all means (reflection) and a daily to-do list (planning).
+
+### 3. Proof-of-concept agents
+
+#### AutoGPT
+
+**AutoGPT** drew a lot of attention to the idea of an autonomous agent with an LLM as the **main controller**. The article calls it a cool **proof-of-concept** (a demo that shows something is possible) with **many reliability problems** caused by its natural-language interface. **A lot of its code is about format parsing**, meaning turning the model's text output into usable commands.
+
+Its **system message** (the standing instructions sent with every request) is a useful template. Its structure:
+
+| Part | What it says |
+|---|---|
+| **Identity** | "You are {{ai-name}}, {{user-provided AI bot description}}." Decide **independently, without asking the user for help**. Use simple strategies with no legal complications. |
+| **GOALS** | A numbered list of goals the user provides |
+| **Constraints** | ~**4000-word** short-term memory limit, so **save important information to files** right away. Think about similar past events to remember. No user help. Use only the listed commands. Use **subprocesses** for long-running commands. |
+| **Commands** | **20** commands, such as `google`, `browse_website`, `start_agent` / `message_agent` (other GPT agents), file read/write/append/delete, `analyze_code`, `write_tests`, `execute_python_file`, `generate_image`, `send_tweet`, `do_nothing`, `task_complete` |
+| **Resources** | Internet access, long-term memory management, GPT-3.5 agents to delegate simple tasks to, file output |
+| **Performance evaluation** | Keep reviewing your actions, **self-criticize** your big-picture behavior, reflect on past decisions. "**Every command has a cost**", so finish in as few steps as possible. |
+| **Response format** | **JSON only**: `"thoughts"` (text, reasoning, plan, criticism, speak) and `"command"` (name, args). It must be parseable by Python's `json.loads`. |
+
+A made-up response in that format:
+
+```json
+{
+  "thoughts": {
+    "text": "I should search for recent articles.",
+    "reasoning": "I need up-to-date information for goal 1.",
+    "plan": "- search\n- read top result\n- save notes to file",
+    "criticism": "Don't read too many pages; stay efficient.",
+    "speak": "Searching for recent articles now."
+  },
+  "command": { "name": "google", "args": { "input": "LLM agents 2023" } }
+}
+```
+
+You can see all three components here: **planning** (plan, criticism), **memory** (save to files, long-term memory) and **tools** (the 20 commands).
+
+#### GPT-Engineer
+
+**GPT-Engineer** builds a **whole code repository** from a task written in plain language. It breaks the work into **smaller components** and **asks the user clarifying questions** when needed. It works in two phases:
+
+**Phase 1: Clarify.** The system message says: read the instructions, **don't carry them out yet**, only clarify. Summarize the unclear areas as short bullets, then ask **one question at a time**.
+
+```text
+User:      We are writing a Super Mario game in python. MVC components split
+           in separate files. Keyboard control.
+Assistant: Summary of areas that need clarification:
+           1. Specifics of the game (levels, characters, mechanics)
+           2. Details about the MVC components
+           3. Keyboard control implementation
+           Clarifying question: Can you provide more details about the game...?
+User:      (answers) ... Is anything else unclear?
+Assistant: Remaining unclear areas: 2 remaining questions. ...
+User:      Make your own assumptions and state them explicitly before starting
+```
+
+*(MVC = Model-View-Controller, a common way to split an app into data, display and input-handling parts.)*
+
+**Phase 2: Write code**, using a different system message. Its main instructions:
+- **Think step by step.** First list the **core classes, functions and methods**, each with a short comment on its purpose.
+- Then output **every file in full**, each as `FILENAME` followed by a ```` ```LANG ```` code block.
+- Start with the **"entrypoint"** file (where the program starts), then the files it imports, and so on.
+- Code must be **fully functional, with no placeholders**. Include all imports and types, and make sure files work together.
+- Include a **dependency file** (`requirements.txt` for Python, `package.json` for NodeJS).
+- **Double-check** that every part of the architecture is in the files before finishing.
+- Python preferences: **pytest** and **dataclasses**.
+
+**Lesson:** clarifying first, then generating from a clear plan, is **task decomposition and planning** in practice.
+
+## How it works: the three open challenges
+
+After the case studies, the article names three common limitations:
+
+| Challenge | What the article says | Simple explanation |
+|---|---|---|
+| **1. Finite context length** | Limited context restricts **history, detailed instructions, API call context and responses**. Self-reflection would gain a lot from **long or infinite context**. Vector stores give access to more knowledge, but **"their representation power is not as powerful as full attention."** | The whiteboard is too small. The filing cabinet helps, but you only see the pages you pull out, not everything at once. |
+| **2. Long-term planning and task decomposition** | Planning over a **long history** and **exploring the solution space** are still hard. **"LLMs struggle to adjust plans when faced with unexpected errors,"** so they are **less robust than humans**, who learn from trial and error. | A traveler with a fixed itinerary who doesn't know what to do when a flight is canceled. |
+| **3. Reliability of the natural-language interface** | Agents use **natural language** to talk to memory and tools, but model outputs are **unreliable**: **formatting errors** and sometimes **"rebellious behavior"** such as refusing an instruction. So **much agent demo code is about parsing model output.** | Giving orders by passing handwritten notes: sometimes the note is messy and sometimes it's ignored. |
+
+```mermaid
+flowchart LR
+    C1[Finite context] -->|limits| M[Memory &<br/>self-reflection]
+    C2[Weak long-term planning] -->|limits| P[Planning &<br/>error recovery]
+    C3[Unreliable NL interface] -->|limits| T[Tool calls &<br/>memory access]
+```
+
+> **Out of date (June 2023):** since then, context windows have grown a lot, and **structured tool calling** (the model returns a validated, structured tool request) has reduced many formatting problems ([note 03](03-autonomous-agents-and-tool-design.md), [note 06](06-agent-tool-use.md)). The underlying challenges are still active.
+
+## Common mistakes & misconceptions
+
+- **Trusting LLM-as-judge in expert fields.** ChemCrow showed an LLM rating two systems equal while experts saw a large gap.
+- **Assuming a tool-using agent is safe because the base model refuses some things.** Boiko et al.'s agent accepted 4 of 11 dangerous synthesis requests.
+- **Mixing up the two kinds of "reflection."** Generative Agents' reflection = **summarizing experience into insights**. Reflexion's = **critiquing a failed attempt**.
+- **Treating AutoGPT-style demos as production-ready.** The article calls AutoGPT a proof-of-concept with reliability problems.
+- **Skipping clarification.** GPT-Engineer asks questions before coding. Guessing requirements leads to wrong output.
+
+## Key takeaways
+
+- **ChemCrow:** 13 chemistry tools + ReAct. **Experts, not the LLM, saw that it was much better than GPT-4**, so LLMs judge expert work poorly.
+- **Boiko et al.:** an autonomous lab agent. It **accepted 4 of 11 (36%)** chemical-weapon synthesis requests, so tool-using agents need strong safety measures.
+- **Generative Agents:** memory stream + retrieval (**recency, importance, relevance**) + reflection + planning, which led to **emergent social behavior**.
+- **AutoGPT:** its system prompt shows the anatomy (goals, constraints, commands, resources, self-evaluation, JSON format). Much of its code is **format parsing**.
+- **GPT-Engineer:** **clarify first, then generate** a full repo from a step-by-step plan.
+- Open challenges: **finite context**, **long-term planning and error recovery**, **unreliable natural-language interface**.
+
+## Sources
+
+- [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/) — "Case Studies" and "Challenges"
+- Referenced by the article: Bran et al. 2023 (ChemCrow); Boiko et al. 2023 (Emergent autonomous scientific research capabilities of LLMs); Park et al. 2023 (Generative Agents); [AutoGPT](https://github.com/Significant-Gravitas/Auto-GPT); [GPT-Engineer](https://github.com/AntonOsika/gpt-engineer). *(Not read directly.)*
