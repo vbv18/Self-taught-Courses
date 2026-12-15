@@ -1,6 +1,6 @@
 # How LLMs Work: Tokens, Next-Token Prediction and Chat Templates
 
-> **In one line:** An LLM is a model that **predicts the next small piece of text (a token) again and again**. A chat is really just **one long formatted prompt** that the model re-reads in full every turn.
+> **In one line:** An LLM is **a neural network, typically a transformer, pretrained with self-supervision to predict the next token**, then post-trained to follow instructions. A chat is **one long formatted token sequence** (system prompt, user turns, assistant turns). The model extends it one token at a time, conditioning each token on everything before it in the context.
 
 *This is the starting note.* Every other note assumes you know what an LLM is. This one explains it from scratch. *Next:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md).
 
