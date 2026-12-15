@@ -58,6 +58,36 @@ flowchart TB
 | **Memory** | **Short-term:** this session's messages, tool calls and immediate decisions. **Long-term:** high-level goals, past interactions, user preferences, decisions across sessions. Also **state tracking**: what's done and what's left. | A notepad plus a diary | "JD posted, 8 applied" (short-term). "Company prefers remote hires" (long-term). |
 | **Supervisor** | Puts **human-in-the-loop** into practice: asks for **approval** before high-risk actions, **enforces guardrails** and **escalates edge cases** | A manager who signs off on big decisions | Rule: "only IIT/NIT graduates". It flags an excellent non-IIT/NIT resume for a human to look at instead of silently rejecting it. |
 
+**OpenAI's three-part version.** Its guide keeps it shortest: **model + tools + instructions**. The new part is **instructions**: clear written guidelines for how the agent should behave.
+
+```python
+weather_agent = Agent(                        # OpenAI Agents SDK
+    name="Weather agent",
+    instructions="You are a helpful agent who can talk to users about the weather.",
+    tools=[get_weather],
+)
+```
+
+**Choosing the model** (OpenAI's guide). Not every step needs the smartest model. Sorting requests by type is easy. Deciding on a refund is hard.
+1. Set up **evals** to measure performance ([08](08-agent-failure-modes-and-evaluation.md)).
+2. Build the first version with the **most capable model** everywhere, to reach your accuracy target.
+3. **Swap in smaller models** where results stay good enough. This saves money and time.
+
+- **Analogy:** Cook a dish with the best ingredients first. Once you know how it should taste, find out which cheaper ones nobody notices.
+- **Why this order?** If you start small and it fails, you can't tell whether the model or the design is the problem.
+
+**Writing good instructions** (OpenAI's guide):
+
+| Practice | Why | Example |
+|---|---|---|
+| **Start from existing documents** | Support scripts and policies already describe the work | One help-center article → one routine (a set of steps) |
+| **Break tasks into small steps** | Less room for confusion | "1. Ask for the order number. 2. Look up the order." |
+| **Make each step a clear action** | Less guessing | "Call the orders API", not "check the order" |
+| **Cover edge cases** | Real users give incomplete or surprising input | "If the user has no order number, ask for their email." |
+
+- **LLMs can write the first draft.** The guide suggests asking a strong model to turn a help document into a **clear numbered list of directions for an agent, with no ambiguity**.
+- **Use one template, not many prompts.** Write one base prompt with **variables** and fill them in for each case: `You are a call center agent. You are talking to {{user_first_name}}, a member for {{user_tenure}}.` A new use case then needs new values, not a new prompt.
+
 *Going deeper,* each part splits further. For example, the brain can contain a **planner** (proposes plans) and an **evaluator** (scores them). The next sections cover planning and reasoning. [10](10-langchain-vs-langgraph.md) shows how LangGraph acts as the orchestrator.
 
 ### 2. What defines an agent: its environment and its actions
@@ -609,6 +639,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 - [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/)
 - [What is an AI agent? — LangChain Blog (Jess Ou, July 31, 2026)](https://blog.langchain.com/what-is-an-agent/): the four loop components
 - [Hugging Face Agents Course — Unit 1, "Thought: Internal Reasoning and the ReAct Approach"](https://huggingface.co/learn/agents-course/unit1/thoughts): CoT vs. ReAct, reasoning models
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): model + tools + instructions, choosing models, writing instructions
 - [Agents — Chip Huyen (Jan 7, 2025)](https://huyenchip.com/2025/01/07/agents.html), adapted from her book *AI Engineering* (2025): agent overview, planning, plan generation, granularity, control flows, reflection
 - [What is Agentic AI? — CampusX, "Agentic AI using LangGraph" Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): five components, planning as search, reasoning, adaptability
 - Papers referenced by the Weng article for this note: Wei et al. 2022 (Chain of Thought); Yao et al. 2023 (Tree of Thoughts); Liu et al. 2023 (LLM+P); Yao et al. 2023 (ReAct); Shinn & Labash 2023 (Reflexion); Liu et al. 2023 (Chain of Hindsight); Laskin et al. 2023 (Algorithm Distillation). *(Not read directly. Details come from the article.)*

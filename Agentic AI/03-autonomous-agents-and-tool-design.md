@@ -50,6 +50,12 @@ for step in range(MAX_STEPS):                  # stopping condition
     history.append(f"Action: {action}\nResult: {result}")
 ```
 
+**When does the loop end?** OpenAI's guide calls one full loop a **run**. It lists common **exit conditions**:
+- The agent calls a special **final-output tool**, or returns a required **structured output**.
+- It replies **without calling any tool**, such as a direct message to the user.
+- An **error** occurs.
+- It reaches the **maximum number of turns**.
+
 When the model also writes an explicit **Thought** before each action, this loop is called **ReAct** (Thought → Action → Observation). See [note 04](04-agent-architecture-and-planning.md).
 
 Because the loop is so simple, **the quality of the toolset and its documentation decides most of the outcome.** That's why the article spends a whole appendix on tool design (covered below).
@@ -86,7 +92,7 @@ Anthropic's own examples:
 
 > **How fast errors compound:** Chip Huyen's example: at **95% accuracy per step**, a 10-step task succeeds only about **60%** of the time (0.95¹⁰), and a 100-step task about **0.6%**. To catch these failures systematically, see [08 — Failure Modes and Evaluation](08-agent-failure-modes-and-evaluation.md).
 
-**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails**.
+**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([12](12-guardrails-and-human-oversight.md)).
 
 ### Where agents work best in practice
 
@@ -192,5 +198,6 @@ Also: frameworks can help you start quickly. But as you move to production, **re
 ## Sources
 
 - [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents), including Appendix 1 (Agents in practice) and Appendix 2 (Prompt engineering your tools)
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): exit conditions
 
 > **Note:** The article's editor's note says much of the tooling has changed since December 2024. For newer, more detailed tool-design advice (names, schemas, descriptions, responses and errors), see [11 — Writing Effective Tools for Agents](11-writing-effective-tools.md).

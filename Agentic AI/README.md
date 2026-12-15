@@ -20,6 +20,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
 | 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
 | 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; the prototype → evaluate → improve loop |
+| 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
 
 > **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md).
 
@@ -136,6 +137,16 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Pagination, range selection, filtering, truncation with guidance | [11](11-writing-effective-tools.md) |
 | Actionable error messages (4-part pattern) | [11](11-writing-effective-tools.md) |
 | Tool evals: strong vs. weak tasks, held-out test set, overfitting, transcript analysis | [11](11-writing-effective-tools.md) |
+| Guardrail types: relevance, safety, PII, moderation, tool safeguards, rules, output validation | [12](12-guardrails-and-human-oversight.md) |
+| Jailbreak, prompt injection, layered defense | [12](12-guardrails-and-human-oversight.md) |
+| Tool risk rating, human intervention triggers, escalation | [12](12-guardrails-and-human-oversight.md) |
+| Optimistic execution, tripwire | [12](12-guardrails-and-human-oversight.md) |
+| Signs a task suits an agent, when to split one agent into several | [01](01-workflows-vs-agents.md) |
+| Agents as tools (manager), decentralized handoffs, triage | [02](02-workflow-patterns.md) |
+| Run, exit conditions | [03](03-autonomous-agents-and-tool-design.md) |
+| Writing agent instructions, prompt templates, choosing a model | [04](04-agent-architecture-and-planning.md) |
+| Data / action / orchestration tools | [06](06-agent-tool-use.md) |
+| Declarative (graph-first) vs. code-first frameworks | [10](10-langchain-vs-langgraph.md) |
 
 ## Resources log
 
@@ -151,6 +162,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | LangChain Vs LangGraph — CampusX, Video 3 (July 2025, Hindi) | YouTube video | [youtu.be/31qyMKNB2RA](https://youtu.be/31qyMKNB2RA) | 10 |
 | Writing effective tools for agents — with agents (Anthropic, Ken A and colleagues, Sep 2025) | Blog / engineering article | [anthropic.com](https://www.anthropic.com/research/writing-tools-for-agents) | 11 (plus cross-links in 03, 06) |
 | Zero to One: Learning Agentic Patterns (Philipp Schmid, May 2025) | Blog | [philschmid.de](https://www.philschmid.de/agentic-pattern) | Merged into 02 (plus additions in 01, 06) |
+| A Practical Guide to Building Agents (OpenAI) | PDF guide | [cdn.openai.com](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) | 12 (plus merges into 01, 02, 03, 04, 06, 10, 11) |
 
 ## What to learn next
 

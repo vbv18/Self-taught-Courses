@@ -34,6 +34,10 @@ Chip Huyen sorts tools into **three categories**:
 | **Capability extension** | Makes up for the model's built-in weaknesses | Calculator, calendar, timezone/unit converter, translator, **code interpreter**, text-to-image model, image captioner, transcription, OCR |
 | **Write actions** | Change things in the world | Edit or delete a database table, reply to an email, start a bank transfer |
 
+**OpenAI's guide sorts tools in a similar way:** **data** tools (get information), **action** tools (change something) and **orchestration** tools, where **another agent is used as a tool**, such as a refund agent or a research agent ([02](02-workflow-patterns.md), multi-agent pattern). Two more tips from it:
+- **No API?** Some older systems have none. A **computer-use model** can operate them through the screen, as a person would.
+- **Define each tool once and reuse it.** Well-documented, tested tools can be shared by many agents, which avoids duplicates.
+
 #### Knowledge augmentation and web browsing
 
 Many of these tools give the model your **organization's private information and processes**. Others reach **public information**, especially on the internet.
@@ -370,7 +374,7 @@ flowchart LR
 - **Ignoring cost and speed.** Orchestrating many models (HuggingGPT) means many calls. It is slow and needs a long context.
 - **Testing only Level 1.** Real users ask Level-3 questions that need retrieval *and* planning.
 - **"More tools = better agent."** Extra tools make choosing harder and take up context. Use ablation studies to cut tools that don't help.
-- **Giving write access too easily.** Read-only tools are low risk. Write actions (deleting data, sending money) need trust, security and often human approval.
+- **Giving write access too easily.** Read-only tools are low risk. Write actions (deleting data, sending money) need trust, security and often human approval. See [12](12-guardrails-and-human-oversight.md) for rating each tool's risk.
 - **Assuming valid function names mean correct calls.** APIs may guarantee real function names, but not correct parameter values. Log and check them.
 
 ## Key takeaways
@@ -389,4 +393,5 @@ flowchart LR
 - [Agents — Chip Huyen (Jan 7, 2025)](https://huyenchip.com/2025/01/07/agents.html): "Tools", "Function calling", "Tool selection"
 - [Hugging Face Agents Course — Unit 1, "What are Tools?"](https://huggingface.co/learn/agents-course/unit1/tools): tools as text in the system prompt, the `@tool` decorator, MCP
 - [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): "Tool Use Pattern"
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): data, action and orchestration tools
 - Papers referenced by the Weng article: Karpas et al. 2022 (MRKL); Parisi et al. 2022 (TALM); Schick et al. 2023 (Toolformer); Shen et al. 2023 (HuggingGPT); Li et al. 2023 (API-Bank). *(Not read directly.)*

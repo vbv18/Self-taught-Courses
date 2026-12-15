@@ -301,6 +301,18 @@ flowchart TD
 - **Workflows** suit **well-defined** tasks where you want **predictability and consistency**.
 - **Agents** suit cases where you need **flexibility and model-driven decisions at scale**.
 
+**Three signs that a task suits an agent** (OpenAI's guide). Look for work that has **resisted normal automation**:
+
+| Sign | Example |
+|---|---|
+| **Complex decisions:** judgment, exceptions, context | Approving refunds |
+| **Rules that are hard to maintain:** so many that every update is costly or risky | Security reviews of vendors |
+| **Lots of unstructured data:** free text, documents, conversations | Processing a home insurance claim |
+
+If none of these fits, normal code may be enough.
+
+- **Analogy from the guide:** in payment fraud checks, a rules engine is a **checklist**. An agent is a **seasoned investigator**, who can spot something suspicious even when no rule is broken.
+
 **If you do build an agent, plan for errors.** Philipp Schmid points out that more freedom for the model means less predictable behavior. So include from the start:
 - **Error logging:** record what went wrong.
 - **Exception handling:** catch failures so that one bad step doesn't crash everything.
@@ -320,6 +332,10 @@ A deterministic workflow, a retrieval system or a single-call LLM app **will bea
    - **Team boundaries:** different teams own different parts.
 
    Then consider **sub-agents, routers or handoffs** (passing the conversation from one agent to another).
+
+   OpenAI's guide agrees: get the most out of a **single agent first**. It adds two warning signs:
+   - **Complex logic:** the prompt is full of if-then-else branches and is hard to extend.
+   - **Tool overload:** the agent keeps picking the wrong tool, even after you improve the tools' names and descriptions ([11](11-writing-effective-tools.md)).
 4. **Consider retrieval before reasoning.** A good retrieval pipeline beats a mediocre agent on most knowledge tasks.
 5. **Don't outsource judgment you can't evaluate.** "If you wouldn't recognize a correct answer, neither will the agent."
 
@@ -377,6 +393,7 @@ A **framework** is a ready-made library that handles common plumbing for you. Th
 - [Hugging Face Agents Course — Unit 1, "What is an Agent?"](https://huggingface.co/learn/agents-course/unit1/what-are-agents): Alfred, brain/body, agency levels, everyday agents
 - [Generative AI vs Agentic AI — CampusX, "Agentic AI using LangGraph" Video 1 (YouTube, June 24, 2025)](https://youtu.be/xdA0pGDiUPE): the four-stage hiring example, GenAI vs. agentic AI
 - [What is Agentic AI? — CampusX, Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): definition, Goa trip, six traits, controlling autonomy, goals
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): when to build an agent, when to split one
 - [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): planning for errors in agents
 
 > **Note:** The Anthropic article has an editor's note saying much of the tooling it describes has changed since December 2024. The core ideas in this note (definitions, the simplicity rule) still apply, but check current docs for specific tools and SDKs.

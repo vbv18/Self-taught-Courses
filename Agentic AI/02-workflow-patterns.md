@@ -294,7 +294,7 @@ for _ in range(3):   # stopping condition: at most 3 rounds
 
 ## Going further: the multi-agent pattern
 
-*This section comes from Philipp Schmid's article.*
+*This section comes from Philipp Schmid's article, with additions from OpenAI's guide where noted.*
 
 **What it is:** Several separate agents, each with its **own role, knowledge or tools**, work together on one goal. Roles might be Project Manager, Coder, Tester and Critic. Each agent is at least partly **autonomous**: it makes its own decisions within its role.
 
@@ -366,6 +366,35 @@ handle("Book a table at an Italian restaurant for 2 people tonight")
 # Hotel Agent -> handoff -> Restaurant Agent -> answers the user
 ```
 
+**What OpenAI's guide adds.** It describes the same two designs as **manager** and **decentralized**:
+
+- **Manager = agents as tools.** The manager calls each specialist **like a normal tool** and gets a result back. Choose it when **one agent should keep control and be the only one talking to the user**. The guide's example is a translation manager:
+
+```python
+manager_agent = Agent(                        # OpenAI Agents SDK, shortened
+    name="manager_agent",
+    instructions="You are a translation agent. You use the tools given to you to translate.",
+    tools=[
+        spanish_agent.as_tool(tool_name="translate_to_spanish",
+                              tool_description="Translate the user's message to Spanish"),
+        french_agent.as_tool(tool_name="translate_to_french",
+                             tool_description="Translate the user's message to French"),
+    ],
+)
+```
+
+- **Decentralized = handoffs.** A handoff is a **one-way transfer**. The new agent takes over at once and also receives the **latest conversation state**, so the user doesn't have to repeat everything. Choose it when specialists should **fully take over**. A common form is **triage**: a first agent reads the request and sends it to Technical Support, Sales or Orders. You can give the second agent a handoff **back** to the first.
+
+```python
+triage_agent = Agent(                         # shortened
+    name="Triage Agent",
+    instructions="Assess customer queries and direct them to the correct specialized agent.",
+    handoffs=[technical_support_agent, sales_assistant_agent, order_management_agent],
+)
+```
+
+- **Both are graphs.** Agents are the **nodes** (points). The **edges** (connections) are tool calls in the manager design and handoffs in the decentralized one.
+
 **How it differs from the patterns above:**
 - **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
 - **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
@@ -411,4 +440,5 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 
 - [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents)
 - [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): structured output, reflection and planning names, multi-agent pattern, extra use cases. Its full code uses the Gemini API, and some of its model names (such as `gemini-2.5-flash-preview-04-17`) are previews from that time, so check for current ones.
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): manager (agents as tools) and decentralized (handoff) patterns
 - The Anthropic article links to the [Anthropic cookbook](https://platform.claude.com/cookbook/patterns-agents-basic-workflows) for sample implementations of these patterns. *(Not read for these notes.)*

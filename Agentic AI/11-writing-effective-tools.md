@@ -56,7 +56,7 @@ Build **a few thoughtful tools for high-impact workflows**, then add more. One t
 | `read_logs` | `search_logs` | Returns only relevant lines, plus some surrounding context |
 | `get_customer_by_id` + `list_transactions` + `list_notes` | `get_customer_context` | Gathers recent, relevant customer information at once |
 
-Each tool still needs **one clear, distinct purpose**. Too many tools, or overlapping ones, distract the agent. To test whether a tool earns its place, use an ablation study ([note 06](06-agent-tool-use.md), section 7).
+Each tool still needs **one clear, distinct purpose**. Too many tools, or overlapping ones, distract the agent. **Overlap can matter more than the count:** OpenAI's guide reports that some agents handle **more than 15** clear, distinct tools, while others struggle with **fewer than 10** that overlap. To test whether a tool earns its place, use an ablation study ([note 06](06-agent-tool-use.md), section 7).
 
 ### 4. Tool names: use namespaces
 
@@ -391,3 +391,4 @@ print(asana_users_get("john.doe@acme.corp"))         # your error message
 ## Sources
 
 - [Writing effective tools for agents — with agents — Anthropic (Ken A and colleagues, Sep 11, 2025)](https://www.anthropic.com/research/writing-tools-for-agents), including its screenshots and charts. Examples marked *made-up* are not from the article.
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): tool overlap vs. tool count

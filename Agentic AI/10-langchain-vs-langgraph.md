@@ -278,6 +278,21 @@ They are used **hand in hand**. In the code above, the `create_jd` node calls a 
 2. **Name the state.** For workflow (c), list the state fields you'd need. One possible answer: `code`, `test_output`, `attempts`, `passed`.
 3. **Map the flowchart.** Take the hiring Mermaid diagram above. Mark every **conditional edge** (diamond), every **loop**, and every **wait** that needs pause/resume.
 
+## Another view: graph-first vs. code-first
+
+OpenAI's guide compares two styles of agent framework:
+
+| | **Declarative** (graph-first) | **Code-first** |
+|---|---|---|
+| How you build | Define every node, branch and loop **in advance** as a graph | Write the logic with **ordinary code** (`if`, loops, functions) |
+| Strength | Easy to **see** the whole workflow | **Flexible** when the path changes at run time |
+| Weakness (per the guide) | Can become cumbersome as workflows grow more dynamic, and may need its own special language | *(not discussed)* |
+
+- **Analogy:** Declarative is a printed train map. Code-first is giving the driver directions along the way.
+- The guide doesn't name a graph-first framework. LangGraph's `StateGraph` is closest to that style, although you write it in Python and its conditional edges can choose a path at run time.
+
+> **Keep in mind:** OpenAI makes a code-first tool, the Agents SDK, so it isn't a neutral judge. The sections above show what an explicit graph gives you in return, such as checkpoints and pausing for days.
+
 ## Common mistakes & misconceptions
 
 - **"LangGraph replaces LangChain."** No. LangGraph orchestrates, and LangChain still supplies the components.
@@ -300,4 +315,5 @@ They are used **hand in hand**. In the code above, the `create_jd` node calls a 
 
 - [LangChain Vs LangGraph — CampusX, "Agentic AI using LangGraph" Video 3 (YouTube, July 4, 2025)](https://youtu.be/31qyMKNB2RA): the whole note. Transcript read from the auto-generated Hindi captions. Code shown on screen was reconstructed from the narration.
 - [Building Effective AI Agents — Anthropic](https://www.anthropic.com/research/building-effective-agents): the workflow vs. agent definitions the video quotes
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): declarative vs. code-first frameworks
 - LangGraph docs, "Human-in-the-loop" and "Subgraphs" sections: quoted in the video *(not read directly)*
