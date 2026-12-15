@@ -2,7 +2,7 @@
 
 ## Course overview
 
-Agentic AI is about building systems where large language models (LLMs) do multi-step work: they call tools, follow workflows or decide their own next steps as autonomous agents. These notes start from what generative AI and agents are, and build up to designing reliable patterns and tools, evaluating agents in production, and building them with frameworks such as LangGraph. The study plan and reading list are in [my-guide.md](my-guide.md).
+Agentic AI is about building systems where large language models (LLMs) do multi-step work: they call tools, follow workflows or decide their own next steps as autonomous agents. These notes start from what generative AI and agents are, and build up to designing reliable patterns and tools, evaluating agents in production, and building them with frameworks such as LangGraph.
 
 ## Learning path
 
