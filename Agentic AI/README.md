@@ -21,6 +21,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
 | 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; the prototype → evaluate → improve loop |
 | 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
+| 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
 
 > **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md).
 
@@ -141,6 +142,10 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Jailbreak, prompt injection, layered defense | [12](12-guardrails-and-human-oversight.md) |
 | Tool risk rating, human intervention triggers, escalation | [12](12-guardrails-and-human-oversight.md) |
 | Optimistic execution, tripwire | [12](12-guardrails-and-human-oversight.md) |
+| Designing agentic loops, brute force, success criteria | [13](13-designing-agentic-loops.md) |
+| YOLO mode, exfiltration, containers, GitHub Codespaces | [13](13-designing-agentic-loops.md) |
+| `AGENTS.md`, shell commands vs. MCP | [13](13-designing-agentic-loops.md) |
+| Scoped credentials, staging, budget limits | [13](13-designing-agentic-loops.md) |
 | Signs a task suits an agent, when to split one agent into several | [01](01-workflows-vs-agents.md) |
 | Agents as tools (manager), decentralized handoffs, triage | [02](02-workflow-patterns.md) |
 | Run, exit conditions | [03](03-autonomous-agents-and-tool-design.md) |
@@ -163,6 +168,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Writing effective tools for agents — with agents (Anthropic, Ken A and colleagues, Sep 2025) | Blog / engineering article | [anthropic.com](https://www.anthropic.com/research/writing-tools-for-agents) | 11 (plus cross-links in 03, 06) |
 | Zero to One: Learning Agentic Patterns (Philipp Schmid, May 2025) | Blog | [philschmid.de](https://www.philschmid.de/agentic-pattern) | Merged into 02 (plus additions in 01, 06) |
 | A Practical Guide to Building Agents (OpenAI) | PDF guide | [cdn.openai.com](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) | 12 (plus merges into 01, 02, 03, 04, 06, 10, 11) |
+| Designing agentic loops (Simon Willison, Sep 2025) | Blog | [simonwillison.net](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/) | 13 |
 
 ## What to learn next
 
@@ -174,5 +180,6 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 - **Memory in practice:** both Huyen and LangChain treat memory as key. Try a real embedding model with FAISS or HNSW ([05](05-agent-memory.md)). Agentic RAG is on roadmap Days 8–9.
 - **MCP** in depth (roadmap Days 10–11). It was only mentioned briefly here.
 - **Multi-agent architectures in depth:** [02](02-workflow-patterns.md) introduces coordinator and swarm designs. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).
+- **Practice a safe loop:** run a coding agent in a container on a small problem with tests ([13](13-designing-agentic-loops.md)), and add a risk rating to each tool you build ([12](12-guardrails-and-human-oversight.md)).
 - **Hands-on evals:** build a small offline eval set and a calibrated LLM judge ([08](08-agent-failure-modes-and-evaluation.md)). Observability tooling is on roadmap Day 13.
 - **Updates since 2023:** context engineering (roadmap Day 13) covers how the "finite context" challenge from [07](07-agent-case-studies-and-challenges.md) is handled now.

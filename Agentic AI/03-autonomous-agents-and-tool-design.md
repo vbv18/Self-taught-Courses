@@ -92,7 +92,7 @@ Anthropic's own examples:
 
 > **How fast errors compound:** Chip Huyen's example: at **95% accuracy per step**, a 10-step task succeeds only about **60%** of the time (0.95¹⁰), and a 100-step task about **0.6%**. To catch these failures systematically, see [08 — Failure Modes and Evaluation](08-agent-failure-modes-and-evaluation.md).
 
-**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([12](12-guardrails-and-human-oversight.md)).
+**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([12](12-guardrails-and-human-oversight.md)). For running coding agents safely, see [13](13-designing-agentic-loops.md).
 
 ### Where agents work best in practice
 
