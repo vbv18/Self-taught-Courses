@@ -193,4 +193,4 @@ Also: frameworks can help you start quickly. But as you move to production, **re
 
 - [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents), including Appendix 1 (Agents in practice) and Appendix 2 (Prompt engineering your tools)
 
-> **Note:** The article's editor's note says much of the tooling has changed since December 2024. For current tool-design advice, see the roadmap's next reading: *Writing Effective Tools for AI Agents* (Anthropic).
+> **Note:** The article's editor's note says much of the tooling has changed since December 2024. For newer, more detailed tool-design advice (names, schemas, descriptions, responses and errors), see [11 — Writing Effective Tools for Agents](11-writing-effective-tools.md).

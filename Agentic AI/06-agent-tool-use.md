@@ -2,7 +2,7 @@
 
 > **In one line:** Tool use lets an LLM do what it can't do alone (math, live data, running code, calling other AI models) by **choosing a tool, filling in its arguments and using the result**. Research has done this through routing, fine-tuning, function calling and LLM-led planning.
 
-*Before this note:* [04 — Agent Architecture and Planning](04-agent-architecture-and-planning.md). For **how to design** tools well (clear names, formats, poka-yoke), see [03 — Autonomous Agents and Tool Design](03-autonomous-agents-and-tool-design.md).
+*Before this note:* [04 — Agent Architecture and Planning](04-agent-architecture-and-planning.md). For **how to design** tools well (clear names, formats, poka-yoke), see [03 — Autonomous Agents and Tool Design](03-autonomous-agents-and-tool-design.md), then [11 — Writing Effective Tools](11-writing-effective-tools.md) for the details.
 
 ## Why it matters
 

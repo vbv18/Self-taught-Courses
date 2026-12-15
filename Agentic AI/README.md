@@ -19,8 +19,9 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 8 | [08-agent-failure-modes-and-evaluation.md](08-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
 | 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
 | 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
+| 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; the prototype → evaluate → improve loop |
 
-> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory.
+> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md).
 
 ## Concept index
 
@@ -121,6 +122,15 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | LangGraph: nodes, edges, conditional edges, `StateGraph`, state (`TypedDict`/Pydantic), stateless vs. stateful | [10](10-langchain-vs-langgraph.md) |
 | Event-driven execution, checkpointer, fault tolerance (retry, recovery), HITL as first-class | [10](10-langchain-vs-langgraph.md) |
 | Subgraphs (nested workflows), multi-agent systems, observability, LangSmith | [10](10-langchain-vs-langgraph.md) |
+| Deterministic vs. non-deterministic contract, agent affordances | [11](11-writing-effective-tools.md) |
+| Tool consolidation (task-based tools vs. wrapping API endpoints) | [11](11-writing-effective-tools.md) |
+| Namespacing tools, prefix vs. suffix | [11](11-writing-effective-tools.md) |
+| Input schema, strict data model, enum, unambiguous parameter names | [11](11-writing-effective-tools.md) |
+| Writing tool descriptions ("new hire" rule), MCP tool annotations | [11](11-writing-effective-tools.md) |
+| High-signal responses, UUIDs vs. names, `response_format` (concise/detailed) | [11](11-writing-effective-tools.md) |
+| Pagination, range selection, filtering, truncation with guidance | [11](11-writing-effective-tools.md) |
+| Actionable error messages (4-part pattern) | [11](11-writing-effective-tools.md) |
+| Tool evals: strong vs. weak tasks, held-out test set, overfitting, transcript analysis | [11](11-writing-effective-tools.md) |
 
 ## Resources log
 
@@ -134,12 +144,13 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Generative AI vs Agentic AI — CampusX, *Agentic AI using LangGraph* Video 1 (June 2025, Hindi) | YouTube video | [youtu.be/xdA0pGDiUPE](https://youtu.be/xdA0pGDiUPE) | Merged into 00, 01 |
 | What is Agentic AI? — CampusX, Video 2 (June 2025, Hindi) | YouTube video | [youtu.be/GWnSsjT4V68](https://youtu.be/GWnSsjT4V68) | Merged into 01, 04, 05 |
 | LangChain Vs LangGraph — CampusX, Video 3 (July 2025, Hindi) | YouTube video | [youtu.be/31qyMKNB2RA](https://youtu.be/31qyMKNB2RA) | 10 |
+| Writing effective tools for agents — with agents (Anthropic, Ken A and colleagues, Sep 2025) | Blog / engineering article | [anthropic.com](https://www.anthropic.com/research/writing-tools-for-agents) | 11 (plus cross-links in 03, 06) |
 
 ## What to learn next
 
 - **Finish the hands-on lab:** turn the one-cycle agent in [09](09-build-your-first-agent.md) into a full loop (parse JSON → look up the tool → run it → repeat until `Final Answer:`), and add your own tools to the `smolagents` template.
 - **Hugging Face Agents Course, Unit 2:** frameworks in depth (smolagents, LlamaIndex, LangGraph). Bonus Unit 1 covers fine-tuning an LLM for function calling.
-- **Tool design in depth:** *Writing Effective Tools for AI Agents* (Anthropic). It updates and expands note 03's tool advice and note 06's tool selection.
+- **Practice tool design:** finish the error-message exercise in [11](11-writing-effective-tools.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
 - **Continue the CampusX playlist:** LangGraph hands-on. [10](10-langchain-vs-langgraph.md) explains *why*; next comes the *how*: state, nodes and edges, checkpointers, HITL interrupts, subgraphs and LangSmith tracing.
 - **Building the patterns in code:** sequential, parallel, conditional and iterative graphs in LangGraph (roadmap Days 3–4). These are the control flows from [04](04-agent-architecture-and-planning.md) and the "state machine" level from [01](01-workflows-vs-agents.md).
 - **Memory in practice:** both Huyen and LangChain treat memory as key. Try a real embedding model with FAISS or HNSW ([05](05-agent-memory.md)). Agentic RAG is on roadmap Days 8–9.
