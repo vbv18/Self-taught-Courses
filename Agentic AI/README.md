@@ -10,7 +10,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 |---|---|---|
 | 0 | [00-how-llms-work.md](00-how-llms-work.md) | Prerequisite: generative vs. traditional AI and where GenAI is used; what an LLM is, Transformers and attention, tokens, special tokens, next-token prediction, decoding, training, messages and chat templates |
 | 1 | [01-workflows-vs-agents.md](01-workflows-vs-agents.md) | What an agent is (Alfred, brain/body), GenAI → agentic AI in four stages (LLM → RAG → tools → agent), the six traits of agentic AI and how to control autonomy, workflows vs. agents, autonomy/agency levels, the augmented LLM, when you actually need an agent, and frameworks |
-| 2 | [02-workflow-patterns.md](02-workflow-patterns.md) | The five core patterns: prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer |
+| 2 | [02-workflow-patterns.md](02-workflow-patterns.md) | The five core patterns: prompt chaining, routing, parallelization, orchestrator-workers (planning) and evaluator-optimizer (reflection), plus structured output and the multi-agent pattern (coordinator vs. swarm) |
 | 3 | [03-autonomous-agents-and-tool-design.md](03-autonomous-agents-and-tool-design.md) | Autonomous agents (the tools-in-a-loop design), when to use them, real-world uses, and designing tools (ACI) |
 | 4 | [04-agent-architecture-and-planning.md](04-agent-architecture-and-planning.md) | Agent components (brain + planning, memory, tools; model/tools/memory/loop; brain/orchestrator/tools/memory/supervisor), environment + actions, the planning process (candidate plans → evaluate → select), reasoning while planning and executing, adaptability, whether LLMs can plan, plan generation, granularity, control flows, CoT/ToT/LLM+P, ReAct, Reflexion, CoH, AD |
 | 5 | [05-agent-memory.md](05-agent-memory.md) | Human memory types mapped to agents, context awareness (what an agent must remember), embeddings, vector stores, MIPS and ANN algorithms (LSH, ANNOY, HNSW, FAISS, ScaNN) |
@@ -53,6 +53,11 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Orchestrator-workers, synthesizer | [02](02-workflow-patterns.md) |
 | Evaluator-optimizer | [02](02-workflow-patterns.md) |
 | Combining patterns | [02](02-workflow-patterns.md) |
+| Structured output, schema, Pydantic, `unknown` category | [02](02-workflow-patterns.md) |
+| Reflection pattern (= evaluator-optimizer), planning pattern (= orchestrator-workers) | [02](02-workflow-patterns.md) |
+| Multi-agent pattern: coordinator/manager, swarm, handoff | [02](02-workflow-patterns.md) |
+| Query decomposition for RAG, map-reduce | [02](02-workflow-patterns.md) |
+| Error logging, exception handling, retries in agents | [01](01-workflows-vs-agents.md) |
 | Autonomous agent, agent loop | [03](03-autonomous-agents-and-tool-design.md) |
 | Ground truth, checkpoints, stopping conditions | [03](03-autonomous-agents-and-tool-design.md) |
 | Compounding errors, sandboxing | [03](03-autonomous-agents-and-tool-design.md), [04](04-agent-architecture-and-planning.md) |
@@ -145,6 +150,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | What is Agentic AI? — CampusX, Video 2 (June 2025, Hindi) | YouTube video | [youtu.be/GWnSsjT4V68](https://youtu.be/GWnSsjT4V68) | Merged into 01, 04, 05 |
 | LangChain Vs LangGraph — CampusX, Video 3 (July 2025, Hindi) | YouTube video | [youtu.be/31qyMKNB2RA](https://youtu.be/31qyMKNB2RA) | 10 |
 | Writing effective tools for agents — with agents (Anthropic, Ken A and colleagues, Sep 2025) | Blog / engineering article | [anthropic.com](https://www.anthropic.com/research/writing-tools-for-agents) | 11 (plus cross-links in 03, 06) |
+| Zero to One: Learning Agentic Patterns (Philipp Schmid, May 2025) | Blog | [philschmid.de](https://www.philschmid.de/agentic-pattern) | Merged into 02 (plus additions in 01, 06) |
 
 ## What to learn next
 
@@ -155,6 +161,6 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 - **Building the patterns in code:** sequential, parallel, conditional and iterative graphs in LangGraph (roadmap Days 3–4). These are the control flows from [04](04-agent-architecture-and-planning.md) and the "state machine" level from [01](01-workflows-vs-agents.md).
 - **Memory in practice:** both Huyen and LangChain treat memory as key. Try a real embedding model with FAISS or HNSW ([05](05-agent-memory.md)). Agentic RAG is on roadmap Days 8–9.
 - **MCP** in depth (roadmap Days 10–11). It was only mentioned briefly here.
-- **Multi-agent architectures:** sub-agents, routers and handoffs, and when to use them (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).
+- **Multi-agent architectures in depth:** [02](02-workflow-patterns.md) introduces coordinator and swarm designs. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).
 - **Hands-on evals:** build a small offline eval set and a calibrated LLM judge ([08](08-agent-failure-modes-and-evaluation.md)). Observability tooling is on roadmap Day 13.
 - **Updates since 2023:** context engineering (roadmap Day 13) covers how the "finite context" challenge from [07](07-agent-case-studies-and-challenges.md) is handled now.

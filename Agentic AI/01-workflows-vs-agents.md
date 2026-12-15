@@ -301,6 +301,13 @@ flowchart TD
 - **Workflows** suit **well-defined** tasks where you want **predictability and consistency**.
 - **Agents** suit cases where you need **flexibility and model-driven decisions at scale**.
 
+**If you do build an agent, plan for errors.** Philipp Schmid points out that more freedom for the model means less predictable behavior. So include from the start:
+- **Error logging:** record what went wrong.
+- **Exception handling:** catch failures so that one bad step doesn't crash everything.
+- **Retries:** give the system, or the LLM itself, a chance to correct the mistake.
+
+*Example:* a weather tool times out. The code logs it, catches the error and tells the LLM "the service timed out". The LLM can then try again or use another source.
+
 ### LangChain's advice: when you actually need an agent
 
 A deterministic workflow, a retrieval system or a single-call LLM app **will beat an agent on simpler tasks**. Use an agent **only when the control flow must be decided at run time**. Then:
@@ -370,5 +377,6 @@ A **framework** is a ready-made library that handles common plumbing for you. Th
 - [Hugging Face Agents Course — Unit 1, "What is an Agent?"](https://huggingface.co/learn/agents-course/unit1/what-are-agents): Alfred, brain/body, agency levels, everyday agents
 - [Generative AI vs Agentic AI — CampusX, "Agentic AI using LangGraph" Video 1 (YouTube, June 24, 2025)](https://youtu.be/xdA0pGDiUPE): the four-stage hiring example, GenAI vs. agentic AI
 - [What is Agentic AI? — CampusX, Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): definition, Goa trip, six traits, controlling autonomy, goals
+- [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): planning for errors in agents
 
 > **Note:** The Anthropic article has an editor's note saying much of the tooling it describes has changed since December 2024. The core ideas in this note (definitions, the simplicity rule) still apply, but check current docs for specific tools and SDKs.

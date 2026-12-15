@@ -11,7 +11,7 @@ These five patterns cover most of what teams use in production. If you know them
 - Build it in a few lines of code, with no heavy framework.
 - Combine patterns when one isn't enough.
 
-They are ordered roughly from **simplest and most fixed** to **most flexible**.
+They are ordered roughly from **simplest and most fixed** to **most flexible**. After the five, a [further section](#going-further-the-multi-agent-pattern) covers the **multi-agent pattern**, where several agents share the work.
 
 ## Core concepts: the patterns at a glance
 
@@ -45,6 +45,8 @@ flowchart LR
 **Examples from the article:**
 - Write marketing copy, **then** translate it into another language.
 - Write a document **outline**, check that it meets certain criteria (the gate), **then** write the full document from the outline.
+
+**More uses (Schmid):** data processing in stages (extract → transform → summarize), and writing newsletters from a chosen set of sources. He also notes the check between steps can be **another LLM call** rather than plain code.
 
 ```python
 outline = llm(f"Write an outline for an article about: {topic}")
@@ -95,6 +97,30 @@ handlers = {
 reply = handlers.get(route, handlers["general"])(ticket)
 ```
 
+**Make the router's answer reliable: structured output.** The code above hopes the LLM replies with exactly one word. It might reply "I think it's a refund." **Structured output** is an API feature that makes the model answer in a fixed format you define, called a **schema**.
+
+- **Analogy:** A form with tick boxes instead of a blank page.
+
+```python
+import enum
+from pydantic import BaseModel      # Pydantic: a Python library for defining data formats
+
+class Category(enum.Enum):          # enum: a fixed list of allowed values
+    WEATHER = "weather"
+    SCIENCE = "science"
+    UNKNOWN = "unknown"             # a safe choice when nothing fits
+
+class RoutingDecision(BaseModel):
+    category: Category
+    reasoning: str                  # why it chose this; useful when debugging
+```
+
+*(From Schmid's article.)* You pass `RoutingDecision` to the API as the response schema. Two ideas to copy:
+- **Include an `unknown` category**, so unclear questions aren't forced into the wrong one. His example then asks the user to try again.
+- **Ask for the reasoning**, so you can see why a query went the wrong way.
+
+> **Routing as a handoff:** Schmid also calls this pattern *handoff*, because the chosen handler **takes over** the task and finishes it.
+
 ---
 
 ## 3. Parallelization
@@ -144,6 +170,13 @@ with ThreadPoolExecutor() as pool:
 flagged = sum("UNSAFE" in v for v in votes) >= 2   # the vote threshold
 ```
 
+**More uses (Schmid):**
+- **RAG with query decomposition:** split a complex question into smaller ones, search for each **in parallel**, then combine the findings. (**RAG** means finding relevant documents and giving them to the LLM.)
+- **Long documents:** summarize each section in parallel, then combine the summaries. This is a **map-reduce** shape: do the same job on every piece (*map*), then merge the results (*reduce*).
+- **Different personas:** ask the same question from several viewpoints and combine the answers.
+
+**The aggregator can be an LLM.** Plain code is enough to count votes. To merge *text*, use one more LLM call. Schmid's example writes an adventurous, a funny and a mysterious story idea at the same time, then asks an LLM to blend them into one paragraph.
+
 ---
 
 ## 4. Orchestrator-workers
@@ -190,6 +223,26 @@ results = [llm(f"Do this subtask:\n{s}\n(Overall task: {task})") for s in subtas
 final = llm("Combine these results into one answer:\n" + "\n---\n".join(results))
 ```
 
+**Also called the planning pattern.** Schmid uses this name because the orchestrator writes a **plan** first. He adds three details:
+- **Workers can be agents.** In his diagram each worker runs its own **ReAct** loop (think → act → observe, see [04](04-agent-architecture-and-planning.md)), often with tools. Workers can run in parallel when their subtasks don't depend on each other.
+- **The last step can also reflect.** It asks "has the goal been reached?" and can trigger **re-planning** if not.
+- **A structured plan** is easier for code to follow. Each step names the type of worker it needs:
+
+```python
+class Task(BaseModel):
+    task_id: int
+    description: str
+    assigned_to: str        # worker type, e.g. "Researcher" or "Writer"
+
+class Plan(BaseModel):
+    goal: str
+    steps: list[Task]
+```
+
+**How it differs from routing:** a router picks **one next step**. A planner writes a **plan with several steps**.
+
+**More uses (Schmid):** research reports (search → extract → analyze → write), building a feature (plan → code → test → document), and requests such as "Plan a 3-day trip to Paris, book flights and a hotel within my budget."
+
 ---
 
 ## 5. Evaluator-optimizer
@@ -226,15 +279,112 @@ for _ in range(3):   # stopping condition: at most 3 rounds
                 f"Original: {text}\nDraft: {draft}")
 ```
 
+**Also called the reflection pattern.** Schmid uses this name for the same loop. He notes the evaluator can be a **second LLM** or the **same LLM with a different prompt**. For more on self-reflection, see [04](04-agent-architecture-and-planning.md), section 6.
+
+**Two practical tips from his example:**
+- Have the evaluator return a **structured verdict**, such as `PASS` or `FAIL` plus `feedback` and `reasoning`. It's safer than searching for a word in free text: the check above would also match "I can't ACCEPT this".
+- Ask **specific questions**. His poem evaluator asks "Does it rhyme well? Is it exactly four lines? Is it creative?", not just "Is it good?"
+
+**More uses (Schmid):**
+- **Code:** write it, **run it**, and use the errors or test results as feedback.
+- **Plans:** write a plan, check whether it is realistic, then improve it.
+- **Search:** check that every required detail was found before answering.
+
+---
+
+## Going further: the multi-agent pattern
+
+*This section comes from Philipp Schmid's article.*
+
+**What it is:** Several separate agents, each with its **own role, knowledge or tools**, work together on one goal. Roles might be Project Manager, Coder, Tester and Critic. Each agent is at least partly **autonomous**: it makes its own decisions within its role.
+
+- **Analogy:** A film crew. The director, camera operator and editor each have their own job, and the film needs all of them.
+
+The main design question is **who is in control?** There are two common answers:
+
+**a) Coordinator (manager):** one central agent assigns tasks, collects the results and gives the final answer. The specialists report back to it.
+
+```mermaid
+flowchart TD
+    U([User query]) --> PM[Coordinator agent<br/>e.g. project manager]
+    PM -->|assign task 1| S1[Specialist agent 1]
+    S1 -->|result 1| PM
+    PM -->|assign task 2| S2[Specialist agent 2]
+    S2 -->|result 2| PM
+    PM --> Out([Final output])
+```
+
+**b) Swarm (handoffs):** there is no manager. The active agent talks to the user directly. When a request falls outside its job, it makes a **handoff**: it passes control to a better-suited agent, which then talks to the user itself.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Agent 1
+    participant B as Agent 2
+    U->>A: Request task 1
+    A-->>U: Task 1 completed
+    U->>A: Request task 2
+    Note over A: Not my job: use handoff
+    A->>B: Handoff: user needs task 2
+    B-->>U: Propose solution 2
+    U->>B: Confirm
+    B-->>U: Task 2 completed
+```
+
+| | Coordinator | Swarm |
+|---|---|---|
+| Who holds control? | Always the manager | Whichever agent is active |
+| Who talks to the user? | The manager | The active agent |
+| Everyday picture | A project manager and their team | A phone call transferred between departments |
+
+**Use cases from the article:**
+- Building complex software with agents for planning, coding, testing and deployment.
+- Debates or brainstorming between different AI **personas** (assigned characters or viewpoints).
+- Simulations where agents play different people or groups.
+- Writing content together.
+
+**Example: a handoff.** A user asks the **Hotel Agent** for a restaurant table. The Hotel Agent handles only hotels, so it fills in a `handoff` field, and the code starts the Restaurant Agent. *(Based on the article's example. The loop and its limit are added here.)*
+
+```python
+PROMPTS = {
+    "Hotel Agent": "You ONLY handle hotel bookings. For anything about restaurants, "
+                   "set 'handoff' to 'Restaurant Agent'. Otherwise leave it empty.",
+    "Restaurant Agent": "You handle restaurant recommendations and bookings. "
+                        "Leave 'handoff' empty.",
+}
+
+def handle(request, agent="Hotel Agent", max_handoffs=3):
+    for _ in range(max_handoffs + 1):            # stops agents passing it around forever
+        # run_agent = one LLM call that returns {"handoff": ..., "message": ...}
+        reply = run_agent(agent, PROMPTS[agent], request)
+        if not reply["handoff"]:
+            return reply["message"]              # this agent handled the request
+        agent = reply["handoff"]                 # pass control to the next agent
+    return "Sorry, no agent could handle this request."
+
+handle("Book a table at an Italian restaurant for 2 people tonight")
+# Hotel Agent -> handoff -> Restaurant Agent -> answers the user
+```
+
+**How it differs from the patterns above:**
+- **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
+- **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
+
+> **Don't start here.** Try one agent with good tools first. [Note 01](01-workflows-vs-agents.md) lists the limits that justify several agents.
+
+For real projects, the article recommends looking at **LangGraph Multi-Agent Swarm** or **CrewAI**.
+
 ---
 
 ## Combining and customizing the patterns
 
-These patterns are **not strict rules**. They are common shapes that you can adjust and **combine**. For example, a router could send hard tickets into a prompt chain, or an orchestrator's workers could each run an evaluator-optimizer loop.
+These patterns are **not strict rules**. They are common shapes that you can adjust and **combine**. For example, a router could send hard tickets into a prompt chain, or an orchestrator's workers could each run an evaluator-optimizer loop. A multi-agent system might use routing inside it to assign tasks.
+
+> **Schmid's grouping:** he sorts seven patterns into two groups. **Workflow patterns:** prompt chaining, routing, parallelization. **Agentic patterns:** reflection (= evaluator-optimizer), tool use ([06](06-agent-tool-use.md)), planning (= orchestrator-workers) and multi-agent. Anthropic counts evaluator-optimizer and orchestrator-workers as *workflows*. The patterns are the same; only the labels differ.
 
 > **Same ideas, other names:** Chip Huyen describes these building blocks as **control flows** in a plan ([04](04-agent-architecture-and-planning.md)): **sequential** (like prompt chaining), **parallel** (like parallelization), **if statement** (she notes Anthropic calls this *routing*) and **for loop** (repeat until a condition holds, like the evaluator-optimizer loop). The difference in agents is that **the model decides** the flow at run time.
 
-The rule from the article: **measure performance and iterate.** Add complexity only when it **clearly improves outcomes**.
+The rule from the article: **measure performance and iterate.** Add complexity only when it **clearly improves outcomes**. Schmid agrees: define metrics, measure, find the bottlenecks and failure points, improve, and **don't over-engineer**.
 
 ## Common mistakes & misconceptions
 
@@ -242,7 +392,9 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 - **Using evaluator-optimizer without clear criteria.** If the evaluator can't say what "better" means, the loop just burns time and money.
 - **Routing with weak classification.** If inputs often go to the wrong handler, the specialized prompts don't help.
 - **Chaining when one call would do.** Each extra step adds latency. Chain only when it really improves accuracy.
-- **Leaving out a stopping condition** in loops. Always cap the number of rounds.
+- **Leaving out a stopping condition** in loops. Always cap the number of rounds. The same goes for handoffs between agents.
+- **Trusting free-text replies in code.** If code must act on an LLM's answer, use structured output.
+- **Mixing up routing and planning.** A router picks one next step. A planner writes several.
 
 ## Key takeaways
 
@@ -251,9 +403,12 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 - **Parallelization:** **sectioning** (different subtasks at once) or **voting** (same task many times).
 - **Orchestrator-workers:** an LLM **plans the subtasks on the fly**. Use it when you can't predict them.
 - **Evaluator-optimizer:** generate → critique → revise loop. Needs clear criteria.
+- **Multi-agent:** agents with different roles, run by a **coordinator** or by **handoffs** in a swarm. Use it only when one agent isn't enough.
+- Use **structured output** whenever code has to act on an LLM's answer.
 - The patterns are **combinable building blocks**. Measure, and add complexity only when it helps.
 
 ## Sources
 
 - [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents)
-- The article links to the [Anthropic cookbook](https://platform.claude.com/cookbook/patterns-agents-basic-workflows) for sample implementations of these patterns. *(Not read for these notes.)*
+- [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): structured output, reflection and planning names, multi-agent pattern, extra use cases. Its full code uses the Gemini API, and some of its model names (such as `gemini-2.5-flash-preview-04-17`) are previews from that time, so check for current ones.
+- The Anthropic article links to the [Anthropic cookbook](https://platform.claude.com/cookbook/patterns-agents-basic-workflows) for sample implementations of these patterns. *(Not read for these notes.)*

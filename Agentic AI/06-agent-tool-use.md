@@ -229,6 +229,18 @@ response = ModelResponse(
 # Your code then runs lbs_to_kg(lbs=40) and uses the result to answer the user.
 ```
 
+**Don't forget the last trip back to the model.** After your code runs the tool, send the model the **original question, its own tool call and the result**. Only then can it write the final answer. *(Shortened from Philipp Schmid's example.)*
+
+```python
+if call.name == "get_current_temperature":
+    result = get_current_temperature(**call.args)      # ** passes location="London"
+    answer = llm(question, call, result)               # second LLM call writes the reply
+else:
+    print(f"Error: unknown function {call.name}")      # never assume the name is valid
+```
+
+> **Bug in the article:** Schmid's code has one star, `*function_call.args`. That passes the argument's *name* (`"location"`) instead of its value (`"London"`). His placeholder function ignores its input, so the mistake doesn't show. Use `**`.
+
 **Tip:** always have the system **report the parameter values it uses for each function call**, and **check them**. Wrong values are a common, quiet failure (see [08](08-agent-failure-modes-and-evaluation.md)).
 
 > **Out of date:** the article is from June 2023. **ChatGPT plugins have since been retired** (2024). **Function calling / tool use** is now a standard feature across major LLM APIs, and open standards such as **MCP** ([note 01](01-workflows-vs-agents.md)) now connect models to third-party tools.
@@ -376,4 +388,5 @@ flowchart LR
 - [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/) — "Component Three: Tool Use"
 - [Agents — Chip Huyen (Jan 7, 2025)](https://huyenchip.com/2025/01/07/agents.html): "Tools", "Function calling", "Tool selection"
 - [Hugging Face Agents Course — Unit 1, "What are Tools?"](https://huggingface.co/learn/agents-course/unit1/tools): tools as text in the system prompt, the `@tool` decorator, MCP
+- [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): "Tool Use Pattern"
 - Papers referenced by the Weng article: Karpas et al. 2022 (MRKL); Parisi et al. 2022 (TALM); Schick et al. 2023 (Toolformer); Shen et al. 2023 (HuggingGPT); Li et al. 2023 (API-Bank). *(Not read directly.)*
