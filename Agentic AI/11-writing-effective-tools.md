@@ -358,6 +358,64 @@ print(asana_users_get("1928298149291729"))           # John Doe (Payments team)
 print(asana_users_get("john.doe@acme.corp"))         # your error message
 ```
 
+### In LangGraph: your Python function *is* the interface
+
+In LangChain and LangGraph, you rarely write the JSON schema by hand. The **`@tool` decorator** (a line above a function that adds behavior to it) builds it from your code. So ordinary Python choices become what the agent reads:
+
+| You write in Python | The agent sees |
+|---|---|
+| Function name | Tool **name** |
+| **Docstring** (the text in `"""..."""`) | Tool **description**. The LLM uses it to decide **which tool fits**. |
+| Parameter names and **type hints** | **Input schema** |
+| Returned value | **Response** or **error message** |
+
+**Example: a calculator tool.** The CampusX video's version (shortened):
+
+```python
+from langchain_core.tools import tool
+
+@tool
+def calculator(first_num: float, second_num: float, operation: str) -> dict:
+    """
+    Perform a basic arithmetic operation on two numbers.
+    Supported operations: add, sub, mul, div
+    """
+    ...   # if/elif for each operation
+    return {"error": f"Unsupported operation '{operation}'"}
+```
+
+**What it does well:** clear parameter names, a docstring that lists the options, and errors **returned as data** instead of a crash. **What can be clearer:** `operation: str` accepts *any* text, so only the docstring stops the agent from sending `"multiply"` or `"*"`.
+
+**A stricter version** *(our change, using Rule 2 from section 5)*:
+
+```python
+from typing import Literal
+from langchain_core.tools import tool
+
+@tool
+def calculator(first_num: float, second_num: float,
+               operation: Literal["add", "sub", "mul", "div"]) -> dict:
+    """Do one arithmetic operation on two numbers.
+
+    For 'sub' and 'div', first_num comes first: first_num - second_num.
+    """
+    if operation == "div" and second_num == 0:
+        return {"error": "Cannot divide by zero. Use a second_num other than 0."}
+    results = {"add": lambda: first_num + second_num, "sub": lambda: first_num - second_num,
+               "mul": lambda: first_num * second_num, "div": lambda: first_num / second_num}
+    return {"result": results[operation]()}
+
+print(calculator.args_schema.model_json_schema())    # see exactly what the agent gets
+```
+
+- **`Literal`** (a type that allows only the listed values) becomes an **enum** in the schema. The allowed values are now a **rule**, not just a request.
+- If the agent still sends `"multiply"`, LangGraph's `ToolNode` (the node that runs tools) replies: *"operation: Input should be 'add', 'sub', 'mul' or 'div'. Please fix the error and try again."* You get a useful error message for free. *(Shortened; checked on LangGraph 1.3.3.)*
+- The docstring says **which number comes first**. Otherwise the agent has to guess for `sub` and `div`.
+
+**Prebuilt or custom?** Check for a ready-made tool first, such as LangChain's `DuckDuckGoSearchRun` for web search. Write your own for your own needs.
+
+**Where this fits in a graph:** [note 14](14-langgraph-control-flow.md), Example 5, connects these tools to a chatbot.
+
 ### Checklist before you ship a tool
 
 - [ ] **Name:** does it show the service and resource? Could it be confused with another tool?
@@ -372,6 +430,7 @@ print(asana_users_get("john.doe@acme.corp"))         # your error message
 - **"One API endpoint = one tool."** Build around tasks, not around your API.
 - **"The description is just documentation."** It's a prompt that changes the agent's behavior.
 - **"The agent will work out what `user` means."** It will guess. Use `user_id`.
+- **"Listing the options in the docstring is enough."** The agent can still send something else. Put them in the type with `Literal`.
 - **"Return everything, just in case."** Extra data uses up context. Let the agent ask for `detailed`.
 - **"Standard error codes are enough."** They tell the agent that it failed, not how to fix it.
 - **"Never return IDs."** Follow-up calls may need them. Make them available on request.
@@ -383,6 +442,7 @@ print(asana_users_get("john.doe@acme.corp"))         # your error message
 - Build **a few tools around real tasks**. Combine steps that always happen together.
 - **Names:** namespace by service and resource (`asana_users_search`). Test prefix vs. suffix.
 - **Schemas:** one-meaning names (`user_id`, not `user`), enforced by a strict data model.
+- **In Python:** with `@tool`, the function name, docstring and type hints **become** the interface. Use `Literal` for fixed options.
 - **Descriptions:** write for a **new hire** and spell out formats, terms and relationships. Small edits can have big effects.
 - **Responses:** meaningful fields, a `concise`/`detailed` option, and size limits that say what to do next.
 - **Errors:** what failed → why → a valid example → the next step.
@@ -392,3 +452,4 @@ print(asana_users_get("john.doe@acme.corp"))         # your error message
 
 - [Writing effective tools for agents — with agents — Anthropic (Ken A and colleagues, Sep 11, 2025)](https://www.anthropic.com/research/writing-tools-for-agents), including its screenshots and charts. Examples marked *made-up* are not from the article.
 - [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): tool overlap vs. tool count
+- [Tools in LangGraph — CampusX, "Agentic AI using LangGraph" (YouTube)](https://youtu.be/_UuUigoM9MA) and its [code](https://github.com/campusx-official/langgraph-tutorials): the `@tool` calculator, docstrings, prebuilt vs. custom tools

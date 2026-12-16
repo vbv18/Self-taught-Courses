@@ -19,7 +19,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 8 | [08-agent-failure-modes-and-evaluation.md](08-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
 | 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
 | 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
-| 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; the prototype → evaluate → improve loop |
+| 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; `@tool` interfaces in Python; the prototype → evaluate → improve loop |
 | 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
 | 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
 | 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; and a tool-using chatbot (`ToolNode`, `tools_condition`) |
@@ -158,6 +158,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | LangGraph execution model: message passing, supersteps, Pregel | [14](14-langgraph-control-flow.md) |
 | Control flows in code: sequential, parallel (fan-out/fan-in), conditional (router function, path map), iterative (loop + limit) | [14](14-langgraph-control-flow.md) |
 | `ToolNode`, `tools_condition`, `bind_tools`, the tool loop | [14](14-langgraph-control-flow.md) |
+| Docstring and type hints as the tool interface, `Literal` for fixed options | [11](11-writing-effective-tools.md) |
 
 ## Resources log
 
