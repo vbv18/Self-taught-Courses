@@ -150,12 +150,42 @@ flowchart LR
 
 For a full working example of agent memory, see the **Generative Agents** case study in [07](07-agent-case-studies-and-challenges.md). It adds a **memory stream**, scoring by **recency, importance and relevance**, and **reflection**.
 
+## Letting the agent manage its own memory
+
+**MemGPT** is a research project from Berkeley. Its idea: give the LLM **tools** to save and search its own memories. LangChain's videos build a Discord chatbot this way.
+
+**Analogy:** A good waiter remembers "nut allergy" for every visit (core) and can check an old notebook for "what did they order in March?" (recall).
+
+| | **Core memories** | **Recall memories** |
+|---|---|---|
+| What | A few key facts about the user | Many details from past chats |
+| Example | "Likes swimming" | "Planned a Sacramento trip for July 4" |
+| Loaded | **All of them, every time** | Only the most **similar** ones, found by vector search |
+| Tools | Store, or overwrite an old one | Save, search |
+
+How one message is handled:
+1. **Load** this user's memories *before* the LLM runs, so it starts with context.
+2. The LLM may **search** for more, **save** something new, or use other tools.
+3. It replies.
+
+**Design tips from the videos:**
+- **Don't load everything, and don't load too little.** Too many memories distract the LLM. Too few leave out the one that matters. Searching by meaning and taking the top few (one video uses 10) is the middle way.
+- **Allow updates.** People change their minds. Let the agent overwrite a memory, not only add new ones.
+- **Save the date** with each memory. "A trip next week" means nothing a month later.
+- **Your code chooses the user, never the LLM.** Otherwise one user could reach another's memories.
+- **Test it.** Run sample conversations and check that at least the expected number of memories is saved.
+
+To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md), sections 4 and 5.
+
+> **Memory can also improve reasoning.** The coding-contest agent in [07](07-agent-case-studies-and-challenges.md) recalls similar *solved* problems as examples. The paper calls this **episodic** memory.
+
 ## Common mistakes & misconceptions
 
 - **"A bigger context window means the agent has long-term memory."** No. Context is short-term: it's wiped after the call and is still limited in size.
 - **"Vector search is the same as reading everything."** The article notes that retrieval's **representation power is not as strong as full attention**. The model sees only the retrieved pieces, not everything at once.
 - **"ANN always finds the best match."** It is *approximate*. It trades a little accuracy for speed.
 - **Mixing up the memory types.** Episodic = events, semantic = facts, procedural = skills.
+- **Saving everything.** More memories make the right one harder to find. Save what will matter later.
 
 ## Key takeaways
 
@@ -165,9 +195,11 @@ For a full working example of agent memory, see the **Generative Agents** case s
 - In agents: sensory ≈ **embeddings**, short-term ≈ **in-context learning** (limited by the context window), long-term ≈ **external vector store**.
 - **Embeddings** turn meaning into vectors. **MIPS** finds the vectors with the largest inner product with the query.
 - **ANN** algorithms (**LSH, ANNOY, HNSW, FAISS, ScaNN**) trade a little accuracy for a big speedup.
+- Agents can **manage their own memory** with tools: a few **core** facts always loaded, many **recall** details found by search.
 
 ## Sources
 
 - [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/) — "Component Two: Memory"
 - [What is Agentic AI? — CampusX, "Agentic AI using LangGraph" Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): context awareness, short- vs. long-term memory examples
+- From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, 2024): [MemGPT Discord Agent in LangGraph Cloud](https://youtu.be/ORAecR4hXsQ) and the two semantic-search videos, [1](https://youtu.be/HfJ4h380J_U) and [2](https://youtu.be/-BKqJim5o-0). The MemGPT paper was not read directly.
 - Referenced by the article: Google Blog, "Announcing ScaNN: Efficient Vector Similarity Search" (2020); Weaviate Blog, "Why is Vector Search so fast?" (2022). *(Not read directly.)*

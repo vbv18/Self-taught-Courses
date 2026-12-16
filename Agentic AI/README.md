@@ -13,7 +13,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 2 | [02-workflow-patterns.md](02-workflow-patterns.md) | The five core patterns: prompt chaining, routing, parallelization, orchestrator-workers (planning) and evaluator-optimizer (reflection), plus structured output and the multi-agent pattern (coordinator vs. swarm; shared vs. private work) |
 | 3 | [03-autonomous-agents-and-tool-design.md](03-autonomous-agents-and-tool-design.md) | Autonomous agents (the tools-in-a-loop design), when to use them, real-world uses, and designing tools (ACI) |
 | 4 | [04-agent-architecture-and-planning.md](04-agent-architecture-and-planning.md) | Agent components (brain + planning, memory, tools; model/tools/memory/loop; brain/orchestrator/tools/memory/supervisor), environment + actions, the planning process (candidate plans → evaluate → select), reasoning while planning and executing, adaptability, whether LLMs can plan, plan generation, granularity, control flows, CoT/ToT/LLM+P, plan-and-execute/ReWOO/LLMCompiler, ReAct, Reflexion, LATS, CoH, AD |
-| 5 | [05-agent-memory.md](05-agent-memory.md) | Human memory types mapped to agents, context awareness (what an agent must remember), embeddings, vector stores, MIPS and ANN algorithms (LSH, ANNOY, HNSW, FAISS, ScaNN) |
+| 5 | [05-agent-memory.md](05-agent-memory.md) | Human memory types mapped to agents, context awareness (what an agent must remember), embeddings, vector stores, MIPS and ANN algorithms (LSH, ANNOY, HNSW, FAISS, ScaNN), and agents that manage their own memory (MemGPT) |
 | 6 | [06-agent-tool-use.md](06-agent-tool-use.md) | Kinds of tools (read/write, knowledge, capability, write actions), MRKL, Toolformer, function calling, HuggingGPT, API-Bank, choosing tools and skill libraries |
 | 7 | [07-agent-case-studies-and-challenges.md](07-agent-case-studies-and-challenges.md) | ChemCrow, the Boiko et al. science agent and its risks, Generative Agents, AutoGPT, GPT-Engineer, and three open challenges |
 | 8 | [08-agent-failure-modes-and-evaluation.md](08-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
@@ -165,6 +165,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Plan-and-execute, re-planner, ReWOO, LLMCompiler, DAG, joiner | [04](04-agent-architecture-and-planning.md) |
 | Grounded vs. basic reflection, LATS, tree search, exploration vs. exploitation | [04](04-agent-architecture-and-planning.md) |
 | Multi-agent: collaboration (shared messages), supervisor, hierarchical teams | [02](02-workflow-patterns.md) |
+| MemGPT, core vs. recall memories | [05](05-agent-memory.md) |
 | Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [14](14-langgraph-control-flow.md) |
 | Checkpointer, checkpoint, thread, `thread_id`, `MessagesState` | [15](15-langgraph-persistence-and-human-approval.md) |
 | `interrupt()`, `Command(resume=...)`, `interrupt_before` / `interrupt_after`, `update_state` | [15](15-langgraph-persistence-and-human-approval.md) |
@@ -211,6 +212,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | LangGraph: Planning Agents — LangChain, *LangGraph (Python)* playlist (Feb 2024) | YouTube video | [youtu.be/uRya4zRrRx4](https://youtu.be/uRya4zRrRx4) | Merged into 04 |
 | Reflection Agents — LangChain, *LangGraph (Python)* playlist (Feb 2024) | YouTube video | [youtu.be/v5ymBTXNqtk](https://youtu.be/v5ymBTXNqtk) | Merged into 04 |
 | Customer Support Bot — LangChain, *LangGraph (Python)* playlist (May 2024) | YouTube video | [youtu.be/b3XsvoFWp4c](https://youtu.be/b3XsvoFWp4c) | 16 (plus 15) |
+| MemGPT Discord Agent in LangGraph Cloud — LangChain, *LangGraph (Python)* playlist (Jul 2024) | YouTube video | [youtu.be/ORAecR4hXsQ](https://youtu.be/ORAecR4hXsQ) | Merged into 05 |
 | Smarter Memory with Semantic Search in LangGraph — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/HfJ4h380J_U](https://youtu.be/HfJ4h380J_U) | 15 (plus 05) |
 | Smarter LangGraph Memory Agents with Semantic Search — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/-BKqJim5o-0](https://youtu.be/-BKqJim5o-0) | 15 (plus 05) |
 | Functional API Overview — LangChain, *LangGraph (Python)* playlist (Jan 2025) | YouTube video | [youtu.be/NXhyWJozM8A](https://youtu.be/NXhyWJozM8A) | 15 |
