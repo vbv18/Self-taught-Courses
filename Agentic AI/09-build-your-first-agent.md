@@ -263,7 +263,7 @@ That's one full cycle. A real agent **wraps steps 4–5 in a loop**: parse the J
 
 ### Lab 2: your first agent with `smolagents`
 
-**`smolagents`** is Hugging Face's lightweight agent library. It focuses on **code agents** (`CodeAgent`): actions are code blocks, and observations are the results of running them. Under the hood it runs **the same think → act → observe cycle** as Lab 1.
+**`smolagents`** is Hugging Face's lightweight agent library ([20](20-smolagents-and-llamaindex.md) covers it in depth). It focuses on **code agents** (`CodeAgent`): actions are code blocks, and observations are the results of running them. Under the hood it runs **the same think → act → observe cycle** as Lab 1.
 
 **Setup:**
 1. **Duplicate** the template Space `agents-course/First_agent_template` (a **Space** is a hosted app on Hugging Face; duplicating it gives you your own copy).

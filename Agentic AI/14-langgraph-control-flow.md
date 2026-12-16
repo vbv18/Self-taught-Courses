@@ -49,7 +49,7 @@ This one graph has all four flows: steps in a **line**, three checks in **parall
 
 **Analogy:** A shared notebook passed from desk to desk. Each person reads it, adds their part and passes it on.
 
-You define it first, usually as a **`TypedDict`**: a Python dictionary where you declare the keys and their types. A Pydantic model (a class that checks data types) also works.
+You define it first, usually as a **`TypedDict`**: a Python dictionary where you declare the keys and their types. A Pydantic model (a class that checks data types) also works. [18](18-langgraph-state-and-messages.md) compares them.
 
 ```python
 from typing import TypedDict
@@ -359,6 +359,28 @@ How the scores merge: `[8] + [7] + [6]` → `[8, 7, 6]`.
 > **Checked on LangGraph 1.3.3:**
 > - Without the reducer, this graph doesn't quietly lose scores. It stops with the same `InvalidUpdateError`.
 > - The order of the merged list may not match the order of your edges. An average doesn't care. If you need to know **which score is which**, store each in its own key.
+
+**When one branch is longer than another.** Say one branch has a single node `c`, and the other has two, `b` then `b2`. Both lead to `d`. Pass the last nodes as a **list**, so that `d` waits for all of them:
+
+```python
+class StepsState(TypedDict):
+    steps: Annotated[list[str], operator.add]
+
+graph = StateGraph(StepsState)
+for name in ("b", "b2", "c", "d"):
+    graph.add_node(name, lambda state, name=name: {"steps": [name]})
+graph.add_edge(START, "b")
+graph.add_edge(START, "c")
+graph.add_edge("b", "b2")
+graph.add_edge(["b2", "c"], "d")        # wait for BOTH
+graph.add_edge("d", END)
+
+print(graph.compile().invoke({"steps": []}))      # {'steps': ['b', 'c', 'b2', 'd']}
+```
+
+> **Checked on LangGraph 1.3.3:** with two separate edges (`b2 → d` and `c → d`), `d` runs **twice**: once after `c`, and again after `b2`.
+
+If you don't know the number of branches in advance, use `Send` ([18](18-langgraph-state-and-messages.md), section 7).
 
 ### Example 3. Conditional: choose one path
 
@@ -794,7 +816,7 @@ def short_memory_chat(state: ChatState):
     return {"messages": [llm_with_tools.invoke(recent)]}
 ```
 
-You could also summarize the older messages instead of dropping them.
+You could also delete old messages, or summarize them instead of dropping them. [18](18-langgraph-state-and-messages.md) shows how.
 
 > **Checked with langchain-core 1.9.5:** `start_on="human"` stops the cut from landing between a tool request and its result. But if one question leads to more messages than the limit, the **question itself is cut** and the LLM gets almost nothing. Set the limit well above your longest tool loop.
 
@@ -852,7 +874,7 @@ Real workflows **mix** them, like the essay site in section 1.
 - Every loop needs **a goal and a limit**.
 - A tool-using agent is a **condition plus a loop**: `chat_node` ⇄ `ToolNode`, with `tools_condition` deciding when to stop.
 - You can **customize that loop**: force a first tool, return a result directly, fix the answer format, or trim the messages.
-- *Next:* [15](15-langgraph-persistence-and-human-approval.md) gives this chatbot a memory and an approval step.
+- *Next:* [15](15-langgraph-persistence-and-human-approval.md) gives this chatbot a memory and an approval step. [18](18-langgraph-state-and-messages.md) goes deeper into the state.
 
 ## Sources
 
@@ -870,5 +892,7 @@ From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfa
 
 - [Intro](https://youtu.be/5h-JBkySK34), [Agent Executor](https://youtu.be/9dXp5q3OFdQ), [Chat Agent Executor](https://youtu.be/Un-88uJKdiU): why LangGraph exists, and the basic loop
 - [Force-Calling a Tool](https://youtu.be/o5Hw9V5ntxw), [Dynamically Returning a Tool Output Directly](https://youtu.be/rabXcLaAlqE), [Respond in a Specific Format](https://youtu.be/P1aDaYkZzNg), [Managing Agent Steps](https://youtu.be/xJ6ipunO16E)
+
+From [LangChain Academy: *Introduction to LangGraph*](https://github.com/langchain-ai/langchain-academy) (code repository, version of 24 November 2026), Module 4: waiting for uneven branches.
 
 *The CampusX videos were read from auto-generated captions (Hindi, English and Bengali) and checked against the GitHub code. Notes marked "Checked on LangGraph 1.3.3" come from running small tests in December 2026, not from the videos.*

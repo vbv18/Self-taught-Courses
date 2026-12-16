@@ -2,7 +2,7 @@
 
 ## Course overview
 
-Agentic AI is about building systems where large language models (LLMs) do multi-step work: they call tools, follow workflows or decide their own next steps as autonomous agents. These notes start from what generative AI and agents are, and build up to designing reliable patterns and tools, evaluating agents in production, and building them with frameworks such as LangGraph.
+Agentic AI is about building systems where large language models (LLMs) do multi-step work: they call tools, follow workflows or decide their own next steps as autonomous agents. These notes start from what generative AI and agents are, and build up to designing reliable patterns and tools, evaluating agents in production, and building them with frameworks such as LangGraph, smolagents and LlamaIndex.
 
 ## Learning path
 
@@ -18,16 +18,20 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 7 | [07-agent-case-studies-and-challenges.md](07-agent-case-studies-and-challenges.md) | ChemCrow, the Boiko et al. science agent and its risks, Generative Agents, AutoGPT, GPT-Engineer, WebVoyager (browsing by sight), STORM (article writing), the Olympiad coding agent, and three open challenges |
 | 8 | [08-agent-failure-modes-and-evaluation.md](08-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
 | 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
-| 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
+| 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which; and how LangGraph, LangChain, Deep Agents and LangSmith fit together today |
 | 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; `@tool` interfaces in Python; the prototype → evaluate → improve loop |
 | 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, when to bring in a human, and keeping each user's data private (authentication and authorization) |
 | 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
 | 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; a tool-using chatbot (`ToolNode`, `tools_condition`); and four ways to customize its loop |
-| 15 | [15-langgraph-persistence-and-human-approval.md](15-langgraph-persistence-and-human-approval.md) | Hands-on: saving state with checkpointers and threads, pausing for human approval, time travel, long-term memory with a store and semantic search, and the functional API |
+| 15 | [15-langgraph-persistence-and-human-approval.md](15-langgraph-persistence-and-human-approval.md) | Hands-on: saving state with checkpointers (memory, SQLite, Postgres) and threads, recovering from a crash, pausing for human approval and feedback, replay and time travel, long-term memory with a store and semantic search, the functional API, and streaming |
 | 16 | [16-customer-support-agent.md](16-customer-support-agent.md) | Project: a travel-support agent in four versions, from one loop to approval for risky tools to specialist workflows |
-| 17 | [17-self-correcting-rag.md](17-self-correcting-rag.md) | Project: corrective RAG, which grades its documents and searches the web when they aren't good enough |
+| 17 | [17-self-correcting-rag.md](17-self-correcting-rag.md) | Project: corrective RAG, which grades its documents and searches the web when they aren't good enough; plus agentic RAG, where search is a tool |
+| 18 | [18-langgraph-state-and-messages.md](18-langgraph-state-and-messages.md) | LangGraph state in depth: schemas (`TypedDict`, dataclass, Pydantic), private/input/output state, custom reducers, editing, trimming, deleting and summarizing messages, subgraph state, and map-reduce with `Send` |
+| 19 | [19-long-term-memory-agent.md](19-long-term-memory-agent.md) | Project: a to-do assistant that decides when to save a profile, tasks and instructions; a simpler bot that checks every message and avoids duplicates; profile vs. collection, Trustcall, assistants and double-texting |
+| 20 | [20-smolagents-and-llamaindex.md](20-smolagents-and-llamaindex.md) | smolagents (code agents, tools, managed agents, vision) and LlamaIndex (RAG in five stages, agents, event-driven workflows), compared with LangGraph |
+| 21 | [21-chatbot-app-with-streaming-and-sqlite.md](21-chatbot-app-with-streaming-and-sqlite.md) | Project: a Streamlit chat page for a LangGraph bot, with streamed answers, several conversations and chats that survive a restart |
 
-> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md). [14](14-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [11](11-writing-effective-tools.md). [17](17-self-correcting-rag.md) needs only [05](05-agent-memory.md) and [14](14-langgraph-control-flow.md).
+> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md). [14](14-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [11](11-writing-effective-tools.md). [17](17-self-correcting-rag.md) needs only [05](05-agent-memory.md) and [14](14-langgraph-control-flow.md). For LangGraph's state, memory, checkpointing and human approval, read [14](14-langgraph-control-flow.md) → [15](15-langgraph-persistence-and-human-approval.md) → [18](18-langgraph-state-and-messages.md) → [19](19-long-term-memory-agent.md). [20](20-smolagents-and-llamaindex.md) needs only [09](09-build-your-first-agent.md) and [10](10-langchain-vs-langgraph.md). [21](21-chatbot-app-with-streaming-and-sqlite.md) needs only [15](15-langgraph-persistence-and-human-approval.md), so it's a good first project right after it.
 
 ## Concept index
 
@@ -179,6 +183,24 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Safe vs. sensitive tools, refusing a tool call, enforcing policy in code | [16](16-customer-support-agent.md) |
 | Specialist workflows, dialog stack, `CompleteOrEscalate` | [16](16-customer-support-agent.md) |
 | RAG, active RAG, CRAG, document grading, flow engineering, state machine | [17](17-self-correcting-rag.md) |
+| Agentic RAG: query reformulation, decomposition, expansion, reranking, multi-step retrieval | [17](17-self-correcting-rag.md) |
+| SQLite checkpointer (`SqliteSaver`), replay vs. fork, `as_node`, human-feedback node, `NodeInterrupt` (deprecated) | [15](15-langgraph-persistence-and-human-approval.md) |
+| Streaming: `stream_mode` (`updates`, `values`, `messages`), tokens | [15](15-langgraph-persistence-and-human-approval.md) |
+| State schema, channel, dataclass, Pydantic validation, private state, `input_schema` / `output_schema` | [18](18-langgraph-state-and-messages.md) |
+| Custom reducer, `RemoveMessage`, filtering messages, running summary | [18](18-langgraph-state-and-messages.md) |
+| Subgraph state, map-reduce in code, `Send` | [18](18-langgraph-state-and-messages.md) |
+| Waiting for uneven parallel branches (`add_edge([...], ...)`) | [14](14-langgraph-control-flow.md) |
+| Saving in the hot path, profile vs. collection, Trustcall, JSON Patch, procedural memory in code | [19](19-long-term-memory-agent.md) |
+| Configuration, assistants, Agent Server, double-texting (reject, enqueue, interrupt, rollback) | [19](19-long-term-memory-agent.md) |
+| Agent harness vs. framework vs. runtime, Deep Agents, LangSmith Engine, LangSmith Fleet | [10](10-langchain-vs-langgraph.md) |
+| Choosing a framework, freedom vs. control | [20](20-smolagents-and-llamaindex.md) |
+| smolagents in depth: `ToolCallingAgent`, `Tool` class, `managed_agents`, `final_answer_checks`, step callbacks, BM25 | [20](20-smolagents-and-llamaindex.md) |
+| LlamaIndex: node, `QueryEngine`, response modes, `AgentWorkflow`, `Context`, events and `@step`, LlamaHub, LlamaParse | [20](20-smolagents-and-llamaindex.md) |
+| `StateSnapshot`, crash recovery with `invoke(None, config)`, `PostgresSaver`, `PostgresStore`, Docker | [15](15-langgraph-persistence-and-human-approval.md) |
+| HITL reasons (reliability, accountability) and patterns, fail-open vs. clear "yes", several pauses per turn | [15](15-langgraph-persistence-and-human-approval.md) |
+| Stored vs. sent messages, cleanup node, resetting the summary by accident | [18](18-langgraph-state-and-messages.md) |
+| "Always save" memory node, avoiding duplicate memories (`is_new`) | [19](19-long-term-memory-agent.md) |
+| Streamlit, `st.session_state`, `st.write_stream`, frontend vs. backend, listing threads | [21](21-chatbot-app-with-streaming-and-sqlite.md) |
 
 ## Resources log
 
@@ -224,17 +246,29 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Smarter LangGraph Memory Agents with Semantic Search — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/-BKqJim5o-0](https://youtu.be/-BKqJim5o-0) | 15 (plus 05) |
 | Custom Authentication — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/g7s_6t5Jm4I](https://youtu.be/g7s_6t5Jm4I) | Merged into 12 |
 | Functional API Overview — LangChain, *LangGraph (Python)* playlist (Jan 2025) | YouTube video | [youtu.be/NXhyWJozM8A](https://youtu.be/NXhyWJozM8A) | 15 |
+| LangChain Academy: *Introduction to LangGraph* (version of Nov 2026; focus on Modules 2, 3 and 5: state, memory, checkpointing, human-in-the-loop). Notebooks read, videos not watched | Code repository | [github.com](https://github.com/langchain-ai/langchain-academy) | 18, 19 (plus merges into 14, 15) |
+| LangGraph overview (LangChain docs, read Dec 2026) | Docs page | [docs.langchain.com](https://docs.langchain.com/oss/python/langgraph/overview) | Merged into 10 |
+| Hugging Face Agents Course — Unit 2: Agentic Frameworks (all lesson pages; quizzes skimmed) | Online course unit | [huggingface.co](https://huggingface.co/learn/agents-course/unit2/introduction) | 20 (plus merge into 17) |
+| Persistence in LangGraph / Time Travel — CampusX (Jul 2025, Hindi) † | YouTube video + code | [youtu.be/_IPP7_Bi8uA](https://youtu.be/_IPP7_Bi8uA) | Merged into 15 |
+| Streaming in LangGraph — CampusX (Aug 2025, Hindi) † | YouTube video + code | [youtu.be/D1PcZaeQ2eg](https://youtu.be/D1PcZaeQ2eg) | 21 |
+| LangGraph + SQLite: Chatbot with Database Integration — CampusX (Aug 2025, Hindi) † | YouTube video + code | [youtu.be/c6a47iX5JkU](https://youtu.be/c6a47iX5JkU) | 21 |
+| Human in the loop (HITL) using LangGraph — CampusX (Dec 2025, Hindi) † | YouTube video + code | [youtu.be/xxqZzVZ4gE0](https://youtu.be/xxqZzVZ4gE0) | Merged into 15 |
+| How To Implement Short Term Memory Using LangGraph — CampusX (Jan 2026, Hindi) † | YouTube video + code | [youtu.be/FSBkTI1QuvY](https://youtu.be/FSBkTI1QuvY) | Merged into 15, 18 |
+| Long Term Memory in LangGraph — CampusX (Jan 2026, Hindi) † | YouTube video + code | [youtu.be/KrXBcokM3Tc](https://youtu.be/KrXBcokM3Tc) | Merged into 19 (plus 05, 15) |
+
+> † **Code only, transcript still missing.** The captions couldn't be opened (December 2026). The notes use these videos' code, descriptions and chapter lists. Explanations that are only *spoken* are not covered. If you paste a transcript, the gaps can be filled.
 
 > Two videos in the LangChain playlist (positions 16 and 20) are **private**, so they are not covered.
 
 ## What to learn next
 
 - **Finish the hands-on lab:** turn the one-cycle agent in [09](09-build-your-first-agent.md) into a full loop (parse JSON → look up the tool → run it → repeat until `Final Answer:`), and add your own tools to the `smolagents` template.
-- **Hugging Face Agents Course, Unit 2:** frameworks in depth (smolagents, LlamaIndex, LangGraph). Bonus Unit 1 covers fine-tuning an LLM for function calling.
+- **Continue the Hugging Face Agents Course:** Bonus Unit 1 covers fine-tuning an LLM for function calling, and Bonus Unit 2 covers observability and evaluation.
+- **Try the frameworks with your own files:** run the LlamaIndex code in [20](20-smolagents-and-llamaindex.md) (it wasn't run for these notes), then build the same small agent in smolagents.
 - **Practice tool design:** finish the error-message exercise in [11](11-writing-effective-tools.md), add a tool of your own to the chatbot in [14](14-langgraph-control-flow.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
-- **Continue the CampusX playlist:** next are the chatbot project, persistence, streaming, LangSmith, MCP, RAG, HITL, subgraphs, and short- and long-term memory. [15](15-langgraph-persistence-and-human-approval.md) already covers persistence, HITL and memory, so **streaming, subgraphs and MCP** will be the newest parts.
-- **Practice the four control flows:** do the exercises at the end of [14](14-langgraph-control-flow.md) (roadmap Days 3–4). Still to build in LangGraph: **orchestrator-workers** ([02](02-workflow-patterns.md)), where the subtasks aren't known in advance.
-- **Memory in practice:** run the memory agent in [15](15-langgraph-persistence-and-human-approval.md) with a real embedding model and a database-backed store.
+- **Continue the CampusX playlist:** persistence, streaming, SQLite, HITL, and short- and long-term memory are now covered from their code ([15](15-langgraph-persistence-and-human-approval.md), [18](18-langgraph-state-and-messages.md), [19](19-long-term-memory-agent.md), [21](21-chatbot-app-with-streaming-and-sqlite.md)). Next are LangSmith, MCP, RAG and subgraphs. **LangSmith and MCP** will be the newest parts.
+- **Practice the four control flows:** do the exercises at the end of [14](14-langgraph-control-flow.md) (roadmap Days 3–4). Then turn the joke example in [18](18-langgraph-state-and-messages.md) into an **orchestrator-workers** agent ([02](02-workflow-patterns.md)) for a task of your own.
+- **Memory in practice:** run the to-do assistant in [19](19-long-term-memory-agent.md) with a real model and a database-backed store, and add the separate work and home lists.
 - **RAG in practice** (roadmap Days 8–9): replace the stand-ins in [17](17-self-correcting-rag.md) with a real vector database and web search. Then study **Self-RAG**, which the video names but doesn't explain.
 - **MCP** in depth (roadmap Days 10–11). It was only mentioned briefly here.
 - **Multi-agent architectures in depth:** [02](02-workflow-patterns.md) introduces the main designs and [16](16-customer-support-agent.md) builds one. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).

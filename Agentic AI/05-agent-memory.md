@@ -171,11 +171,12 @@ How one message is handled:
 **Design tips from the videos:**
 - **Don't load everything, and don't load too little.** Too many memories distract the LLM. Too few leave out the one that matters. Searching by meaning and taking the top few (one video uses 10) is the middle way.
 - **Allow updates.** People change their minds. Let the agent overwrite a memory, not only add new ones.
+- **Save small, stable facts.** "Is learning Python" is worth keeping, "is tired today" isn't. Put one fact in each memory, and first check that it isn't already there ([19](19-long-term-memory-agent.md), section 2, shows how).
 - **Save the date** with each memory. "A trip next week" means nothing a month later.
 - **Your code chooses the user, never the LLM.** Otherwise one user could reach another's memories.
 - **Test it.** Run sample conversations and check that at least the expected number of memories is saved.
 
-To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md), sections 4 and 5.
+To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md), sections 4 and 5. [19](19-long-term-memory-agent.md) builds an agent that keeps facts (semantic memory) and your instructions (procedural memory) apart.
 
 > **Memory can also improve reasoning.** The coding-contest agent in [07](07-agent-case-studies-and-challenges.md) recalls similar *solved* problems as examples. The paper calls this **episodic** memory.
 
@@ -202,4 +203,5 @@ To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md
 - [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/) — "Component Two: Memory"
 - [What is Agentic AI? — CampusX, "Agentic AI using LangGraph" Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): context awareness, short- vs. long-term memory examples
 - From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, 2024): [MemGPT Discord Agent in LangGraph Cloud](https://youtu.be/ORAecR4hXsQ) and the two semantic-search videos, [1](https://youtu.be/HfJ4h380J_U) and [2](https://youtu.be/-BKqJim5o-0). The MemGPT paper was not read directly.
+- [Long Term Memory in LangGraph — CampusX (YouTube, January 2026)](https://youtu.be/KrXBcokM3Tc): the "small, stable facts" tip, from the prompts in its [code](https://github.com/campusx-official/memory-in-llms). The captions couldn't be opened.
 - Referenced by the article: Google Blog, "Announcing ScaNN: Efficient Vector Similarity Search" (2020); Weaviate Blog, "Why is Vector Search so fast?" (2022). *(Not read directly.)*

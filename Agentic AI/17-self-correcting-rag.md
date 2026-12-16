@@ -34,6 +34,7 @@ It has no way to notice a problem. If the search returns the wrong documents, th
 | **One step** | The text of the answer | Basic RAG |
 | **Routing** | Which source to use | "Search the documents or the graph database?" |
 | **State machine** | Which step comes next, **from the options you allow** | Corrective RAG |
+| **Agent** | Whether to search, with which words, and how many times | Agentic RAG (see [Going further](#going-further-agentic-rag)) |
 
 A **state machine** is a set of steps with fixed rules for moving between them, which is exactly what a LangGraph graph is. The LLM gets choices, but it can't invent new paths. That makes it easier to trust and debug than a free-running agent.
 
@@ -165,6 +166,30 @@ print(result["answer"])
 1. Change `decide` to follow the **paper's** rule: search the web only if **no** document is relevant.
 2. Add a check after `generate`: does the answer really follow from the documents? If not, try again. (Remember the limit from [14](14-langgraph-control-flow.md).)
 
+## Going further: agentic RAG
+
+*This section comes from Unit 2 of the Hugging Face Agents Course.*
+
+Corrective RAG still follows paths you drew. In **agentic RAG**, search is simply a **tool**. The agent decides whether to use it, reads the results, and may search again with better words.
+
+**Analogy:** Basic RAG is a vending machine: one button, one item. An agent is a librarian who asks what you mean, checks two shelves and comes back with the right book.
+
+Basic RAG has two limits. It searches only **once**, and it looks for text that resembles **the user's exact question**. An agent can get past both:
+
+| Strategy | What the agent does | Example: "Plan a luxury superhero party" |
+|---|---|---|
+| **Query reformulation** | Rewrites the question as a good search | "luxury superhero party decoration ideas" |
+| **Query decomposition** | Splits one question into several | Search decoration, music and catering separately |
+| **Query expansion** | Tries several wordings of the same thing | "hero theme gala", "comic costume ball" |
+| **Multi-step retrieval** | Uses one result to choose the next search | Finds a DJ's name, then searches for their prices |
+| **Reranking** | Scores the results again with a slower, more accurate model (a **cross-encoder** reads question and document *together*) | Moves the best three ideas to the top |
+| **Source integration** | Combines several places | Your own files + the web |
+| **Result validation** | Checks the results before using them | What corrective RAG does above |
+
+Two ways to search work well together: by **meaning** (embeddings, [05](05-agent-memory.md)) and by **matching words** (for example **BM25**). Word matching is good at names and codes, such as "invoice 4711".
+
+More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works. To build it, wrap your search as a tool: in LangGraph ([14](14-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([20](20-smolagents-and-llamaindex.md)).
+
 ## Common mistakes & misconceptions
 
 - **"More documents are always better."** Irrelevant ones distract the LLM. Dropping them helps.
@@ -181,10 +206,12 @@ print(result["answer"])
 - **Design the flow first**: list the steps and how each one changes the state.
 - **Grade with structured output**, then decide in plain code.
 - Handle the **empty result** as well as the bad one.
+- In **agentic RAG**, search is a tool: the agent can rewrite, split and repeat its searches.
 
 ## Sources
 
 - [Self-RAG and CRAG — LangChain, *LangGraph (Python)* playlist (YouTube, February 2024)](https://youtu.be/pbAd8O1Lvm4). Despite the title, only CRAG is built. The video points to a LangChain blog post for Self-RAG *(not read)*.
+- [Hugging Face Agents Course, Unit 2: Building Agentic RAG Systems](https://huggingface.co/learn/agents-course/unit2/smolagents/retrieval_agents): the section "Going further: agentic RAG". The party examples in the table and the remarks on word matching and cost are my additions.
 - The CRAG paper, as described in the video *(not read directly)*
 
 *The code was rewritten for LangGraph 1.3.3 and run with a stand-in for the LLM. The cost and query-rewriting remarks under "Common mistakes" are partly my additions.*

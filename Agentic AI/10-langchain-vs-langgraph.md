@@ -280,6 +280,63 @@ They are used **hand in hand**. In the code above, the `create_jd` node calls a 
 2. **Name the state.** For workflow (c), list the state fields you'd need. One possible answer: `code`, `test_output`, `attempts`, `passed`.
 3. **Map the flowchart.** Take the hiring Mermaid diagram above. Mark every **conditional edge** (diamond), every **loop**, and every **wait** that needs pause/resume.
 
+## Where LangGraph sits today: from ready-made to do-it-yourself
+
+*This section follows LangGraph's official overview page (read in December 2026).*
+
+The docs describe LangGraph as a **low-level orchestration framework and runtime for long-running, stateful agents**. In plain words:
+
+- **Low-level:** it gives you basic parts. It doesn't write prompts for you or tell you how an agent should be built.
+- **Runtime:** it's the engine that *runs* your workflow, saves its state and restarts it after a failure.
+- **Long-running, stateful:** made for jobs that take a long time and must remember where they are.
+
+It has company now. LangChain's tools form layers, with LangGraph at the bottom. The other two are built on top of it:
+
+| Layer | What it is | Pick it when |
+|---|---|---|
+| **Deep Agents** | An **agent harness**: a nearly complete agent, with planning, sub-agents, file tools and context management built in | You want a capable agent quickly, for long and open-ended tasks |
+| **LangChain** | An **agent framework**: models, tools and a ready-made agent loop | A normal tool-using agent is enough |
+| **LangGraph** | The **runtime**: state, steps, saving, pausing, streaming | You need **exact control** over the state and the order of steps |
+
+**Analogy:** Deep Agents is a furnished apartment. LangChain is flat-pack furniture. LangGraph is wood and tools: more work, but you decide everything.
+
+**The docs' advice:** if you want an agent loop, start with one of the higher layers. Use LangGraph when you need explicit control.
+
+Around these three:
+
+- **LangSmith:** tracing, testing and deployment. It works with other frameworks too.
+- **LangSmith Engine:** finds problems in your agent's traces and proposes fixes.
+- **LangSmith Fleet:** builds agents without code.
+
+**LangGraph doesn't need LangChain.** Nodes are ordinary functions, so you can call any model you like. This complete graph uses no LangChain model at all:
+
+```python
+from langgraph.graph import END, MessagesState, START, StateGraph      # pip install -U langgraph
+
+def mock_llm(state: MessagesState):                  # a stand-in: call any model here
+    return {"messages": [{"role": "ai", "content": "hello world"}]}
+
+graph = StateGraph(MessagesState)
+graph.add_node(mock_llm)                             # the node is named after the function
+graph.add_edge(START, "mock_llm")
+graph.add_edge("mock_llm", END)
+app = graph.compile()
+
+print(app.invoke({"messages": [{"role": "user", "content": "hi!"}]})["messages"][-1].content)
+```
+
+**What it gives you, and where these notes build it:**
+
+| Capability | In short | Build it |
+|---|---|---|
+| Fixed + LLM steps in one graph | You write some steps, the LLM decides others | [14](14-langgraph-control-flow.md) |
+| Persistence | Save the state, resume after a failure or pause | [15](15-langgraph-persistence-and-human-approval.md) |
+| Human-in-the-loop | Pause, inspect or edit, continue | [15](15-langgraph-persistence-and-human-approval.md), [16](16-customer-support-agent.md) |
+| Memory | Within one chat, and across chats | [15](15-langgraph-persistence-and-human-approval.md), [19](19-long-term-memory-agent.md) |
+| Streaming | Show tokens and progress live | [15](15-langgraph-persistence-and-human-approval.md), section 7 |
+
+To compare LangGraph with frameworks from other companies, see [20](20-smolagents-and-llamaindex.md).
+
 ## Another view: graph-first vs. code-first
 
 OpenAI's guide compares two styles of agent framework:
@@ -298,6 +355,7 @@ OpenAI's guide compares two styles of agent framework:
 ## Common mistakes & misconceptions
 
 - **"LangGraph replaces LangChain."** No. LangGraph orchestrates, and LangChain still supplies the components.
+- **"LangGraph needs LangChain."** It doesn't. They're often used together, but a node can call any model.
 - **"A flowchart that uses LLMs is an agent."** If the developer fixed the path in advance, it's a **workflow**. It's an agent only when the LLM decides the path ([01](01-workflows-vs-agents.md)).
 - **"I'll just write a while loop around my chain."** That works for one loop. In a real workflow, the glue code grows until it's hard to maintain, debug and monitor.
 - **"LangChain memory = workflow state."** LangChain's memory is **conversation history**. Workflow state is structured data (`jd_approved`, `applications_count`...) that every step reads and updates.
@@ -311,6 +369,7 @@ OpenAI's guide compares two styles of agent framework:
 - **State** = the workflow's evolving data points. LangChain chains are **stateless**. LangGraph is **stateful**: a shared, mutable `TypedDict`/Pydantic object passed through every node.
 - **Checkpoints** (a state snapshot after every node) let LangGraph **pause for days, retry, recover from crashes and wait for humans**, like saving a video game.
 - **Subgraphs** enable **multi-agent systems** and **reusable** sub-workflows. **LangSmith** gives LangGraph runs a **full timeline**.
+- **Three layers today:** Deep Agents (ready-made) → LangChain (agent loop) → LangGraph (full control). Start high, and go lower when you need control.
 - Use LangChain chains for simple linear flows and LangGraph for anything non-linear, long-running or human-gated. **Use them together.**
 
 ## Sources
@@ -318,4 +377,5 @@ OpenAI's guide compares two styles of agent framework:
 - [LangChain Vs LangGraph — CampusX, "Agentic AI using LangGraph" Video 3 (YouTube, July 4, 2025)](https://youtu.be/31qyMKNB2RA): the whole note. Transcript read from the auto-generated Hindi captions. Code shown on screen was reconstructed from the narration.
 - [Building Effective AI Agents — Anthropic](https://www.anthropic.com/research/building-effective-agents): the workflow vs. agent definitions the video quotes
 - [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): declarative vs. code-first frameworks
+- [LangGraph overview — LangChain docs](https://docs.langchain.com/oss/python/langgraph/overview): the section "Where LangGraph sits today". The "Pick it when" column for Deep Agents and LangChain is my wording.
 - LangGraph docs, "Human-in-the-loop" and "Subgraphs" sections: quoted in the video *(not read directly)*
