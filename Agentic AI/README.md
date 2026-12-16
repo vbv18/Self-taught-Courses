@@ -22,8 +22,9 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; the prototype → evaluate → improve loop |
 | 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
 | 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
+| 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; and a tool-using chatbot (`ToolNode`, `tools_condition`) |
 
-> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md).
+> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md). [14](14-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [11](11-writing-effective-tools.md).
 
 ## Concept index
 
@@ -152,6 +153,11 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Writing agent instructions, prompt templates, choosing a model | [04](04-agent-architecture-and-planning.md) |
 | Data / action / orchestration tools | [06](06-agent-tool-use.md) |
 | Declarative (graph-first) vs. code-first frameworks | [10](10-langchain-vs-langgraph.md) |
+| Building a graph: `add_node`, `add_edge`, `START`/`END`, `compile`, `invoke` | [14](14-langgraph-control-flow.md) |
+| Partial state updates, reducers (`Annotated`, `operator.add`, `add_messages`), `InvalidUpdateError` | [14](14-langgraph-control-flow.md) |
+| LangGraph execution model: message passing, supersteps, Pregel | [14](14-langgraph-control-flow.md) |
+| Control flows in code: sequential, parallel (fan-out/fan-in), conditional (router function, path map), iterative (loop + limit) | [14](14-langgraph-control-flow.md) |
+| `ToolNode`, `tools_condition`, `bind_tools`, the tool loop | [14](14-langgraph-control-flow.md) |
 
 ## Resources log
 
@@ -169,14 +175,20 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Zero to One: Learning Agentic Patterns (Philipp Schmid, May 2025) | Blog | [philschmid.de](https://www.philschmid.de/agentic-pattern) | Merged into 02 (plus additions in 01, 06) |
 | A Practical Guide to Building Agents (OpenAI) | PDF guide | [cdn.openai.com](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) | 12 (plus merges into 01, 02, 03, 04, 06, 10, 11) |
 | Designing agentic loops (Simon Willison, Sep 2025) | Blog | [simonwillison.net](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/) | 13 |
+| LangGraph Core Concepts — CampusX, Video 4 (Hindi) | YouTube video + code | [youtu.be/D5KhiCDM9XQ](https://youtu.be/D5KhiCDM9XQ) | 14 |
+| Sequential Workflows in LangGraph — CampusX, Video 5 (Hindi) | YouTube video + code | [youtu.be/bAWujyAl1Kk](https://youtu.be/bAWujyAl1Kk) | 14 |
+| Parallel Workflows in LangGraph — CampusX, Video 6 (Hindi) | YouTube video + code | [youtu.be/O6ryuSpqdOw](https://youtu.be/O6ryuSpqdOw) | 14 |
+| Conditional Workflows in LangGraph — CampusX, Video 7 (Hindi) | YouTube video + code | [youtu.be/I-dvZqTz-Wc](https://youtu.be/I-dvZqTz-Wc) | 14 |
+| Iterative Workflows in LangGraph — CampusX, Video 8 (Hindi) | YouTube video + code | [youtu.be/7CbSqrovcsE](https://youtu.be/7CbSqrovcsE) | 14 |
+| Tools in LangGraph — CampusX, same playlist (Hindi) | YouTube video + code | [youtu.be/_UuUigoM9MA](https://youtu.be/_UuUigoM9MA) | 14 (plus merge into 11) |
 
 ## What to learn next
 
 - **Finish the hands-on lab:** turn the one-cycle agent in [09](09-build-your-first-agent.md) into a full loop (parse JSON → look up the tool → run it → repeat until `Final Answer:`), and add your own tools to the `smolagents` template.
 - **Hugging Face Agents Course, Unit 2:** frameworks in depth (smolagents, LlamaIndex, LangGraph). Bonus Unit 1 covers fine-tuning an LLM for function calling.
-- **Practice tool design:** finish the error-message exercise in [11](11-writing-effective-tools.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
-- **Continue the CampusX playlist:** LangGraph hands-on. [10](10-langchain-vs-langgraph.md) explains *why*; next comes the *how*: state, nodes and edges, checkpointers, HITL interrupts, subgraphs and LangSmith tracing.
-- **Building the patterns in code:** sequential, parallel, conditional and iterative graphs in LangGraph (roadmap Days 3–4). These are the control flows from [04](04-agent-architecture-and-planning.md) and the "state machine" level from [01](01-workflows-vs-agents.md).
+- **Practice tool design:** finish the error-message exercise in [11](11-writing-effective-tools.md), add a tool of your own to the chatbot in [14](14-langgraph-control-flow.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
+- **Continue the CampusX playlist:** next are the chatbot project, persistence (checkpointers), streaming, LangSmith, MCP, RAG, HITL, subgraphs, and short- and long-term memory. [14](14-langgraph-control-flow.md) covers the graph basics they build on.
+- **Practice the four control flows:** do the exercises at the end of [14](14-langgraph-control-flow.md) (roadmap Days 3–4). Still to build in LangGraph: **orchestrator-workers** ([02](02-workflow-patterns.md)), where the subtasks aren't known in advance.
 - **Memory in practice:** both Huyen and LangChain treat memory as key. Try a real embedding model with FAISS or HNSW ([05](05-agent-memory.md)). Agentic RAG is on roadmap Days 8–9.
 - **MCP** in depth (roadmap Days 10–11). It was only mentioned briefly here.
 - **Multi-agent architectures in depth:** [02](02-workflow-patterns.md) introduces coordinator and swarm designs. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).

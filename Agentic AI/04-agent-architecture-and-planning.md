@@ -435,6 +435,8 @@ flowchart LR
     end
 ```
 
+To build all four in Python, see [14](14-langgraph-control-flow.md).
+
 In normal software, control-flow conditions are **exact**. In AI agents, **the AI model decides the control flow**. Non-sequential plans are **harder to generate and to translate** into commands.
 
 **Tip:** when evaluating an agent framework, check **which control flows it supports**. For example, can it browse ten websites **at the same time**? Parallel execution can greatly reduce the wait users notice.

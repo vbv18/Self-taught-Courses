@@ -145,7 +145,7 @@ app.invoke({"request": "Remote backend engineer, 2-4 years of experience"})
 
 The video's point: **zero glue code**. You don't write the while loop or the if-else. LangGraph runs the loops, branches and jumps for you.
 
-> *About this code:* the video shows the same structure on screen (`hiring_request`, `create_jd`, `check_approval`, `post_jd` nodes and one conditional edge). The code above is a runnable-style sketch of it. LangGraph itself is taught later in the playlist.
+> *About this code:* the video shows the same structure on screen (`hiring_request`, `create_jd`, `check_approval`, `post_jd` nodes and one conditional edge). The code above is a runnable-style sketch of it. To build graphs like this yourself, go to [14](14-langgraph-control-flow.md).
 
 ### 4. Challenge 2: state handling → stateful graphs
 

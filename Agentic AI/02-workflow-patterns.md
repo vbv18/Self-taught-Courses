@@ -413,6 +413,8 @@ These patterns are **not strict rules**. They are common shapes that you can adj
 
 > **Same ideas, other names:** Chip Huyen describes these building blocks as **control flows** in a plan ([04](04-agent-architecture-and-planning.md)): **sequential** (like prompt chaining), **parallel** (like parallelization), **if statement** (she notes Anthropic calls this *routing*) and **for loop** (repeat until a condition holds, like the evaluator-optimizer loop). The difference in agents is that **the model decides** the flow at run time.
 
+> **Build them:** [14](14-langgraph-control-flow.md) codes prompt chaining, routing, parallelization and evaluator-optimizer as LangGraph graphs.
+
 The rule from the article: **measure performance and iterate.** Add complexity only when it **clearly improves outcomes**. Schmid agrees: define metrics, measure, find the bottlenecks and failure points, improve, and **don't over-engineer**.
 
 ## Common mistakes & misconceptions
