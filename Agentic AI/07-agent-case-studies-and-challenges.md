@@ -176,6 +176,83 @@ User:      Make your own assumptions and state them explicitly before starting
 
 **Lesson:** clarifying first, then generating from a clear plan, is **task decomposition and planning** in practice.
 
+### 4. WebVoyager: an agent that browses by sight
+
+*Sections 4 to 6 come from LangChain's videos, which rebuild these research ideas in LangGraph.*
+
+**WebVoyager** uses a web browser the way you do: it **looks at screenshots**, then clicks, types and scrolls. The raw code of a web page is long and full of things the agent doesn't need.
+
+**The problem:** a model can see a button, but it struggles to say exactly **where** to click. **The fix: set-of-mark prompting.** A script draws a numbered box around everything clickable. The model only has to answer "click 18".
+
+- **Analogy:** Helping someone by phone: "press the button labeled 7" is easier than "a bit left, now up".
+
+```mermaid
+flowchart LR
+    Q([Task]) --> A[Screenshot +<br/>numbered boxes] --> L[LLM looks,<br/>thinks and picks]
+    L -.->|click, type, scroll,<br/>wait, back, Google| T[Browser tool] --> N[Write down<br/>what happened] --> A
+    L -.->|answer| E([Reply])
+```
+
+This is ReAct with pictures ([04](04-agent-architecture-and-planning.md)). Details worth copying:
+- **An escape hatch:** one tool jumps back to Google whenever the agent is lost.
+- **A retry path:** if the reply is in the wrong format, try again instead of crashing.
+- **Notes of past actions**, so it doesn't repeat itself. Only the newest screenshot is sent.
+
+**Result:** it found a paper, explained a comic and listed recent blog posts. It **ran out of steps** on Google Maps directions. Two likely causes showed up in the recorded steps: it chose *click* when it should have typed, and some boxes seemed to be in the wrong place.
+
+### 5. STORM: writing a Wikipedia-style article
+
+**STORM** (from Stanford) writes a long article with sources. Its trick is to **research by interview** before writing.
+
+- **Analogy:** A newsroom. Editors with different interests each interview an expert. Then the team agrees on an outline, and writers fill in the sections from the interview notes.
+
+```mermaid
+flowchart LR
+    T([Topic]) --> O[First outline]
+    T --> P[Find related articles,<br/>invent editor personas]
+    P --> I[Each editor interviews<br/>an expert who searches the web]
+    I --> R[Improve the outline]
+    O --> R
+    I --> V[(Vector store<br/>of interviews)]
+    R --> W[Write each section]
+    V --> W
+    W --> F([Final article<br/>with sources])
+```
+
+1. **Personas:** the LLM looks at articles on related topics and invents several editors, each with their own angle.
+2. **Interviews:** an editor asks. The expert splits the question into smaller searches, and answers with links. This loops until the editor says *"Thank you so much for your help!"* or five turns pass.
+3. **Outline:** a first version is improved with what the interviews revealed.
+4. **Writing:** each section pulls the relevant parts from the stored interviews.
+
+**Lesson:** different viewpoints lead to questions one writer might not think of. The demo run took about **five minutes**. It combines patterns from [02](02-workflow-patterns.md): chaining, parallel personas and a loop with two stop rules.
+
+### 6. Olympiad agent: three ways to get better at hard problems
+
+A Princeton paper tests models on **307 problems** from the USA Computing Olympiad, a programming contest. The problems need real reasoning, and GPT-4 alone solved only **8.7%**.
+
+| Step | What's added | Pass rate (paper, GPT-4) |
+|---|---|---|
+| 0 | No help | 8.7% |
+| 1 | **Reflection:** run the tests, read the errors, try again | 12.4% |
+| 2 | Reflection + **episodic memory:** show similar *solved* problems | **20.2%** |
+| 3 | + a **human** who gives hints | Not measured on the full set |
+
+```mermaid
+flowchart LR
+    S([Problem]) --> D[Draft a solution] --> R[Find similar<br/>solved problems] --> V[Solve] --> T[Run the tests]
+    T -.->|all pass| E([Done])
+    T -.->|fail| H[/PAUSE: human<br/>may add a hint/] --> V
+```
+
+- **Search with the draft, not the question.** Solved problems are stored with their code. A draft *solution* looks more like them than the question does, so better matches come back.
+- **Examples can teach reasoning**, not only facts. Good solved examples worked better than textbook pages once reflection was added.
+- **A hint can be enough.** In the demo, the agent failed a harder problem alone (8 of 10 tests passed) and solved it after one human suggestion. The pause uses LangGraph interrupts ([15](15-langgraph-persistence-and-human-approval.md)).
+- **Safety:** the tests run code written by an LLM on your machine. Use a sandbox ([13](13-designing-agentic-loops.md)).
+
+**Lesson:** when full autonomy isn't reliable yet, a **human-agent team** can beat either one alone.
+
+> **Small slip in the video:** it says 22.2% once. The other mentions, and the video description, say **20.2%**.
+
 ## How it works: the three open challenges
 
 After the case studies, the article names three common limitations:
@@ -202,6 +279,7 @@ flowchart LR
 - **Mixing up the two kinds of "reflection."** Generative Agents' reflection = **summarizing experience into insights**. Reflexion's = **critiquing a failed attempt**.
 - **Treating AutoGPT-style demos as production-ready.** The article calls AutoGPT a proof-of-concept with reliability problems.
 - **Skipping clarification.** GPT-Engineer asks questions before coding. Guessing requirements leads to wrong output.
+- **Expecting full autonomy on hard tasks.** WebVoyager and the Olympiad agent both failed alone on harder tasks. Plan for limits and human help.
 
 ## Key takeaways
 
@@ -210,9 +288,13 @@ flowchart LR
 - **Generative Agents:** memory stream + retrieval (**recency, importance, relevance**) + reflection + planning, which led to **emergent social behavior**.
 - **AutoGPT:** its system prompt shows the anatomy (goals, constraints, commands, resources, self-evaluation, JSON format). Much of its code is **format parsing**.
 - **GPT-Engineer:** **clarify first, then generate** a full repo from a step-by-step plan.
+- **WebVoyager:** browse with **screenshots and numbered boxes**, so the model picks a number instead of a position.
+- **STORM:** let **personas interview an expert**, then outline, then write with sources.
+- **Olympiad agent:** reflection (12.4%) plus similar solved examples (20.2%) beat GPT-4 alone (8.7%). A human hint helped further in the demo.
 - Open challenges: **finite context**, **long-term planning and error recovery**, **unreliable natural-language interface**.
 
 ## Sources
 
 - [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/) — "Case Studies" and "Challenges"
 - Referenced by the article: Bran et al. 2023 (ChemCrow); Boiko et al. 2023 (Emergent autonomous scientific research capabilities of LLMs); Park et al. 2023 (Generative Agents); [AutoGPT](https://github.com/Significant-Gravitas/Auto-GPT); [GPT-Engineer](https://github.com/AntonOsika/gpt-engineer). *(Not read directly.)*
+- From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, 2024): [WebVoyager](https://youtu.be/ylrew7qb8sQ), [STORM](https://youtu.be/1uUORSZwTz4), [Computing Olympiad Agents](https://youtu.be/UqYzzjTmKj8). Their papers were not read directly. The numbers come from the videos and their descriptions.

@@ -15,7 +15,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 4 | [04-agent-architecture-and-planning.md](04-agent-architecture-and-planning.md) | Agent components (brain + planning, memory, tools; model/tools/memory/loop; brain/orchestrator/tools/memory/supervisor), environment + actions, the planning process (candidate plans → evaluate → select), reasoning while planning and executing, adaptability, whether LLMs can plan, plan generation, granularity, control flows, CoT/ToT/LLM+P, plan-and-execute/ReWOO/LLMCompiler, ReAct, Reflexion, LATS, CoH, AD |
 | 5 | [05-agent-memory.md](05-agent-memory.md) | Human memory types mapped to agents, context awareness (what an agent must remember), embeddings, vector stores, MIPS and ANN algorithms (LSH, ANNOY, HNSW, FAISS, ScaNN), and agents that manage their own memory (MemGPT) |
 | 6 | [06-agent-tool-use.md](06-agent-tool-use.md) | Kinds of tools (read/write, knowledge, capability, write actions), MRKL, Toolformer, function calling, HuggingGPT, API-Bank, choosing tools and skill libraries |
-| 7 | [07-agent-case-studies-and-challenges.md](07-agent-case-studies-and-challenges.md) | ChemCrow, the Boiko et al. science agent and its risks, Generative Agents, AutoGPT, GPT-Engineer, and three open challenges |
+| 7 | [07-agent-case-studies-and-challenges.md](07-agent-case-studies-and-challenges.md) | ChemCrow, the Boiko et al. science agent and its risks, Generative Agents, AutoGPT, GPT-Engineer, WebVoyager (browsing by sight), STORM (article writing), the Olympiad coding agent, and three open challenges |
 | 8 | [08-agent-failure-modes-and-evaluation.md](08-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
 | 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
 | 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
@@ -166,6 +166,9 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Grounded vs. basic reflection, LATS, tree search, exploration vs. exploitation | [04](04-agent-architecture-and-planning.md) |
 | Multi-agent: collaboration (shared messages), supervisor, hierarchical teams | [02](02-workflow-patterns.md) |
 | MemGPT, core vs. recall memories | [05](05-agent-memory.md) |
+| WebVoyager, set-of-mark prompting | [07](07-agent-case-studies-and-challenges.md) |
+| STORM, personas, research by interview | [07](07-agent-case-studies-and-challenges.md) |
+| USA Computing Olympiad benchmark, retrieving solved examples (episodic memory) | [07](07-agent-case-studies-and-challenges.md) |
 | Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [14](14-langgraph-control-flow.md) |
 | Checkpointer, checkpoint, thread, `thread_id`, `MessagesState` | [15](15-langgraph-persistence-and-human-approval.md) |
 | `interrupt()`, `Command(resume=...)`, `interrupt_before` / `interrupt_after`, `update_state` | [15](15-langgraph-persistence-and-human-approval.md) |
@@ -208,9 +211,12 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | LangGraph: Force-Calling a Tool — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/o5Hw9V5ntxw](https://youtu.be/o5Hw9V5ntxw) | Merged into 14 |
 | LangGraph: Multi-Agent Workflows — LangChain, *LangGraph (Python)* playlist (Jan 2024) | YouTube video | [youtu.be/hvAPnpSfSGo](https://youtu.be/hvAPnpSfSGo) | Merged into 02 |
 | LangGraph: Persistence — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/YE6A5d8kNp4](https://youtu.be/YE6A5d8kNp4) | 15 |
+| WebVoyager — LangChain, *LangGraph (Python)* playlist (Feb 2024) | YouTube video | [youtu.be/ylrew7qb8sQ](https://youtu.be/ylrew7qb8sQ) | Merged into 07 |
 | LangGraph: Self-RAG and CRAG — LangChain, *LangGraph (Python)* playlist (Feb 2024) | YouTube video | [youtu.be/pbAd8O1Lvm4](https://youtu.be/pbAd8O1Lvm4) | 17 |
 | LangGraph: Planning Agents — LangChain, *LangGraph (Python)* playlist (Feb 2024) | YouTube video | [youtu.be/uRya4zRrRx4](https://youtu.be/uRya4zRrRx4) | Merged into 04 |
 | Reflection Agents — LangChain, *LangGraph (Python)* playlist (Feb 2024) | YouTube video | [youtu.be/v5ymBTXNqtk](https://youtu.be/v5ymBTXNqtk) | Merged into 04 |
+| STORM: Wikipedia-style articles — LangChain, *LangGraph (Python)* playlist (Mar 2024) | YouTube video | [youtu.be/1uUORSZwTz4](https://youtu.be/1uUORSZwTz4) | Merged into 07 |
+| Computing Olympiad Agents — LangChain, *LangGraph (Python)* playlist (Apr 2024) | YouTube video | [youtu.be/UqYzzjTmKj8](https://youtu.be/UqYzzjTmKj8) | Merged into 07 (plus 15) |
 | Customer Support Bot — LangChain, *LangGraph (Python)* playlist (May 2024) | YouTube video | [youtu.be/b3XsvoFWp4c](https://youtu.be/b3XsvoFWp4c) | 16 (plus 15) |
 | MemGPT Discord Agent in LangGraph Cloud — LangChain, *LangGraph (Python)* playlist (Jul 2024) | YouTube video | [youtu.be/ORAecR4hXsQ](https://youtu.be/ORAecR4hXsQ) | Merged into 05 |
 | Smarter Memory with Semantic Search in LangGraph — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/HfJ4h380J_U](https://youtu.be/HfJ4h380J_U) | 15 (plus 05) |
