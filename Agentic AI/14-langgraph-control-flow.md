@@ -702,6 +702,104 @@ This is the **agent loop** from [03](03-autonomous-agents-and-tool-design.md). Y
 > - Name the node **exactly `"tools"`**. That's the name `tools_condition` returns. Any other name gives an "unknown target" error.
 > - If the LLM sends a wrong input or an unknown tool name, `ToolNode` returns a readable error, so the LLM can **try again**. But if **your own code** crashes inside a tool, the whole graph stops. Catch expected problems and return a clear error message.
 
+### Customizing the tool loop: four small changes
+
+Because you drew the loop yourself, you can change it. LangChain's videos show these four. Each one is a small edit to Example 5.
+
+**Analogy:** Example 5 is a standard kitchen. Here you move one shelf or add one door. You don't build a new house.
+
+| You want to... | Change |
+|---|---|
+| Always use a certain tool **first** | Add a first node that writes the tool request itself |
+| Show a tool's result **directly**, with no LLM rewriting it | Add a second tool node that goes to `END` |
+| Get the final answer in a **fixed format** | Give the LLM a "response" schema as an extra tool |
+| Control **what the LLM sees** | Shorten the messages before the call |
+
+**1. Force a tool first.** Useful when every question needs a search anyway. This node makes the request **without an LLM call**, so it's fast and free:
+
+```python
+from langchain_core.messages import AIMessage
+
+@tool
+def search(query: str) -> str:
+    """Search the web."""
+    return f"Results for: {query}"                # fake search, so you can run it offline
+
+def first_step(state: ChatState):
+    question = state["messages"][-1].content
+    request = {"name": "search", "args": {"query": question}, "id": "first-search"}
+    return {"messages": [AIMessage(content="", tool_calls=[request])]}   # looks like an LLM reply
+
+search_llm = model.bind_tools([search])
+
+def search_chat(state: ChatState):
+    return {"messages": [search_llm.invoke(state["messages"])]}
+
+graph = StateGraph(ChatState)
+graph.add_node("first_step", first_step)
+graph.add_node("chat_node", search_chat)
+graph.add_node("tools", ToolNode([search]))
+graph.add_edge(START, "first_step")               # new entry point
+graph.add_edge("first_step", "tools")             # always
+graph.add_conditional_edges("chat_node", tools_condition)
+graph.add_edge("tools", "chat_node")
+search_first = graph.compile()
+```
+
+**2 and 3. Two more exits from the loop.** Here the LLM can set `return_direct` to skip its own summary, or call `WeatherReport` to answer in a fixed format:
+
+```python
+class WeatherReport(BaseModel):
+    """Give the final answer to the user in this format."""
+    temperature: float
+    notes: str
+
+@tool
+def lookup(query: str, return_direct: bool = False) -> str:
+    """Look something up. Set return_direct=True if the user wants the raw result."""
+    return f"Raw result for: {query}"             # return_direct is only a signal for the router
+
+format_llm = model.bind_tools([lookup, WeatherReport])
+
+def format_chat(state: ChatState):
+    return {"messages": [format_llm.invoke(state["messages"])]}
+
+def route(state: ChatState) -> Literal["tools", "final_tools", "__end__"]:   # "__end__" is END
+    calls = state["messages"][-1].tool_calls
+    if not calls or calls[0]["name"] == "WeatherReport":
+        return "__end__"                          # plain answer, or the finished report
+    return "final_tools" if calls[0]["args"].get("return_direct") else "tools"
+
+graph = StateGraph(ChatState)
+graph.add_node("chat_node", format_chat)
+graph.add_node("tools", ToolNode([lookup]))
+graph.add_node("final_tools", ToolNode([lookup]))  # same tool, different exit
+graph.add_edge(START, "chat_node")
+graph.add_conditional_edges("chat_node", route)
+graph.add_edge("tools", "chat_node")               # normal: back to the LLM
+graph.add_edge("final_tools", END)                 # direct: straight to the user
+flexible = graph.compile()
+```
+
+The report is in `result["messages"][-1].tool_calls[0]["args"]`. If a tool should **always** return directly, you don't need this: use `@tool(return_direct=True)` with LangChain's ready-made agent.
+
+**4. Choose what the LLM sees.** A long chat costs more and can distract the model. Filter the messages inside the node. The state still keeps everything:
+
+```python
+from langchain_core.messages import trim_messages
+
+def short_memory_chat(state: ChatState):
+    recent = trim_messages(state["messages"], max_tokens=20, token_counter=len,   # len = count messages
+                           strategy="last", start_on="human", include_system=True)
+    return {"messages": [llm_with_tools.invoke(recent)]}
+```
+
+You could also summarize the older messages instead of dropping them.
+
+> **Checked with langchain-core 1.9.5:** `start_on="human"` stops the cut from landing between a tool request and its result. But if one question leads to more messages than the limit, the **question itself is cut** and the LLM gets almost nothing. Set the limit well above your longest tool loop.
+
+> **Reading older code?** The early-2024 videos rebuild LangChain's `AgentExecutor`, a ready-made loop that was hard to customize. That's a main reason LangGraph was made. They use `ToolExecutor` (now removed; use `ToolNode`) and `set_entry_point("x")` (the same as `add_edge(START, "x")`). For a ready-made loop today, use `create_agent` from `langchain.agents`.
+
 ### Try it yourself
 
 1. **Homework from the sequential video:** add a third node, `evaluate_blog`, that gives the blog a whole-number score based on its outline. Which key must you add to the state?
@@ -753,6 +851,7 @@ Real workflows **mix** them, like the essay site in section 1.
 - Let the LLM **classify** with structured output, and let plain Python **choose the path**.
 - Every loop needs **a goal and a limit**.
 - A tool-using agent is a **condition plus a loop**: `chat_node` ⇄ `ToolNode`, with `tools_condition` deciding when to stop.
+- You can **customize that loop**: force a first tool, return a result directly, fix the answer format, or trim the messages.
 
 ## Sources
 
@@ -766,4 +865,9 @@ From the CampusX playlist [Agentic AI using LangGraph](https://www.youtube.com/p
 - [Tools in LangGraph](https://youtu.be/_UuUigoM9MA)
 - Code linked from the videos: [langgraph-tutorials](https://github.com/campusx-official/langgraph-tutorials) and [chatbot-in-langgraph](https://github.com/campusx-official/chatbot-in-langgraph)
 
-*The videos were read from auto-generated captions (Hindi, English and Bengali) and checked against the GitHub code. Notes marked "Checked on LangGraph 1.3.3" come from running small tests in December 2026, not from the videos.*
+From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, early 2024), used for "Customizing the tool loop":
+
+- [Intro](https://youtu.be/5h-JBkySK34), [Agent Executor](https://youtu.be/9dXp5q3OFdQ), [Chat Agent Executor](https://youtu.be/Un-88uJKdiU): why LangGraph exists, and the basic loop
+- [Force-Calling a Tool](https://youtu.be/o5Hw9V5ntxw), [Dynamically Returning a Tool Output Directly](https://youtu.be/rabXcLaAlqE), [Respond in a Specific Format](https://youtu.be/P1aDaYkZzNg), [Managing Agent Steps](https://youtu.be/xJ6ipunO16E)
+
+*The CampusX videos were read from auto-generated captions (Hindi, English and Bengali) and checked against the GitHub code. Notes marked "Checked on LangGraph 1.3.3" come from running small tests in December 2026, not from the videos.*

@@ -22,7 +22,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; `@tool` interfaces in Python; the prototype → evaluate → improve loop |
 | 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
 | 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
-| 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; and a tool-using chatbot (`ToolNode`, `tools_condition`) |
+| 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; a tool-using chatbot (`ToolNode`, `tools_condition`); and four ways to customize its loop |
 
 > **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md). [14](14-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [11](11-writing-effective-tools.md).
 
@@ -159,6 +159,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Control flows in code: sequential, parallel (fan-out/fan-in), conditional (router function, path map), iterative (loop + limit) | [14](14-langgraph-control-flow.md) |
 | `ToolNode`, `tools_condition`, `bind_tools`, the tool loop | [14](14-langgraph-control-flow.md) |
 | Docstring and type hints as the tool interface, `Literal` for fixed options | [11](11-writing-effective-tools.md) |
+| Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [14](14-langgraph-control-flow.md) |
 
 ## Resources log
 
@@ -182,6 +183,15 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Conditional Workflows in LangGraph — CampusX, Video 7 (Hindi) | YouTube video + code | [youtu.be/I-dvZqTz-Wc](https://youtu.be/I-dvZqTz-Wc) | 14 |
 | Iterative Workflows in LangGraph — CampusX, Video 8 (Hindi) | YouTube video + code | [youtu.be/7CbSqrovcsE](https://youtu.be/7CbSqrovcsE) | 14 |
 | Tools in LangGraph — CampusX, same playlist (Hindi) | YouTube video + code | [youtu.be/_UuUigoM9MA](https://youtu.be/_UuUigoM9MA) | 14 (plus merge into 11) |
+| LangGraph: Intro — LangChain, *LangGraph (Python)* playlist (Jan 2024) | YouTube video | [youtu.be/5h-JBkySK34](https://youtu.be/5h-JBkySK34) | Merged into 14 |
+| LangGraph: Agent Executor — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/9dXp5q3OFdQ](https://youtu.be/9dXp5q3OFdQ) | Merged into 14 |
+| LangGraph: Chat Agent Executor — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/Un-88uJKdiU](https://youtu.be/Un-88uJKdiU) | Merged into 14 |
+| LangGraph: Dynamically Returning a Tool Output Directly — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/rabXcLaAlqE](https://youtu.be/rabXcLaAlqE) | Merged into 14 |
+| LangGraph: Respond in a Specific Format — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/P1aDaYkZzNg](https://youtu.be/P1aDaYkZzNg) | Merged into 14 |
+| LangGraph: Managing Agent Steps — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/xJ6ipunO16E](https://youtu.be/xJ6ipunO16E) | Merged into 14 |
+| LangGraph: Force-Calling a Tool — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/o5Hw9V5ntxw](https://youtu.be/o5Hw9V5ntxw) | Merged into 14 |
+
+> Two videos in the LangChain playlist (positions 16 and 20) are **private**, so they are not covered.
 
 ## What to learn next
 
