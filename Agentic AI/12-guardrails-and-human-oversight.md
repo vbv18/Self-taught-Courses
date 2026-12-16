@@ -99,7 +99,7 @@ The guide gives **two main triggers**:
 
 - **Analogy:** A trainee at a bank. They ask for help when stuck, and large transfers always need a manager's signature. As trust grows, they need fewer signatures.
 
-This matters most **early on**. It shows you where the agent fails, uncovers edge cases and feeds your evals ([note 08](08-agent-failure-modes-and-evaluation.md)). For how LangGraph pauses for a human, see [note 10](10-langchain-vs-langgraph.md).
+This matters most **early on**. It shows you where the agent fails, uncovers edge cases and feeds your evals ([note 08](08-agent-failure-modes-and-evaluation.md)). For the idea of pausing a graph for a human, see [note 10](10-langchain-vs-langgraph.md). For the code, see [note 15](15-langgraph-persistence-and-human-approval.md). [Note 16](16-customer-support-agent.md) pauses only for risky tools.
 
 ## How it works
 
