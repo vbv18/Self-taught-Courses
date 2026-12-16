@@ -395,6 +395,22 @@ triage_agent = Agent(                         # shortened
 
 - **Both are graphs.** Agents are the **nodes** (points). The **edges** (connections) are tool calls in the manager design and handoffs in the decentralized one.
 
+**What LangChain's video adds: how much do agents see of each other's work?** It builds three versions. Each agent is a node, and the edges are how they communicate.
+
+| Version | What agents share | Who decides who's next? | Demo |
+|---|---|---|---|
+| **Collaboration** | **Everything.** One shared message list, including every tool call. | A simple rule: a tool request → run it. "FINAL ANSWER" → stop. Anything else → the other agent's turn. | A researcher finds the UK's GDP and a chart maker draws it |
+| **Supervisor** | **Only final answers.** Each agent works in a private scratchpad (its own working notes). | A supervisor LLM picks the next worker, or `FINISH` | A supervisor with a researcher and a coder |
+| **Hierarchical teams** | Only each **team's** final answer | A top supervisor over team supervisors | A research team plus a writing team |
+
+- **Analogy:** Collaboration is two people editing one document. A supervisor is a manager who only reads finished reports. Hierarchical teams are a company with departments.
+- **The trade-off:** sharing everything lets agents build on each other's steps, but the list gets long. Sharing only results keeps it short, but hides details. In the demo, the supervisor never saw the coder's tool calls.
+- **Label the messages.** In a shared list, add each agent's name to its messages, so the next agent knows who said what.
+- **Why split at all?** Each agent gets a short prompt, a few tools and even its own model. The video says this can help even if the total set of tools stays the same.
+- **Watch the cost.** The hierarchical demo took about **400 seconds** for one short report.
+
+For a full build with specialists that talk to the user, see [16](16-customer-support-agent.md).
+
 **How it differs from the patterns above:**
 - **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
 - **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
@@ -426,6 +442,7 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 - **Leaving out a stopping condition** in loops. Always cap the number of rounds. The same goes for handoffs between agents.
 - **Trusting free-text replies in code.** If code must act on an LLM's answer, use structured output.
 - **Mixing up routing and planning.** A router picks one next step. A planner writes several.
+- **Sharing every message between all agents by default.** It fills the context. Share only final answers unless the details matter.
 
 ## Key takeaways
 
@@ -443,4 +460,5 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 - [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents)
 - [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): structured output, reflection and planning names, multi-agent pattern, extra use cases. Its full code uses the Gemini API, and some of its model names (such as `gemini-2.5-flash-preview-04-17`) are previews from that time, so check for current ones.
 - [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): manager (agents as tools) and decentralized (handoff) patterns
+- [Multi-Agent Workflows — LangChain, *LangGraph (Python)* playlist (YouTube, January 2024)](https://youtu.be/hvAPnpSfSGo): collaboration, supervisor and hierarchical teams. The code uses older LangChain agent classes, but the designs still apply.
 - The Anthropic article links to the [Anthropic cookbook](https://platform.claude.com/cookbook/patterns-agents-basic-workflows) for sample implementations of these patterns. *(Not read for these notes.)*
