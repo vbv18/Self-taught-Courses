@@ -852,6 +852,7 @@ Real workflows **mix** them, like the essay site in section 1.
 - Every loop needs **a goal and a limit**.
 - A tool-using agent is a **condition plus a loop**: `chat_node` ⇄ `ToolNode`, with `tools_condition` deciding when to stop.
 - You can **customize that loop**: force a first tool, return a result directly, fix the answer format, or trim the messages.
+- *Next:* [15](15-langgraph-persistence-and-human-approval.md) gives this chatbot a memory and an approval step.
 
 ## Sources
 

@@ -1,0 +1,396 @@
+# Persistence in LangGraph: Memory, Human Approval and Time Travel
+
+> **In one line:** Save the graph's state after every step, and you get four abilities: remember a chat, pause for a human, go back in time, and recover after a crash. Add a second storage box, and the agent also remembers users across chats.
+
+*Before this note:* [14 — Control Flow in LangGraph](14-langgraph-control-flow.md) (you need the tool loop from Example 5). [05 — Agent Memory](05-agent-memory.md) and [12 — Guardrails](12-guardrails-and-human-oversight.md) explain the ideas behind it.
+
+## Why it matters
+
+The chatbot in [14](14-langgraph-control-flow.md) forgets everything when `invoke` ends. It also runs any tool the LLM asks for, without checking with you. Both problems have the same fix: **persistence**, which means saving the state somewhere so it outlives one run.
+
+| You want to... | LangGraph feature | Section |
+|---|---|---|
+| Continue a conversation | Checkpointer + thread | 1 |
+| Ask a human before a risky step | Interrupt | 2 |
+| Go back and try something else | Time travel | 3 |
+| Remember a user in *every* conversation | Store | 4 and 5 |
+| Get all this without drawing a graph | Functional API | 6 |
+
+## Core concepts
+
+All examples use this small math agent. It's the tool loop from [14](14-langgraph-control-flow.md), wrapped in a function so you can reuse it. `MessagesState` is a ready-made state with one key, `messages`, that uses the `add_messages` reducer.
+
+```python
+from langchain_core.messages import HumanMessage
+from langchain_core.tools import tool
+from langchain_openai import ChatOpenAI
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import MessagesState, START, StateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
+
+model = ChatOpenAI(model="gpt-4o-mini")      # any chat model that can call tools
+
+@tool
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
+
+@tool
+def multiply(a: float, b: float) -> float:
+    """Multiply two numbers."""
+    return a * b
+
+def build_agent(tools, **compile_options):
+    llm = model.bind_tools(tools)
+
+    def chat_node(state: MessagesState):
+        return {"messages": [llm.invoke(state["messages"])]}
+
+    graph = StateGraph(MessagesState)
+    graph.add_node("chat_node", chat_node)
+    graph.add_node("tools", ToolNode(tools))
+    graph.add_edge(START, "chat_node")
+    graph.add_conditional_edges("chat_node", tools_condition)
+    graph.add_edge("tools", "chat_node")
+    return graph.compile(**compile_options)
+```
+
+### 1. Checkpointer and threads: memory for one conversation
+
+A **checkpointer** saves a snapshot of the whole state after every step. Each snapshot is a **checkpoint**. Checkpoints are grouped into a **thread**: one conversation, with its own ID.
+
+**Analogy:** A video game with save slots. The game saves as you play (checkpoints). Each player has their own slot (thread), so loading slot 2 never shows you slot 3's progress.
+
+```python
+agent = build_agent([add, multiply], checkpointer=InMemorySaver())   # 1. give it a saver
+
+def ask(text, config):
+    result = agent.invoke({"messages": [HumanMessage(text)]}, config)
+    return result["messages"][-1].content
+
+chat_2 = {"configurable": {"thread_id": "2"}}                        # 2. name the thread
+chat_3 = {"configurable": {"thread_id": "3"}}
+
+ask("Hi, I'm Bob", chat_2)
+print(ask("What is my name?", chat_2))     # same thread: it knows "Bob"
+print(ask("What is my name?", chat_3))     # new thread: it has no idea
+```
+
+You send only the **new** message. LangGraph loads the older ones from the thread.
+
+- The checkpointer saves **all** state keys, not only messages.
+- `InMemorySaver` is lost when the program stops. For real use, choose one backed by a database. The video uses SQLite, a database kept in a single file (`pip install langgraph-checkpoint-sqlite`).
+- With a checkpointer, `thread_id` is **required**. Without it you get a `ValueError`.
+
+### 2. Human-in-the-loop: pause and ask
+
+**Human-in-the-loop (HITL)** means a person approves or corrects a step. Because the state is saved, the graph can **stop completely** and continue minutes or days later.
+
+**Analogy:** An assistant leaves a letter on your desk for a signature. They don't stand there waiting. They do other work and pick it up once you've signed.
+
+The playlist shows three ways, from oldest to newest:
+
+| Way | How | Verdict |
+|---|---|---|
+| Ask inside the tool node with Python's `input()` | The program sits and waits | Fine for a notebook demo only |
+| **Static interrupt**: `interrupt_before` / `interrupt_after` | You list **nodes** to pause at when compiling | Simple. Pauses **every** time. |
+| **Dynamic interrupt**: `interrupt()` | You call it **inside your code**, with a question | Most flexible. Pauses only where and when you say. |
+
+#### Dynamic: `interrupt()`
+
+```python
+from langgraph.types import Command, interrupt
+
+@tool
+def send_email(to: str, body: str) -> str:
+    """Send an email to one person."""
+    answer = interrupt({"question": "Send this email?", "to": to, "body": body})   # pauses here
+    if answer != "yes":
+        return f"Not sent. The user said: {answer}"      # the LLM reads this and can adapt
+    return f"Email sent to {to}."
+
+agent = build_agent([send_email], checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "email-1"}}
+
+paused = agent.invoke({"messages": [HumanMessage("Email bob@example.com to say hi")]}, config)
+print(paused["__interrupt__"][0].value)                  # show this to the user
+
+final = agent.invoke(Command(resume="yes"), config)      # same thread_id!
+print(final["messages"][-1].content)
+```
+
+1. `interrupt(value)` stops the graph. `value` is whatever the person needs to see.
+2. `Command(resume=...)` continues. Its value becomes what `interrupt()` returns.
+3. The answer can be yes/no, or **feedback** such as "make it more formal".
+
+```mermaid
+sequenceDiagram
+    participant U as Human
+    participant G as Graph
+    participant C as Checkpointer
+    U->>G: "Email Bob to say hi"
+    G->>C: save state
+    G-->>U: interrupt: "Send this email?"
+    Note over G: stopped, nothing is running
+    U->>G: Command(resume="yes")
+    G->>C: load state
+    G-->>U: "Done, the email was sent"
+```
+
+> **Important: on resume, the paused node runs again from its first line.** Anything the node did *before* the pause happens a second time.
+>
+> **Checked on LangGraph 1.3.3:** if the LLM asks for a safe tool and an interrupting tool **in the same turn**, `ToolNode` runs both, pauses, then runs the safe one **again** on resume. So put `interrupt()` first in a tool, and keep risky tools in their own node ([16](16-customer-support-agent.md) does this).
+
+#### Static: `interrupt_before` and `interrupt_after`
+
+```python
+agent = build_agent([add, multiply], checkpointer=InMemorySaver(), interrupt_before=["tools"])
+config = {"configurable": {"thread_id": "math-1"}}
+
+agent.invoke({"messages": [HumanMessage("Add 3 and 4")]}, config)
+snapshot = agent.get_state(config)
+print(snapshot.next)                                     # ('tools',) = where it stopped
+print(snapshot.values["messages"][-1].tool_calls)        # what it wants to do
+
+result = agent.invoke(None, config)                      # None = "no new input, carry on"
+print(result["messages"][-1].content)
+```
+
+While it's paused you can also **edit the state**. The coding-contest agent in [07](07-agent-case-studies-and-challenges.md) uses this to let a person drop in a hint:
+
+```python
+agent.update_state(config, {"messages": [HumanMessage("Hint: check the edge cases.")]})
+```
+
+> Add a hint like this only after the tools have run (`interrupt_after=["tools"]`). Many chat APIs reject a tool request that isn't followed by its result.
+
+### 3. Time travel: go back and take another path
+
+Every checkpoint is still there, so you can return to an old one and continue differently. This is called **forking**.
+
+**Analogy:** Reload an earlier save and choose the other door. Your first play-through isn't erased.
+
+```python
+agent = build_agent([add, multiply], checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "travel-1"}}
+agent.invoke({"messages": [HumanMessage("Add 3 and 4")]}, config)              # 7
+agent.invoke({"messages": [HumanMessage("Multiply that by 2")]}, config)       # 14
+
+# The history lists the newest first. `next` is empty when a run had finished.
+finished = [s for s in agent.get_state_history(config) if not s.next]
+after_first_question = finished[1]                       # [0] is after "multiply by 2"
+
+fork = agent.invoke({"messages": [HumanMessage("Multiply that by 3")]},
+                    after_first_question.config)         # thread_id + checkpoint_id
+print(fork["messages"][-1].content)                      # 7 x 3 = 21, not 14 x 3
+```
+
+It's useful for debugging ("what if it had chosen the other tool?") and for an "edit my last message" button.
+
+### 4. Store: memory across conversations
+
+A thread is one conversation. Facts such as the user's name should survive into **every** conversation. That's the job of the **store**.
+
+**Analogy:** A doctor's notes from today's visit are the thread. Your permanent medical file is the store, and every visit can open it.
+
+| | Checkpointer | Store |
+|---|---|---|
+| Remembers | One thread | Across all threads |
+| Memory type | Short-term | Long-term |
+| Who writes | LangGraph, automatically | **Your code**, when you choose |
+| Holds | The state after each step | Small documents (dictionaries) you define |
+| Found by | `thread_id` | `namespace` + `key`, or by search |
+
+A **namespace** is like a folder path. Put the user ID in it, so users never see each other's memories.
+
+```python
+from langgraph.store.memory import InMemoryStore
+
+store = InMemoryStore()
+store.put(("memories", "user-1"), "food", {"text": "Loves spicy food"})   # namespace, key, value
+store.put(("memories", "user-2"), "food", {"text": "Is vegetarian"})
+
+print(store.get(("memories", "user-1"), "food").value)        # {'text': 'Loves spicy food'}
+print(len(store.search(("memories", "user-1"))))              # 1: only this user's memories
+```
+
+**Connecting it to an agent** takes two steps, the same two as in LangChain's memory template:
+
+1. **Before the LLM call**, search the store and put the results in the system prompt.
+2. **Give the LLM a tool** to save new facts.
+
+```python
+import uuid
+from typing import Annotated
+from langchain_core.messages import SystemMessage
+from langchain_core.runnables import RunnableConfig
+from langgraph.prebuilt import InjectedStore
+from langgraph.store.base import BaseStore
+
+def namespace(config):
+    return ("memories", config["configurable"]["user_id"])     # set by YOUR code, not the LLM
+
+@tool
+def save_memory(content: str, config: RunnableConfig,
+                store: Annotated[BaseStore, InjectedStore()],
+                memory_id: str | None = None) -> str:
+    """Save one fact about the user for future conversations.
+
+    To correct an old memory, pass its memory_id. Otherwise leave memory_id empty.
+    """
+    store.put(namespace(config), memory_id or str(uuid.uuid4()), {"text": content})
+    return "Memory saved."
+
+memory_llm = model.bind_tools([save_memory])
+
+def chat_with_memory(state: MessagesState, config: RunnableConfig, *, store: BaseStore):
+    found = store.search(namespace(config), query=state["messages"][-1].content, limit=10)
+    memories = "\n".join(f"- [{m.key}] {m.value['text']}" for m in found)
+    system = SystemMessage(f"You are a helpful assistant. Save important facts about the user.\n"
+                           f"What you know about this user:\n{memories or '(nothing yet)'}")
+    return {"messages": [memory_llm.invoke([system] + state["messages"])]}
+
+graph = StateGraph(MessagesState)
+graph.add_node("chat", chat_with_memory)
+graph.add_node("tools", ToolNode([save_memory]))
+graph.add_edge(START, "chat")
+graph.add_conditional_edges("chat", tools_condition)
+graph.add_edge("tools", "chat")
+memory_agent = graph.compile(checkpointer=InMemorySaver(), store=store)    # both kinds of memory
+
+monday = {"configurable": {"thread_id": "monday", "user_id": "lance"}}
+friday = {"configurable": {"thread_id": "friday", "user_id": "lance"}}     # new thread, same user
+memory_agent.invoke({"messages": [HumanMessage("Hi, my name is Lance")]}, monday)
+answer = memory_agent.invoke({"messages": [HumanMessage("What's my name?")]}, friday)
+print(answer["messages"][-1].content)                                      # it knows: Lance
+```
+
+**Notice two safety details:**
+- LangGraph fills in `config` and `store`. The LLM never sees them, so it **can't ask for another user's data**.
+- The `memory_id` lets the LLM **update** a fact ("I moved to Paris") instead of storing two facts that disagree.
+
+> Saving a wrong "fact" affects every future chat. The functional-API video therefore asks for approval (section 2) before each memory is written.
+
+### 5. Semantic search: find the *right* memories
+
+After many chats there are too many memories for one prompt. There are two ways to get this wrong:
+
+- **Too many** memories in the prompt: the useful one is buried, and the rest distract the LLM.
+- **Too few**: the one you needed is missing.
+
+**Semantic search** finds memories by **meaning**, using embeddings ([05](05-agent-memory.md), section 4). You then take the closest few.
+
+**Analogy:** Ask a librarian for "something about feeling lonely". They don't look for the word "lonely" in titles. They know which books fit.
+
+It needs **three ingredients**: a store, an index setting with an embedding model, and a node that searches.
+
+```python
+from langchain_openai import OpenAIEmbeddings
+
+store = InMemoryStore(index={
+    "embed": OpenAIEmbeddings(model="text-embedding-3-small"),
+    "dims": 1536,                   # length of this model's vectors
+    "fields": ["text"],             # which fields to embed; the default is the whole document
+})
+user = ("memories", "user-1")
+store.put(user, "m1", {"text": "I love pizza"})
+store.put(user, "m2", {"text": "I prefer Italian food"})
+store.put(user, "m3", {"text": "I am a plumber"})
+store.put(user, "m4", {"text": "Log entry 4711"}, index=False)      # stored, but not embedded
+
+for item in store.search(user, query="What food does the user like?", limit=2):
+    print(item.value["text"], item.score)            # the food memories come first
+```
+
+In the agent above, `chat_with_memory` already passes a `query`. Give it this store and it searches by meaning, with no other change.
+
+> **Checked on LangGraph 1.3.3:**
+> - Without an `index` setting, `query` is **ignored without a warning**. You just get unsorted items.
+> - Items saved with `index=False` can still show up in a search, at the end and with the score `None`. Use a small `limit`, or skip items without a score.
+
+In the videos, the index is set in `langgraph.json`, the settings file for LangGraph's hosted platform. The idea is the same.
+
+### 6. The functional API: the same powers without a graph
+
+Maybe you already have an agent written as a plain `while` loop. The **functional API** adds persistence with two decorators. (A **decorator** is an `@name` line above a function that gives it extra abilities.)
+
+| Decorator | Put it on | What it does |
+|---|---|---|
+| `@entrypoint` | The main function | Takes the checkpointer and store, and gives you `invoke`, `stream` and so on |
+| `@task` | Each slow or costly step | Saves the step's result, so it **isn't repeated** after a pause |
+
+**Analogy:** The graph API is an architect's drawing of a house. The functional API adds smoke alarms and a power backup to the house you already live in.
+
+```python
+from langgraph.func import entrypoint, task
+from langgraph.graph import add_messages
+
+math_tools = {"add": add, "multiply": multiply}
+math_llm = model.bind_tools(list(math_tools.values()))
+
+@task
+def call_llm(messages):
+    return math_llm.invoke(messages)
+
+@task
+def call_tool(tool_call):
+    if interrupt({"approve?": tool_call["name"], "args": tool_call["args"]}) is not True:
+        return {"role": "tool", "content": "The user rejected this tool call.",
+                "tool_call_id": tool_call["id"]}
+    return math_tools[tool_call["name"]].invoke(tool_call)
+
+@entrypoint(checkpointer=InMemorySaver())
+def math_agent(messages, previous=None):              # previous = what the last run returned
+    history = add_messages(previous or [], messages)
+    reply = call_llm(history).result()                # a task returns a "future"; .result() waits
+    while reply.tool_calls:
+        results = [call_tool(call).result() for call in reply.tool_calls]
+        history = add_messages(history, [reply, *results])
+        reply = call_llm(history).result()
+    return add_messages(history, [reply])
+
+config = {"configurable": {"thread_id": "func-1"}}
+math_agent.invoke([HumanMessage("Add 3 and 4")], config)          # pauses for approval
+result = math_agent.invoke(Command(resume=True), config)
+print(result[-1].content)
+```
+
+A normal `while` loop, no nodes, no edges. On resume, `math_agent` starts from the top, but the first `call_llm` is **not** paid for again: its saved result is reused.
+
+| | Graph API ([14](14-langgraph-control-flow.md)) | Functional API |
+|---|---|---|
+| You write | State, nodes, edges | Ordinary Python (`if`, `while`) |
+| You can draw it | Yes | No fixed graph to draw |
+| Good when | The flow is complex, or others must understand it | You already have working code, or the flow is simple |
+
+## Common mistakes & misconceptions
+
+- **Changing the `thread_id` when you resume.** A new ID is a new conversation. The graph can't find the pause.
+- **Work before `interrupt()`.** It runs again on resume. An email sent *before* the pause would be sent twice.
+- **Thinking the checkpointer knows the user.** It knows the *thread*. Use the store for facts about a person.
+- **Letting the LLM choose the `user_id`.** One clever prompt, and it reads someone else's memories. Take it from your login system.
+- **Using `InMemorySaver` in production.** Every restart erases it.
+- **Pausing at every step.** People stop reading and click "yes". Pause only for risky actions ([16](16-customer-support-agent.md)).
+- **Believing time travel undoes real actions.** It rewinds the *state*. A sent email stays sent.
+
+## Key takeaways
+
+- **Checkpointer + `thread_id`** = memory for one conversation. It saves the whole state after each step.
+- The same saved state allows **human approval**, **time travel** and **crash recovery**.
+- **`interrupt()`** pauses with a question, and **`Command(resume=...)`** answers it. The paused node restarts from its first line.
+- **`interrupt_before` / `interrupt_after`** pause at whole nodes. Continue with `invoke(None, config)`.
+- The **store** keeps facts **across threads**. Separate users by **namespace**.
+- **Semantic search** picks the few memories that fit the current question.
+- The **functional API** gives plain Python code the same features through `@entrypoint` and `@task`.
+
+## Sources
+
+From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube):
+
+- [Persistence](https://youtu.be/YE6A5d8kNp4): checkpointer, threads, the "Bob" example
+- [Human-in-the-Loop](https://youtu.be/9H4gwJGgvfg): asking inside the tool node
+- [Functional API Overview](https://youtu.be/NXhyWJozM8A) (January 2025): decorators, `interrupt`, time travel, store
+- [Smarter Memory with Semantic Search in LangGraph](https://youtu.be/HfJ4h380J_U) and [Smarter LangGraph Memory Agents with Semantic Search](https://youtu.be/-BKqJim5o-0) (December 2024)
+- [Computing Olympiad Agents](https://youtu.be/UqYzzjTmKj8) and [Customer Support Bot](https://youtu.be/b3XsvoFWp4c): static interrupts and `update_state`
+
+*The examples are rewritten for LangGraph 1.3.3 and were run with a stand-in for the LLM. The oldest videos use `MessageGraph` (now deprecated) and `ToolExecutor` (removed). Notes marked "Checked" come from small tests in December 2026, not from the videos.*

@@ -212,6 +212,8 @@ LangGraph's recovery works because, after **every node**, it saves a **checkpoin
 
 Challenges 3, 4 and 5 share **one mechanism**: **stateful execution plus checkpoints**.
 
+To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md).
+
 ### 8. Feature: nested workflows (subgraphs)
 
 In LangGraph, **any node can itself be a whole graph**.

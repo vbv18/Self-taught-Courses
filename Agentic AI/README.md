@@ -23,6 +23,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
 | 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
 | 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; a tool-using chatbot (`ToolNode`, `tools_condition`); and four ways to customize its loop |
+| 15 | [15-langgraph-persistence-and-human-approval.md](15-langgraph-persistence-and-human-approval.md) | Hands-on: saving state with checkpointers and threads, pausing for human approval, time travel, long-term memory with a store and semantic search, and the functional API |
 
 > **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md). [14](14-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [11](11-writing-effective-tools.md).
 
@@ -160,6 +161,11 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | `ToolNode`, `tools_condition`, `bind_tools`, the tool loop | [14](14-langgraph-control-flow.md) |
 | Docstring and type hints as the tool interface, `Literal` for fixed options | [11](11-writing-effective-tools.md) |
 | Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [14](14-langgraph-control-flow.md) |
+| Checkpointer, checkpoint, thread, `thread_id`, `MessagesState` | [15](15-langgraph-persistence-and-human-approval.md) |
+| `interrupt()`, `Command(resume=...)`, `interrupt_before` / `interrupt_after`, `update_state` | [15](15-langgraph-persistence-and-human-approval.md) |
+| Time travel, forking, `get_state_history` | [15](15-langgraph-persistence-and-human-approval.md) |
+| Store, namespace, semantic search over memories | [15](15-langgraph-persistence-and-human-approval.md) |
+| Functional API: `@entrypoint`, `@task`, `previous` | [15](15-langgraph-persistence-and-human-approval.md) |
 
 ## Resources log
 
@@ -186,10 +192,15 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | LangGraph: Intro — LangChain, *LangGraph (Python)* playlist (Jan 2024) | YouTube video | [youtu.be/5h-JBkySK34](https://youtu.be/5h-JBkySK34) | Merged into 14 |
 | LangGraph: Agent Executor — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/9dXp5q3OFdQ](https://youtu.be/9dXp5q3OFdQ) | Merged into 14 |
 | LangGraph: Chat Agent Executor — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/Un-88uJKdiU](https://youtu.be/Un-88uJKdiU) | Merged into 14 |
+| LangGraph: Human-in-the-Loop — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/9H4gwJGgvfg](https://youtu.be/9H4gwJGgvfg) | 15 |
 | LangGraph: Dynamically Returning a Tool Output Directly — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/rabXcLaAlqE](https://youtu.be/rabXcLaAlqE) | Merged into 14 |
 | LangGraph: Respond in a Specific Format — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/P1aDaYkZzNg](https://youtu.be/P1aDaYkZzNg) | Merged into 14 |
 | LangGraph: Managing Agent Steps — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/xJ6ipunO16E](https://youtu.be/xJ6ipunO16E) | Merged into 14 |
 | LangGraph: Force-Calling a Tool — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/o5Hw9V5ntxw](https://youtu.be/o5Hw9V5ntxw) | Merged into 14 |
+| LangGraph: Persistence — LangChain, *LangGraph (Python)* playlist (early 2024) | YouTube video | [youtu.be/YE6A5d8kNp4](https://youtu.be/YE6A5d8kNp4) | 15 |
+| Smarter Memory with Semantic Search in LangGraph — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/HfJ4h380J_U](https://youtu.be/HfJ4h380J_U) | 15 (plus 05) |
+| Smarter LangGraph Memory Agents with Semantic Search — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/-BKqJim5o-0](https://youtu.be/-BKqJim5o-0) | 15 (plus 05) |
+| Functional API Overview — LangChain, *LangGraph (Python)* playlist (Jan 2025) | YouTube video | [youtu.be/NXhyWJozM8A](https://youtu.be/NXhyWJozM8A) | 15 |
 
 > Two videos in the LangChain playlist (positions 16 and 20) are **private**, so they are not covered.
 
@@ -198,9 +209,9 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 - **Finish the hands-on lab:** turn the one-cycle agent in [09](09-build-your-first-agent.md) into a full loop (parse JSON → look up the tool → run it → repeat until `Final Answer:`), and add your own tools to the `smolagents` template.
 - **Hugging Face Agents Course, Unit 2:** frameworks in depth (smolagents, LlamaIndex, LangGraph). Bonus Unit 1 covers fine-tuning an LLM for function calling.
 - **Practice tool design:** finish the error-message exercise in [11](11-writing-effective-tools.md), add a tool of your own to the chatbot in [14](14-langgraph-control-flow.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
-- **Continue the CampusX playlist:** next are the chatbot project, persistence (checkpointers), streaming, LangSmith, MCP, RAG, HITL, subgraphs, and short- and long-term memory. [14](14-langgraph-control-flow.md) covers the graph basics they build on.
+- **Continue the CampusX playlist:** next are the chatbot project, persistence, streaming, LangSmith, MCP, RAG, HITL, subgraphs, and short- and long-term memory. [15](15-langgraph-persistence-and-human-approval.md) already covers persistence, HITL and memory, so **streaming, subgraphs and MCP** will be the newest parts.
 - **Practice the four control flows:** do the exercises at the end of [14](14-langgraph-control-flow.md) (roadmap Days 3–4). Still to build in LangGraph: **orchestrator-workers** ([02](02-workflow-patterns.md)), where the subtasks aren't known in advance.
-- **Memory in practice:** both Huyen and LangChain treat memory as key. Try a real embedding model with FAISS or HNSW ([05](05-agent-memory.md)). Agentic RAG is on roadmap Days 8–9.
+- **Memory in practice:** run the memory agent in [15](15-langgraph-persistence-and-human-approval.md) with a real embedding model and a database-backed store.
 - **MCP** in depth (roadmap Days 10–11). It was only mentioned briefly here.
 - **Multi-agent architectures in depth:** [02](02-workflow-patterns.md) introduces coordinator and swarm designs. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).
 - **Practice a safe loop:** run a coding agent in a container on a small problem with tests ([13](13-designing-agentic-loops.md)), and add a risk rating to each tool you build ([12](12-guardrails-and-human-oversight.md)).
