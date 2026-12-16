@@ -441,6 +441,63 @@ In normal software, control-flow conditions are **exact**. In AI agents, **the A
 
 **Tip:** when evaluating an agent framework, check **which control flows it supports**. For example, can it browse ten websites **at the same time**? Parallel execution can greatly reduce the wait users notice.
 
+#### Plan-and-execute designs: fewer LLM calls than ReAct
+
+ReAct (section 6) asks the LLM before **every** tool call. A LangChain video names the costs: it's slow, it resends the long prompt each time, and the model thinks only **one step ahead**. Three designs fix this by planning first. Each improves on the one before.
+
+| Design | New idea | Remaining weakness |
+|---|---|---|
+| **Plan-and-execute** | A planner writes all steps, an executor does them one by one, and a **re-planner** decides: finish, or write new steps? | Steps are plain text, so one step can't directly use another's result. Steps run in sequence. |
+| **ReWOO** (Reasoning WithOut Observation) | The plan has **variables**: step 2 can say "use the result of step 1" | Still one step at a time |
+| **LLMCompiler** | The plan also lists **dependencies**, so independent steps run **in parallel**, even before the plan is fully written | The most complex to build |
+
+- **Analogy (cooking):** ReAct asks the chef what to do after every move. Plan-and-execute writes the recipe first. ReWOO's recipe says "add *the sauce from step 1*". LLMCompiler sees that the rice and the sauce don't depend on each other and cooks both at once.
+
+**ReWOO example.** Task: *"What is the hometown of the 2024 Australian Open winner?"*
+
+```text
+Plan: Find the winner.               #E1 = Search[2024 Australian Open winner]
+Plan: Pull the name out of results.  #E2 = LLM[Who won, given #E1?]
+Plan: Find their hometown.           #E3 = Search[hometown of #E2]
+Plan: Pull out the hometown.         #E4 = LLM[What is the hometown, given #E3?]
+```
+
+Code replaces `#E1` with the real result, so the **planner isn't asked again**. The small `LLM[...]` steps can use a cheaper model. A final **solver** call writes the answer. *(The plan above is shortened and reworded from the video.)*
+
+**LLMCompiler example.** A **DAG** (directed acyclic graph: steps with arrows between them and no loops) shows what depends on what. A step starts as soon as everything it needs is ready:
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+
+search = {"GDP of New York": 2.5, "GDP of Texas": 2.4}.get          # fake tool, made-up numbers
+plan = {                                                             # id: (function, inputs, needs)
+    1: (search, ["GDP of New York"], []),
+    2: (search, ["GDP of Texas"], []),                               # independent of step 1
+    3: (lambda a, b: a + b, ["$1", "$2"], [1, 2]),                   # needs both results
+}
+results = {}
+
+def run(step):
+    function, inputs, _ = plan[step]
+    return function(*[results[int(x[1:])] if x.startswith("$") else x for x in inputs])
+
+while len(results) < len(plan):
+    ready = [step for step, (_, _, needs) in plan.items()
+             if step not in results and all(n in results for n in needs)]
+    if not ready:
+        raise ValueError("The plan has a missing or circular dependency.")
+    with ThreadPoolExecutor() as pool:                               # run all ready steps together
+        results.update(zip(ready, list(pool.map(run, ready))))
+print(results[3])    # 4.9: steps 1 and 2 ran in parallel, then step 3
+```
+
+This sketch works in rounds. The real design is faster: it starts each step the moment its inputs exist, while the planner is still writing. Afterwards a **joiner** (an LLM) decides whether to answer or re-plan.
+
+**Lessons from the demos:**
+- Plan-and-execute hit its step limit, because the re-planner kept researching extra details. Ask for an efficient plan **and** set a limit.
+- ReWOO answered "Italy" instead of a town. Good design doesn't fix a weak model or poor search results.
+- **Too many tools distract the model.** Remove the ones you rarely need.
+
 ### 6. Planning, part B: self-reflection
 
 **Self-reflection** lets an agent **look back at what it did, spot mistakes and do better**. This matters in real tasks, where trial and error can't be avoided. As Huyen puts it, reflection isn't strictly needed for an agent to *run*, but it is needed for an agent to *succeed*.
@@ -612,6 +669,9 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 | Plan → validate → execute | Process | Check a plan (heuristics / AI judge) before running it | No |
 | Hierarchical planning | Decomposition | High-level plan first, then detailed sub-plans | No |
 | Natural-language plan + translator | Decomposition | Plan in plain words, then a cheaper model turns steps into commands | No |
+| Plan-and-execute | Process | Plan all steps, execute, re-plan if needed | No |
+| ReWOO | Process | Plan with variables (`#E1`), so the planner isn't asked again | No |
+| LLMCompiler | Process | Track dependencies and run independent steps in parallel | No |
 
 ## Common mistakes & misconceptions
 
@@ -633,6 +693,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 - **Task decomposition** splits big tasks: **CoT** (step by step), **ToT** (a searchable tree of thoughts), or **LLM+P** (an outside classical planner via PDDL). Decomposition can come from **simple prompts, task-specific instructions or humans**.
 - Plans can be **hierarchical** and written as **function names or natural language** (plus a translator). They can use **sequential, parallel, if or loop** control flows.
 - **ReAct** = Thought → Action → Observation. It beats acting without thinking. Reflection costs extra tokens and latency.
+- **Plan-and-execute → ReWOO → LLMCompiler:** plan first, then pass results between steps, then run steps in parallel. All three aim for fewer LLM calls or less waiting than ReAct.
 - **Reflexion** detects **inefficient planning** and **hallucination loops**, writes reflections and reuses up to 3 of them.
 - **Chain of Hindsight** and **Algorithm Distillation** *train* models to improve, using ranked feedback or RL learning histories.
 
@@ -644,6 +705,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 - [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): model + tools + instructions, choosing models, writing instructions
 - [Agents — Chip Huyen (Jan 7, 2025)](https://huyenchip.com/2025/01/07/agents.html), adapted from her book *AI Engineering* (2025): agent overview, planning, plan generation, granularity, control flows, reflection
 - [What is Agentic AI? — CampusX, "Agentic AI using LangGraph" Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): five components, planning as search, reasoning, adaptability
+- From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, February 2024): [Planning Agents](https://youtu.be/uRya4zRrRx4) (plan-and-execute, ReWOO, LLMCompiler). The Python sketches are mine. The papers were not read directly.
 - Papers referenced by the Weng article for this note: Wei et al. 2022 (Chain of Thought); Yao et al. 2023 (Tree of Thoughts); Liu et al. 2023 (LLM+P); Yao et al. 2023 (ReAct); Shinn & Labash 2023 (Reflexion); Liu et al. 2023 (Chain of Hindsight); Laskin et al. 2023 (Algorithm Distillation). *(Not read directly. Details come from the article.)*
 
 > **Note:** This article is from June 2023. The ideas (CoT, ReAct, reflection) are still basic to agents. The specific systems and results describe research at that time.
