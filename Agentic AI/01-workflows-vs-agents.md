@@ -350,6 +350,8 @@ A **framework** is a ready-made library that handles common plumbing for you. Th
 - **Rivet**: a drag-and-drop visual builder for LLM workflows
 - **Vellum**: a visual tool for building and testing complex workflows
 
+These notes cover three others: **LangGraph** ([10](10-langchain-vs-langgraph.md), [14](14-langgraph-control-flow.md)), and **smolagents** and **LlamaIndex** ([20](20-smolagents-and-llamaindex.md), which also compares all three).
+
 | Pros | Cons |
 |---|---|
 | Handle low-level work: calling the LLM, defining and parsing tools, chaining calls | Add **abstraction layers**: hidden code between you and the model, which can hide the real prompts and responses |

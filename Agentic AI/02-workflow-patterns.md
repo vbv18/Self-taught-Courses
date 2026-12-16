@@ -206,6 +206,8 @@ flowchart LR
 | Who defines the subtasks? | **You**, in code, ahead of time | **The orchestrator LLM**, for each input |
 | Number of subtasks | Fixed | Varies with the task |
 
+To run a changing number of workers at once in LangGraph, see `Send` in [18](18-langgraph-state-and-messages.md), section 7.
+
 **Examples from the article:**
 - Coding products that make complex changes to **several files** at once.
 - Search tasks that gather and analyze information from **several sources** to find what's relevant.
