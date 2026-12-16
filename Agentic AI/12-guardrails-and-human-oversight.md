@@ -101,6 +101,66 @@ The guide gives **two main triggers**:
 
 This matters most **early on**. It shows you where the agent fails, uncovers edge cases and feeds your evals ([note 08](08-agent-failure-modes-and-evaluation.md)). For the idea of pausing a graph for a human, see [note 10](10-langchain-vs-langgraph.md). For the code, see [note 15](15-langgraph-persistence-and-human-approval.md). [Note 16](16-customer-support-agent.md) pauses only for risky tools.
 
+### 7. Give each user access only to their own data
+
+Once an agent has many users, a wrong answer isn't the only risk. User A might read user B's chats. Two checks prevent this:
+
+| Check | Question | Analogy (hotel) | If it fails |
+|---|---|---|---|
+| **Authentication** | Who are you? | Reception checks your ID and gives you a key card | Reject the request |
+| **Authorization** | What may you do? | Your card opens **your** room, not others | Hide or refuse that item |
+
+You need **both**. With authentication alone, every logged-in user can open everyone's data.
+
+**How login usually works:**
+
+```mermaid
+sequenceDiagram
+    participant U as App (client)
+    participant L as Login service
+    participant G as Agent server
+    U->>L: email + password
+    L-->>U: signed token
+    U->>G: request + token
+    G->>L: is this token valid?
+    L-->>G: yes, this is user 1
+    G-->>U: user 1's data only
+```
+
+A **token** is a temporary digital pass. The agent server never sees the password.
+
+**In code:** LangGraph's server has an `Auth` object for this. One function checks identity. Others, called **handlers**, control access to resources such as *threads* (conversations):
+
+```python
+from langgraph_sdk import Auth
+
+auth = Auth()
+TOKENS = {"user1-token": "user1", "user2-token": "user2"}      # demo only: use a real login service
+
+@auth.authenticate
+async def who_is_it(authorization: str | None):
+    scheme, _, token = (authorization or "").partition(" ")    # header looks like "Bearer <token>"
+    if scheme.lower() != "bearer" or token not in TOKENS:
+        raise Auth.exceptions.HTTPException(status_code=401, detail="Invalid token")
+    return {"identity": TOKENS[token]}
+
+@auth.on                                                       # every resource and action
+async def only_own_data(ctx: Auth.types.AuthContext, value: dict):
+    owner = {"owner": ctx.user.identity}
+    value.setdefault("metadata", {}).update(owner)             # when saving: label it
+    return owner                                               # when reading: only show this label
+
+@auth.on.assistants                                            # a narrower rule wins over @auth.on
+async def no_assistants(ctx: Auth.types.AuthContext, value: dict):
+    raise Auth.exceptions.HTTPException(status_code=403, detail="Not allowed")
+```
+
+A handler can do three things: **label** new data with its owner, **filter** what comes back, or **reject** the request. If several handlers match, only the **most specific** one runs, so a narrow handler must do its own filtering.
+
+You tell the server about this file in its settings, `langgraph.json`. The video then replaces the toy token list with **Supabase**, a real login service. On the server, only the `authenticate` function changes.
+
+> **Tools need the same care.** A tool should take the user's ID from the login, never from the LLM. See [16](16-customer-support-agent.md).
+
 ## How it works
 
 ### Running guardrails at the same time as the agent
@@ -193,6 +253,7 @@ print(next_step("orders_search", failures=3))   # escalate to human
 - **Checking only the input.** Also check outputs (PII, brand) and tool calls (risk).
 - **Treating all tools the same.** Searching orders and sending refunds need different controls.
 - **Seeing human handoff as failure.** It keeps users safe and shows you what to fix.
+- **Stopping at login.** Knowing *who* someone is doesn't limit *what* they can open. Add authorization too.
 
 ## Key takeaways
 
@@ -201,9 +262,11 @@ print(next_step("orders_search", failures=3))   # escalate to human
 - **Layer** rules, moderation, LLM classifiers, PII filters, tool safeguards and output checks.
 - Rate tools **low / medium / high** by write access, reversibility, permissions and money.
 - Bring in a human when **failure limits** are passed or an action is **high-risk**.
+- **Authentication** (who are you?) and **authorization** (what may you open?) keep each user's data private. You need both.
 - **Optimistic execution** runs checks alongside the agent. A **tripwire** stops it.
 - Start with privacy and safety, then add guardrails from **real failures**.
 
 ## Sources
 
 - [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): "Guardrails" and "Plan for human intervention". Examples marked *made-up* are not from the guide.
+- [Custom Authentication — LangChain, *LangGraph (Python)* playlist (YouTube, December 2024)](https://youtu.be/g7s_6t5Jm4I): section 7. The code is shortened and combines the video's parts 1 and 2. Its functions were tested directly, not on a running server.

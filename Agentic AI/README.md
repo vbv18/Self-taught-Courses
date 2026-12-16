@@ -20,7 +20,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
 | 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which |
 | 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; `@tool` interfaces in Python; the prototype → evaluate → improve loop |
-| 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, and when to bring in a human |
+| 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, when to bring in a human, and keeping each user's data private (authentication and authorization) |
 | 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
 | 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; a tool-using chatbot (`ToolNode`, `tools_condition`); and four ways to customize its loop |
 | 15 | [15-langgraph-persistence-and-human-approval.md](15-langgraph-persistence-and-human-approval.md) | Hands-on: saving state with checkpointers and threads, pausing for human approval, time travel, long-term memory with a store and semantic search, and the functional API |
@@ -169,6 +169,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | WebVoyager, set-of-mark prompting | [07](07-agent-case-studies-and-challenges.md) |
 | STORM, personas, research by interview | [07](07-agent-case-studies-and-challenges.md) |
 | USA Computing Olympiad benchmark, retrieving solved examples (episodic memory) | [07](07-agent-case-studies-and-challenges.md) |
+| Authentication vs. authorization, tokens, `Auth` handlers | [12](12-guardrails-and-human-oversight.md) |
 | Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [14](14-langgraph-control-flow.md) |
 | Checkpointer, checkpoint, thread, `thread_id`, `MessagesState` | [15](15-langgraph-persistence-and-human-approval.md) |
 | `interrupt()`, `Command(resume=...)`, `interrupt_before` / `interrupt_after`, `update_state` | [15](15-langgraph-persistence-and-human-approval.md) |
@@ -221,6 +222,7 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | MemGPT Discord Agent in LangGraph Cloud — LangChain, *LangGraph (Python)* playlist (Jul 2024) | YouTube video | [youtu.be/ORAecR4hXsQ](https://youtu.be/ORAecR4hXsQ) | Merged into 05 |
 | Smarter Memory with Semantic Search in LangGraph — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/HfJ4h380J_U](https://youtu.be/HfJ4h380J_U) | 15 (plus 05) |
 | Smarter LangGraph Memory Agents with Semantic Search — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/-BKqJim5o-0](https://youtu.be/-BKqJim5o-0) | 15 (plus 05) |
+| Custom Authentication — LangChain, *LangGraph (Python)* playlist (Dec 2024) | YouTube video | [youtu.be/g7s_6t5Jm4I](https://youtu.be/g7s_6t5Jm4I) | Merged into 12 |
 | Functional API Overview — LangChain, *LangGraph (Python)* playlist (Jan 2025) | YouTube video | [youtu.be/NXhyWJozM8A](https://youtu.be/NXhyWJozM8A) | 15 |
 
 > Two videos in the LangChain playlist (positions 16 and 20) are **private**, so they are not covered.
