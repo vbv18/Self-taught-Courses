@@ -612,6 +612,61 @@ for attempt in range(MAX_TRIES):
                            f"Why? What should change?"))   # self-reflection
 ```
 
+#### Three reflection loops, from simple to powerful
+
+LangChain's reflection video builds three versions. The main lesson: **reflection works best when it's grounded**, meaning based on real outside feedback and not only on the model's own opinion.
+
+| Loop | Where the feedback comes from | Best for |
+|---|---|---|
+| **1. Basic reflection** | The LLM plays a teacher and criticizes the draft | Quick wins in writing. Gains are limited. |
+| **2. Reflexion** (research version) | Self-critique **plus search results** | Researched answers with sources |
+| **3. LATS** | Self-critique or real tests, used as a **score** to search many attempts | Hard tasks where quality matters more than speed |
+
+**1. Basic reflection** is the evaluator-optimizer loop ([02](02-workflow-patterns.md)), coded in [14](14-langgraph-control-flow.md), Example 4. In the demo, the "teacher" asked for citations, so the essay added some. They were probably **made up**, because nothing in the loop could check them.
+
+**2. Reflexion for research.** Instead of running tests, this version looks things up:
+1. **Draft** an answer, plus a critique (what is **missing**, what is **unnecessary**) and a few **search queries**.
+2. **Run** the searches in parallel.
+3. **Revise** using the critique and results, with numbered **citations**.
+4. Repeat steps 2 and 3 a fixed number of times.
+
+#### LATS: search a tree of attempts
+
+**LATS (Language Agent Tree Search)** doesn't improve a single draft. It grows a **tree** of attempts and spends more effort on promising branches.
+
+- **Analogy:** Exploring a maze with friends. You try several paths, rate how promising each looks, and send more people down the best ones. Now and then you check a neglected path, in case the favorite is a dead end.
+
+1. **Select** the most promising attempt so far.
+2. **Expand:** generate several next steps from it (five in the demo).
+3. **Reflect and score** each one. Unit tests or other real checks make better scores than opinion.
+4. **Backpropagate:** pass the scores up to the parent attempts, so whole branches are rated.
+5. Repeat until one is solved or the tree is too deep.
+
+```mermaid
+flowchart TD
+    R[First attempt<br/>score 5] --> A[Attempt A<br/>score 3]
+    R --> B[Attempt B<br/>score 8]
+    R --> C[Attempt C<br/>score 4]
+    B --> B1[B.1<br/>score 6]
+    B --> B2[B.2<br/>score 10: solved]
+```
+
+**How does it choose a branch?** Always taking the best score could trap it in a path that only *looks* good. So it adds a bonus for branches it has rarely tried. This is the balance between **exploitation** (use what works) and **exploration** (try something new):
+
+```python
+import math
+
+def branch_value(average_score, visits, parent_visits, c=1.0):       # c = how curious to be
+    return average_score + c * math.sqrt(math.log(parent_visits) / visits)
+
+print(round(branch_value(0.8, visits=10, parent_visits=12), 2))      # 1.3: good, well explored
+print(round(branch_value(0.6, visits=1, parent_visits=12), 2))       # 2.18: weaker but new, so try it
+```
+
+LATS is like Tree of Thoughts (section 5), but its branches are **real actions with real results**.
+
+**When reflection is too slow for users:** run it offline. The better answers it produces can become **training data** for fine-tuning a faster model.
+
 #### The cost of reflection
 
 Compared to plan generation, reflection is **fairly easy to build** and can give **surprisingly good improvements**. The downside is **latency and cost**:
@@ -672,6 +727,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 | Plan-and-execute | Process | Plan all steps, execute, re-plan if needed | No |
 | ReWOO | Process | Plan with variables (`#E1`), so the planner isn't asked again | No |
 | LLMCompiler | Process | Track dependencies and run independent steps in parallel | No |
+| LATS | Reflection + search | Grow a tree of attempts, score them, explore the best | No |
 
 ## Common mistakes & misconceptions
 
@@ -682,6 +738,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 - **Executing plans without checking them.** A bad 1,000-step plan can burn hours and money. Validate first.
 - **Hardcoding exact function names in plans** when tools change often. Natural-language plans plus a translator hold up better.
 - **Ignoring compound errors.** 95% per step sounds good, but it's only about 60% over 10 steps.
+- **Reflecting without outside feedback.** A model grading itself can polish a wrong answer. Use tests, search or other real checks.
 
 ## Key takeaways
 
@@ -694,6 +751,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 - Plans can be **hierarchical** and written as **function names or natural language** (plus a translator). They can use **sequential, parallel, if or loop** control flows.
 - **ReAct** = Thought → Action → Observation. It beats acting without thinking. Reflection costs extra tokens and latency.
 - **Plan-and-execute → ReWOO → LLMCompiler:** plan first, then pass results between steps, then run steps in parallel. All three aim for fewer LLM calls or less waiting than ReAct.
+- **Ground your reflection** in tests or search. **LATS** goes further and searches a scored tree of attempts.
 - **Reflexion** detects **inefficient planning** and **hallucination loops**, writes reflections and reuses up to 3 of them.
 - **Chain of Hindsight** and **Algorithm Distillation** *train* models to improve, using ranked feedback or RL learning histories.
 
@@ -705,7 +763,7 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 - [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): model + tools + instructions, choosing models, writing instructions
 - [Agents — Chip Huyen (Jan 7, 2025)](https://huyenchip.com/2025/01/07/agents.html), adapted from her book *AI Engineering* (2025): agent overview, planning, plan generation, granularity, control flows, reflection
 - [What is Agentic AI? — CampusX, "Agentic AI using LangGraph" Video 2 (YouTube, June 27, 2025)](https://youtu.be/GWnSsjT4V68): five components, planning as search, reasoning, adaptability
-- From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, February 2024): [Planning Agents](https://youtu.be/uRya4zRrRx4) (plan-and-execute, ReWOO, LLMCompiler). The Python sketches are mine. The papers were not read directly.
+- From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, February 2024): [Planning Agents](https://youtu.be/uRya4zRrRx4) (plan-and-execute, ReWOO, LLMCompiler) and [Reflection Agents](https://youtu.be/v5ymBTXNqtk) (basic reflection, Reflexion, LATS). The Python sketches are mine. The papers were not read directly.
 - Papers referenced by the Weng article for this note: Wei et al. 2022 (Chain of Thought); Yao et al. 2023 (Tree of Thoughts); Liu et al. 2023 (LLM+P); Yao et al. 2023 (ReAct); Shinn & Labash 2023 (Reflexion); Liu et al. 2023 (Chain of Hindsight); Laskin et al. 2023 (Algorithm Distillation). *(Not read directly. Details come from the article.)*
 
 > **Note:** This article is from June 2023. The ideas (CoT, ReAct, reflection) are still basic to agents. The specific systems and results describe research at that time.
