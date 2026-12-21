@@ -582,6 +582,9 @@ A normal `while` loop, no nodes, no edges. On resume, `math_agent` starts from t
 
 **Analogy:** A pizza app. `invoke` is silence until the doorbell rings. Streaming tells you "in the oven", then "on its way".
 
+- Streaming doesn't make the model faster. An LLM writes one **token** (a piece of a word) at a time, and streaming shortens the time to the **first** word. The last one arrives at the same moment. *Like a restaurant that brings each dish when it's ready: you start eating after five minutes, not forty.*
+- The user can see early that an answer is going the wrong way.
+
 You choose what you get with `stream_mode`:
 
 | Mode | You get | Good for |

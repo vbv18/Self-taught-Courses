@@ -52,10 +52,8 @@ flowchart TD
 | Human memory | In an LLM agent | What that means |
 |---|---|---|
 | **Sensory memory** | **Embedding representations** of raw inputs | Turning text, images and so on into vectors the model can work with |
-| **Short-term memory** | **In-context learning** | Everything inside the current prompt. It is **short and limited** by the model's **context window** (the maximum text a Transformer can read at once). |
+| **Short-term memory** | **In-context learning** | Everything inside the current prompt. It is **short and limited** by the model's **context window** (see [00](00-how-llms-work.md), section 5). |
 | **Long-term memory** | **External vector store** | A separate database the agent can **query at any time** with fast retrieval |
-
-> A **Transformer** is the neural-network design behind modern LLMs. It reads the whole prompt at once using **attention** (each word looks at every other word), which is why prompt length is limited.
 
 - **Analogy:** Short-term memory is the **whiteboard** in a meeting room: useful but small, and wiped when you leave. Long-term memory is the **filing cabinet** down the hall: huge, but you have to go and search it.
 

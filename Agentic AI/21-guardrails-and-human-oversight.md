@@ -186,7 +186,7 @@ class ChurnDetectionOutput(BaseModel):
 churn_detection_agent = Agent(
     name="Churn Detection Agent",
     instructions="Identify if the user message indicates a potential customer churn risk.",
-    output_type=ChurnDetectionOutput,          # structured output (note 02)
+    output_type=ChurnDetectionOutput,          # structured output (chapter 00)
 )
 
 @input_guardrail

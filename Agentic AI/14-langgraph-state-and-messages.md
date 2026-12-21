@@ -172,7 +172,7 @@ Every LLM call sends the whole history again. Longer chats cost more, take longe
 | **Trim** (`trim_messages`, see [12](12-langgraph-control-flow.md)) | The last N tokens | Everything | You have a fixed token budget |
 | **Summarize** | A summary + the latest messages | The same | Old details still matter |
 
-Every model has a **context window**, the most text it can read at once. If the history outgrows it, the call **fails**. So a bot that runs for weeks needs one of these methods.
+If the history outgrows the model's context window ([00](00-how-llms-work.md)), the call **fails**. So a bot that runs for weeks needs one of these methods.
 
 **Analogy:** Notes from a long meeting. Delete = throw pages away. Filter and trim = read only the last page. Summarize = write half a page on what was decided, then keep going.
 

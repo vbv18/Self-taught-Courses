@@ -149,7 +149,7 @@ flagged = sum("UNSAFE" in v for v in votes) >= 2   # the vote threshold
 ```
 
 **More uses (Schmid):**
-- **RAG with query decomposition:** split a complex question into smaller ones, search for each **in parallel**, then combine the findings. (**RAG** means finding relevant documents and giving them to the LLM.)
+- **RAG with query decomposition:** split a complex question into smaller ones, search for each **in parallel**, then combine the findings. ([01](01-workflows-vs-agents.md) explains **RAG**.)
 - **Long documents:** summarize each section in parallel, then combine the summaries. This is a **map-reduce** shape: do the same job on every piece (*map*), then merge the results (*reduce*).
 - **Different personas:** ask the same question from several viewpoints and combine the answers.
 
@@ -292,10 +292,9 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 - **Using evaluator-optimizer without clear criteria.** If the evaluator can't say what "better" means, the loop just burns time and money.
 - **Routing with weak classification.** If inputs often go to the wrong handler, the specialized prompts don't help.
 - **Chaining when one call would do.** Each extra step adds latency. Chain only when it really improves accuracy.
-- **Leaving out a stopping condition** in loops. Always cap the number of rounds. The same goes for handoffs between agents.
-- **Trusting free-text replies in code.** If code must act on an LLM's answer, use structured output.
+- **Leaving out a stopping condition** in loops. Always cap the number of rounds.
+- **Trusting free-text replies in code.** If code must act on an LLM's answer, use structured output ([00](00-how-llms-work.md), section 10).
 - **Mixing up routing and planning.** A router picks one next step. A planner writes several.
-- **Sharing every message between all agents by default.** It fills the context. Share only final answers unless the details matter.
 
 ## Key takeaways
 
@@ -304,7 +303,6 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 - **Parallelization:** **sectioning** (different subtasks at once) or **voting** (same task many times).
 - **Orchestrator-workers:** an LLM **plans the subtasks on the fly**. Use it when you can't predict them.
 - **Evaluator-optimizer:** generate → critique → revise loop. Needs clear criteria.
-- **Multi-agent:** agents with different roles, run by a **coordinator** or by **handoffs** in a swarm. Use it only when one agent isn't enough.
 - Use **structured output** whenever code has to act on an LLM's answer.
 - The patterns are **combinable building blocks**. Measure, and add complexity only when it helps.
 
@@ -312,6 +310,4 @@ The rule from the article: **measure performance and iterate.** Add complexity o
 
 - [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents)
 - [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern): structured output, reflection and planning names, multi-agent pattern, extra use cases. Its full code uses the Gemini API, and some of its model names (such as `gemini-2.5-flash-preview-04-17`) are previews from that time, so check for current ones.
-- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): manager (agents as tools) and decentralized (handoff) patterns
-- [Multi-Agent Workflows — LangChain, *LangGraph (Python)* playlist (YouTube, January 2024)](https://youtu.be/hvAPnpSfSGo): collaboration, supervisor and hierarchical teams. The code uses older LangChain agent classes, but the designs still apply.
 - The Anthropic article links to the [Anthropic cookbook](https://platform.claude.com/cookbook/patterns-agents-basic-workflows) for sample implementations of these patterns. *(Not read for these notes.)*

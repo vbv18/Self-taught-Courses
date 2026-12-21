@@ -61,12 +61,7 @@ for query in ["best catering in Gotham City", "party theme ideas", "DJs near me"
     print(web_search(query))
 ```
 
-| Benefit | Meaning |
-|---|---|
-| **Combining** | Loops, conditions and nested calls in one step |
-| **Objects** | A result such as an image can be stored in a variable and used later |
-| **Generality** | Code can express anything a computer can do |
-| **Familiar to LLMs** | They saw a lot of good code during training |
+[05](05-build-your-first-agent.md) lists the other benefits and the security risk.
 
 smolagents has both kinds: **`CodeAgent`** (code, the default choice) and **`ToolCallingAgent`** (JSON). Pick the second for simple tools, when you don't need to combine calls.
 
@@ -228,7 +223,7 @@ pip install llama-index-llms-huggingface-api llama-index-embeddings-huggingface 
 
 ### B1. RAG in five stages
 
-**RAG** means finding relevant text first, then answering from it ([15](15-self-correcting-rag.md)).
+[01](01-workflows-vs-agents.md) introduced **RAG**. LlamaIndex splits it into five stages.
 
 **Analogy:** Setting up a library. Buy the books (load), write catalog cards (index), put everything on shelves (store), answer visitors' questions (query), and ask whether the answers were any good (evaluate).
 

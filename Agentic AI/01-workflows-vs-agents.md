@@ -10,20 +10,17 @@ Anthropic worked with dozens of teams building these systems. The teams that did
 
 ## Core concepts
 
-### 1. LLM (Large Language Model)
+### 1. The LLM call
 
-An **LLM** is an AI model that reads text and writes text, such as Claude or GPT. You send it a **prompt** (your instructions and input), and it sends back a **response**. One round trip like this is called an **LLM call**.
+An agentic system is built from **LLM calls**: you send a **prompt** (your instructions and input) and get back a **response**. [00](00-how-llms-work.md) explains how an LLM produces that text.
 
 - **Analogy:** A very well-read assistant. You hand them a note and they write a reply.
-- **Example:**
 
 ```python
 # llm() stands in for any model API call (Claude, GPT, ...).
 # It takes a prompt string and returns the model's text reply.
 answer = llm("Summarize this email in one sentence: ...")
 ```
-
-> **New to LLMs?** Start with [00 — How LLMs Work](00-how-llms-work.md) (tokens, next-token prediction, chat messages).
 
 ### 2. Agentic system: the umbrella term
 
@@ -276,7 +273,7 @@ The article gives two pieces of advice:
 1. **Tailor** the add-ons to your use case. Give it only the tools it needs.
 2. Give the LLM an **easy, well-documented interface** to them.
 
-**MCP (Model Context Protocol)** is one way to do this. It is an open standard that lets an AI app connect to a growing set of third-party tools through a simple client. *(MCP is covered later in the roadmap.)*
+**MCP (Model Context Protocol)**, an open standard for connecting AI apps to third-party tools, is one way to do this. [04](04-agent-tool-use.md) explains it.
 
 > From here on, every "LLM call" in these notes means an augmented LLM call.
 

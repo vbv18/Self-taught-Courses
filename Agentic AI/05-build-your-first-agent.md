@@ -74,7 +74,10 @@ print(final_answer)
 
 | Advantage | Why |
 |---|---|
-| **Expressiveness** | Code can express loops, conditions and nested functions. JSON can't. |
+| **Expressiveness** | Code can express loops, conditions and nested functions. JSON can't. One step can combine several calls. |
+| **Objects** | A result such as an image can be stored in a variable and used later |
+| **Generality** | Code can express anything a computer can do |
+| **Familiar to LLMs** | They saw a lot of good code during training |
 | **Modularity and reuse** | Generated functions can be reused across steps and tasks |
 | **Easier debugging** | Code syntax errors are clear and easy to spot |
 | **Direct integration** | Can call libraries and APIs directly for complex work |

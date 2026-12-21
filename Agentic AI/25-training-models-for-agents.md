@@ -48,3 +48,18 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
 
   AD got **close to RL²** while using only **offline RL** (learning from recorded data). It also **learned much faster** than the other baselines.
 - **Analogy:** CoH is like studying one essay's drafts. AD is like watching a whole season of a beginner's games to learn *how a player improves*, then improving the same way yourself.
+
+## How it works: the methods compared
+
+| Method | Type | Key idea | Needs training? |
+|---|---|---|---|
+| Chain of Hindsight | Reflection | Learn from a ranked history of outputs + feedback | **Yes** (fine-tuning) |
+| Algorithm Distillation | Reflection | Learn from multi-episode RL learning histories | **Yes** |
+
+## Common mistakes & misconceptions
+
+- **Thinking all self-improvement is prompting.** CoH and AD change the model's weights through training.
+
+## Sources
+
+- [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/)

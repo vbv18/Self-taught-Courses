@@ -132,3 +132,21 @@ Compared to plan generation, reflection is **fairly easy to build** and can give
 
 - Thoughts, observations and sometimes actions **use many tokens**, which raises cost and makes users wait longer, especially for tasks with many steps.
 - To make models follow the format, both ReAct and Reflexion put **many examples in their prompts**. That adds input-token cost and **uses up context space** that other information could have used.
+
+## How it works: the methods compared
+
+| Method | Type | Key idea | Needs training? |
+|---|---|---|---|
+| Reflexion | Reflection | Reflect on failed trials, keep up to 3 lessons | No |
+| LATS | Reflection + search | Grow a tree of attempts, score them, explore the best | No |
+
+## Common mistakes & misconceptions
+
+- **Mixing up ReAct and Reflexion.** ReAct reasons *within* one attempt. Reflexion learns *across* attempts.
+- **Reflecting without outside feedback.** A model grading itself can polish a wrong answer. Use tests, search or other real checks.
+
+## Sources
+
+- [LLM Powered Autonomous Agents — Lilian Weng, Lil'Log (June 23, 2023)](https://lilianweng.github.io/posts/2023-06-23-agent/)
+- [Agents — Chip Huyen (Jan 7, 2025)](https://huyenchip.com/2025/01/07/agents.html)
+- [Reflection Agents](https://youtu.be/v5ymBTXNqtk), LangChain's LangGraph (Python) playlist (YouTube, February 2024). The Python sketches are mine.

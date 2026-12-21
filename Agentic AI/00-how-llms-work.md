@@ -256,7 +256,7 @@ It loops over the messages and wraps each one in `<|im_start|>role … <|im_end|
 
 ### 10. Structured output: replies that code can use
 
-**Make the router's answer reliable: structured output.** The code above hopes the LLM replies with exactly one word. It might reply "I think it's a refund." **Structured output** is an API feature that makes the model answer in a fixed format you define, called a **schema**.
+Your code sometimes has to act on an LLM's reply. Say you ask it to sort a question into one category and expect a single word. It might reply "I think it's about the weather." **Structured output** is an API feature that makes the model answer in a fixed format you define, called a **schema**.
 
 - **Analogy:** A form with tick boxes instead of a blank page.
 

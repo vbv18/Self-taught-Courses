@@ -14,11 +14,11 @@ Better text alone can bring big gains. Anthropic says Claude Sonnet 3.5 reached 
 
 ## Designing tools: the agent-computer interface (ACI)
 
-### What a tool is, technically
+### Tool definitions are prompts
 
-A **tool** lets the model talk to outside services and APIs. You describe each tool's structure (name, description, parameters) in the API request. When the model wants to use a tool, its response contains a **tool use block**: a structured request like "call `search_orders` with `customer_id=42`". Your code runs it and sends the result back.
+[04](04-agent-tool-use.md) explains how a tool call works: you describe the tool in the API request, the model answers with a structured request (Anthropic calls it a **tool use block**), and your code runs it.
 
-**Key idea:** tool definitions are prompts too. Give them **as much prompt-engineering care as your main prompt.**
+**Key idea:** give tool definitions **as much prompt-engineering care as your main prompt.**
 
 ### ACI vs. HCI
 

@@ -18,12 +18,7 @@ The bots so far ran in a script. A real chat app needs three more things:
 
 ### 1. Streaming: the same wait, but it feels shorter
 
-An LLM writes its answer one **token** (a piece of a word) at a time. `invoke` collects all of them and hands you the finished text. `stream` passes each piece on as soon as it exists.
-
-**Analogy:** A restaurant can bring all the dishes together after 40 minutes, or bring each one when it's ready. The last dish arrives at the same time. But in the second restaurant, you start eating after five minutes.
-
-- Streaming doesn't make the model faster. It shortens the time to the **first** word.
-- The user can start reading, and can see early that an answer is going the wrong way.
+`stream` passes on each piece of the answer as soon as it exists, so the user starts reading early. [13](13-langgraph-persistence-and-human-approval.md), section 7, explains streaming and its modes. This app uses `stream_mode="messages"`.
 
 ### 2. Streamlit runs your script again and again
 

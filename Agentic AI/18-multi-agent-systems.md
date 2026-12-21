@@ -128,3 +128,14 @@ For a full build with specialists that talk to the user, see [22](22-customer-su
 > **Don't start here.** Try one agent with good tools first. [Chapter 01](01-workflows-vs-agents.md) lists the limits that justify several agents.
 
 For real projects, the article recommends looking at **LangGraph Multi-Agent Swarm** or **CrewAI**.
+
+## Common mistakes & misconceptions
+
+- **Sharing every message between all agents by default.** It fills the context. Share only final answers unless the details matter.
+- **No limit on handoffs.** Always cap them, or agents can pass a request around forever.
+
+## Sources
+
+- [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern)
+- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): manager (agents as tools) and decentralized (handoff) patterns
+- [Multi-Agent Workflows — LangChain, *LangGraph (Python)* playlist (YouTube, January 2024)](https://youtu.be/hvAPnpSfSGo): collaboration, supervisor and hierarchical teams. The code uses older LangChain agent classes, but the designs still apply.

@@ -121,7 +121,7 @@ A **foundation model** is a large, general-purpose model (such as an LLM) that m
 - **The skeptics:** many researchers say models built on **autoregressive** language models cannot plan. *Autoregressive* means they generate text one token at a time, each based on the tokens before. Yann LeCun (Former Chief AI Scientist @Meta) said in 2023 that autoregressive LLMs can't plan.
 - **Huyen's view:** there is a lot of anecdotal evidence that LLMs plan poorly. But it's unclear whether we just **don't use them the right way**, or whether they **fundamentally can't**.
 
-**Planning is a search problem.** You search among paths to the goal, predict each path's outcome (**reward**), and pick the most promising one. Sometimes no path exists. Search often needs **backtracking**: you take action A, find yourself in a bad state, go back and try action B.
+If planning is a search (see above), the planner must predict each path's outcome (**reward**) and pick the most promising one. Sometimes no path exists. Search often needs **backtracking**: you take action A, find yourself in a bad state, go back and try action B.
 
 | Argument | Counter-argument |
 |---|---|
@@ -403,42 +403,27 @@ This sketch works in rounds. The real design is faster: it starts each step the 
 | Chain of Thought | Decomposition | "Think step by step" | No (prompt only) |
 | Tree of Thoughts | Decomposition | Explore and search many reasoning paths | No |
 | LLM+P | Decomposition | Hand the plan to a classical planner via PDDL | No, but needs PDDL + a planner |
-| ReAct | Reflection | Thought → Action → Observation loop | No |
-| Reflexion | Reflection | Reflect on failed trials, keep up to 3 lessons | No |
-| Chain of Hindsight | Reflection | Learn from a ranked history of outputs + feedback | **Yes** (fine-tuning) |
-| Algorithm Distillation | Reflection | Learn from multi-episode RL learning histories | **Yes** |
+| ReAct ([03](03-agent-loop.md)) | One step at a time | Thought → Action → Observation loop | No |
 | Plan → validate → execute | Process | Check a plan (heuristics / AI judge) before running it | No |
 | Hierarchical planning | Decomposition | High-level plan first, then detailed sub-plans | No |
 | Natural-language plan + translator | Decomposition | Plan in plain words, then a cheaper model turns steps into commands | No |
 | Plan-and-execute | Process | Plan all steps, execute, re-plan if needed | No |
 | ReWOO | Process | Plan with variables (`#E1`), so the planner isn't asked again | No |
 | LLMCompiler | Process | Track dependencies and run independent steps in parallel | No |
-| LATS | Reflection + search | Grow a tree of attempts, score them, explore the best | No |
 
 ## Common mistakes & misconceptions
 
 - **"Planning means the agent always makes a full plan first."** Decomposition can be a simple prompt, a human-written list or a separate planner. ReAct plans one step at a time.
-- **Mixing up ReAct and Reflexion.** ReAct reasons *within* one attempt. Reflexion learns *across* attempts.
-- **Thinking all self-improvement is prompting.** CoH and AD change the model's weights through training.
 - **Expecting LLM+P everywhere.** It only works where a formal domain description exists, such as some robotics setups.
 - **Executing plans without checking them.** A bad 1,000-step plan can burn hours and money. Validate first.
 - **Hardcoding exact function names in plans** when tools change often. Natural-language plans plus a translator hold up better.
-- **Ignoring compound errors.** 95% per step sounds good, but it's only about 60% over 10 steps.
-- **Reflecting without outside feedback.** A model grading itself can polish a wrong answer. Use tests, search or other real checks.
 ## Key takeaways
 
-- An LLM agent = **LLM brain + planning + memory + tool use**. Classically, an agent is defined by its **environment** and its **actions** (tools).
-- A builder's five-part view (CampusX): **brain** (LLM) + **orchestrator** (sequencing, routing, retries, loops, delegation) + **tools** (including RAG) + **memory** + **supervisor** (HITL, guardrails, escalation).
 - Planning is a **search**: generate candidate plans → evaluate (efficiency, tools, cost, risk, constraints) → select. Plan and execute **in a loop**, using **reasoning** in both stages, and **adapt** on tool failures, environment feedback or changed goals.
-- **Compound errors** (0.95¹⁰ ≈ 60%) and **higher stakes** are why agents need strong models.
 - **Decouple planning from execution:** generate → validate → execute → reflect. Add an intent classifier and humans where risk is high.
 - **Task decomposition** splits big tasks: **CoT** (step by step), **ToT** (a searchable tree of thoughts), or **LLM+P** (an outside classical planner via PDDL). Decomposition can come from **simple prompts, task-specific instructions or humans**.
 - Plans can be **hierarchical** and written as **function names or natural language** (plus a translator). They can use **sequential, parallel, if or loop** control flows.
-- **ReAct** = Thought → Action → Observation. It beats acting without thinking. Reflection costs extra tokens and latency.
 - **Plan-and-execute → ReWOO → LLMCompiler:** plan first, then pass results between steps, then run steps in parallel. All three aim for fewer LLM calls or less waiting than ReAct.
-- **Ground your reflection** in tests or search. **LATS** goes further and searches a scored tree of attempts.
-- **Reflexion** detects **inefficient planning** and **hallucination loops**, writes reflections and reuses up to 3 of them.
-- **Chain of Hindsight** and **Algorithm Distillation** *train* models to improve, using ranked feedback or RL learning histories.
 
 ## Sources
 

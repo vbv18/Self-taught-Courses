@@ -108,7 +108,7 @@ tools = [{"name": "get_weather",
 # Your code runs get_weather("Tokyo") and returns the result to the model.
 ```
 
-This is the same mechanism as the **tool use block** in [chapter 03](03-agent-loop.md).
+To write tool definitions that models use well, see [06](06-writing-effective-tools.md).
 
 #### Under the hood: tools are just text in the prompt (Hugging Face course)
 

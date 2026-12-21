@@ -6,7 +6,7 @@
 
 ## Why it matters
 
-**RAG** (Retrieval-Augmented Generation) means: find relevant documents, then let the LLM answer from them. The basic version is one straight line:
+[01](01-workflows-vs-agents.md) introduced **RAG** (Retrieval-Augmented Generation): retrieve documents, then answer from them. The basic version is one straight line:
 
 ```mermaid
 flowchart LR

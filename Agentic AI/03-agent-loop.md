@@ -56,11 +56,11 @@ for step in range(MAX_STEPS):                  # stopping condition
 - An **error** occurs.
 - It reaches the **maximum number of turns**.
 
-When the model also writes an explicit **Thought** before each action, this loop is called **ReAct** (Thought → Action → Observation). See [chapter 09](09-planning.md).
-
-Because the loop is so simple, **the quality of the toolset and its documentation decides most of the outcome.** That's why the article spends a whole appendix on tool design (covered below).
+Because the loop is so simple, **the quality of the toolset and its documentation decides most of the outcome.** That's why the article spends a whole appendix on tool design ([06](06-writing-effective-tools.md)).
 
 ### The Thought → Action → Observation cycle
+
+When the model writes an explicit **Thought** before each action, the loop is called **ReAct**. Each round has three parts:
 
 | Step | What happens | Who does it |
 |---|---|---|
@@ -136,7 +136,7 @@ What this shows:
 
 **The framework's job after each action:** ① **parse** the action → ② **execute** it → ③ **append** the result as an *Observation*.
 
-#### ReAct: reasoning + acting
+### ReAct: the research behind the cycle
 
 **ReAct** combines **reasoning** (writing thoughts in natural language) and **acting** (task-specific actions such as calling a Wikipedia search API) in one loop. The prompt follows a fixed template:
 
@@ -147,9 +147,6 @@ Observation: ...
 ... (repeated many times)
 ```
 
-- **Thought:** the model reasons about what to do.
-- **Action:** it calls a tool or acts in the environment.
-- **Observation:** the result comes back and is added to the prompt.
 - **Analogy:** A detective who thinks ("the butler had a motive"), acts ("check the butler's alibi") and observes ("the alibi holds"), then thinks again.
 - **Worked example:**
 
@@ -163,8 +160,6 @@ Action 2: finish["France; capital is Paris"]
 ```
 
 **Results:** the original ReAct paper tested this on **knowledge-intensive tasks** (HotpotQA, FEVER: question answering and fact checking) and **decision-making tasks** (AlfWorld, a text-based household game, and WebShop, a simulated online shop). In both, **ReAct beat an "Act-only" version** with the `Thought:` step removed. Writing the reasoning down makes a real difference.
-
-> This is the same "tools in a loop" agent from [chapter 03](03-agent-loop.md), with an explicit **Thought** step added.
 
 Huyen points out that the ReAct authors used **"reasoning" to cover both planning and reflection**. At each step the agent **explains its thinking (planning)**, **acts**, then **analyzes the observation (reflection)**, until it decides the task is finished. Interleaving reasoning and action in this way is now **a common pattern for agents**. The loop ends with a final action such as `Act N: Finish [Response to query]`. One of the paper's test sets, **HotpotQA**, is a benchmark of **multi-hop questions**: answering needs facts from several sources chained together.
 
@@ -199,8 +194,6 @@ Anthropic's own examples:
 | You **can't hardcode a fixed path** | You must **trust** the model's decisions over many turns |
 | The environment is **trusted** and you want to **scale** the task | |
 
-> **How fast errors compound:** Chip Huyen's example: at **95% accuracy per step**, a 10-step task succeeds only about **60%** of the time (0.95¹⁰), and a 100-step task about **0.6%**. To catch these failures systematically, see [20 — Failure Modes and Evaluation](20-agent-failure-modes-and-evaluation.md).
-
 **Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([21](21-guardrails-and-human-oversight.md)). For running coding agents safely, see [23](23-designing-agentic-loops.md).
 
 **Why agents need stronger models than simple apps:**
@@ -212,6 +205,8 @@ Anthropic's own examples:
 print(0.95 ** 10)    # ≈ 0.60 -> 60% chance all 10 steps go right
 print(0.95 ** 100)   # ≈ 0.006 -> 0.6% chance all 100 steps go right
 ```
+
+To catch these failures systematically, see [20](20-agent-failure-modes-and-evaluation.md).
 
 ### Where agents work best in practice
 
@@ -238,7 +233,7 @@ The article ends with three principles for building agents:
 
 1. **Simplicity:** keep the agent's design simple.
 2. **Transparency:** show the agent's **planning steps** openly, so you can see what it is doing and why.
-3. **Careful ACI design:** document and test your tools thoroughly.
+3. **Careful agent-computer interface (ACI) design:** document and test your tools thoroughly ([06](06-writing-effective-tools.md)).
 
 Also: frameworks can help you start quickly. But as you move to production, **remove abstraction layers** and build with basic parts.
 
@@ -246,9 +241,9 @@ Also: frameworks can help you start quickly. But as you move to production, **re
 
 - **"Agents need complex code."** Usually it's just an LLM, tools and a loop. The hard part is the tools.
 - **Using an agent for a task with known steps.** A workflow would be cheaper and more predictable.
+- **Ignoring compound errors.** 95% per step sounds good, but it's only about 60% over 10 steps.
 - **No stopping condition.** Always cap the number of iterations.
 - **Skipping sandbox testing.** Errors compound, so test in a safe place first.
-- **Poor tool descriptions.** Vague names and parameters cause most agent mistakes.
 - **"Tests passed, so it's done."** For coding agents, human review is still needed.
 
 ## Key takeaways
@@ -257,8 +252,6 @@ Also: frameworks can help you start quickly. But as you move to production, **re
 - Use agents for **open-ended** tasks with unpredictable steps, in **trusted** environments.
 - Risks: **higher cost** and **compounding errors**. Test in **sandboxes**, add **guardrails** and **stopping conditions**.
 - Agents fit best when there is **conversation + action**, **clear success criteria**, **feedback loops** and **human oversight**. Customer support and coding are strong examples.
-- Treat tool definitions as prompts. Invest in the **ACI** as much as in a human UI.
-- Choose **natural, low-overhead formats**. Write tool docs for a **junior developer**. **Poka-yoke** your arguments.
 - The three principles: **simplicity, transparency, careful ACI design**.
 
 ## Sources
