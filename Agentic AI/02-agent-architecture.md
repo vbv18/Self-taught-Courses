@@ -130,7 +130,7 @@ By this broad definition, many everyday AI apps are agents. **ChatGPT** is an ag
 5. **Reason:** this is enough. Generate the projection.
 6. **Reason:** the task is done.
 
-Many-step tasks also cost **time and money**. A common complaint is that agents "burn through API credits". But if they really work on their own, they save human time, which can make the cost worth it.[^huyen-2025-agents] (§Agent Overview)
+Many-step tasks also cost **time and money**. A common complaint is that agents only burn through API credits. But if they really work on their own, they save human time, which can make the cost worth it.[^huyen-2025-agents] (§Agent Overview)
 
 > **Bottom line (Huyen):** an agent's success depends on two things: **its tools** (see [04](04-agent-tool-use.md)) and **the strength of its AI planner** ([09](09-planning.md)).[^huyen-2025-agents] (§Agent Overview)
 

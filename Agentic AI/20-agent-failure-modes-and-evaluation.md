@@ -54,7 +54,7 @@ The third kind is the hardest to catch: the call *runs*, but gives the wrong ans
 
 The agent **doesn't achieve the goal**. Either the plan doesn't solve the task, or it solves it but **breaks the constraints**.[^huyen-2025-agents] (§Planning failures)
 
-- **Example:** "Plan a two-week trip from San Francisco to India with a $5,000 budget."
+- **Example:** plan a two-week trip from San Francisco to India with a $5,000 budget.
   - ❌ It plans a trip to **Vietnam** (wrong goal).
   - ❌ It plans a trip to India that **costs far more than $5,000** (broken constraint).
 
@@ -166,7 +166,7 @@ Adapted from: [^ou-2026-agents] (§Improving agents via the Agent Development Li
 |---|---|---|
 | Run on | A **sample of live production traces** | **Curated datasets** (hand-picked test cases) |
 | What they are | **Benchmarks, not ground truth** | **Ground-truth tests** |
-| Answer questions like | "Did our helpfulness score dip overnight?" "Is a tool failing more than before?" | "Did this prompt change / model swap / new architecture actually help?" |
+| Answer questions like | Did our helpfulness score dip overnight? Is a tool failing more than before? | Did this prompt change, model swap or new architecture actually help? |
 | When | Continuously, after deploying | Before deploying a change |
 
 Source: [^ou-2026-agents] (§Online evals and offline evals)
@@ -197,7 +197,7 @@ while True:
     criteria = refine_prompt(criteria, disagreements)         # step 4
 ```
 
-LangChain's **Align Evals** feature turns this into a repeatable workflow.[^ou-2026-agents] (§LLM-as-a-judge) *(This links back to ChemCrow in [24](24-agent-case-studies-and-challenges.md): an uncalibrated LLM judge rated two systems equal while experts saw a big gap.)*
+LangChain's **Align Evals** feature turns this into a repeatable workflow.[^ou-2026-agents] (§LLM-as-a-judge) ChemCrow in [24](24-agent-case-studies-and-challenges.md) shows the risk: an LLM judge rated two systems equal while experts saw a big gap.
 
 #### Enriched traces: a data flywheel
 

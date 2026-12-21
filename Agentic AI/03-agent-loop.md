@@ -114,16 +114,16 @@ What this shows:
 
 | Type of thought | Example |
 |---|---|
-| Planning | "I need to break this into three steps: 1) gather data, 2) analyze trends, 3) generate report" |
-| Analysis | "Based on the error message, the issue is the database connection parameters" |
-| Decision making | "Given the user's budget, I should recommend the mid-tier option" |
-| Problem solving | "To optimize this code, I should first profile it to find bottlenecks" |
-| Memory integration | "The user said they prefer Python, so I'll give Python examples" |
-| Self-reflection | "My last approach didn't work, I should try a different strategy" |
-| Goal setting | "First, I need to establish the acceptance criteria" |
-| Prioritization | "The security vulnerability comes before new features" |
+| Planning | I need to break this into three steps: 1) gather data, 2) analyze trends, 3) generate report |
+| Analysis | Based on the error message, the issue is the database connection parameters |
+| Decision making | Given the user's budget, I should recommend the mid-tier option |
+| Problem solving | To optimize this code, I should first profile it to find bottlenecks |
+| Memory integration | The user said they prefer Python, so I'll give Python examples |
+| Self-reflection | My last approach didn't work, I should try a different strategy |
+| Goal setting | First, I need to establish the acceptance criteria |
+| Prioritization | The security vulnerability comes before new features |
 
-Source: [^huggingface-nd-unit1] ("Thought: Internal Reasoning and the ReAct Approach")
+Adapted from: [^huggingface-nd-unit1] ("Thought: Internal Reasoning and the ReAct Approach")
 
 *(CoT vs. ReAct and "thinking" models are covered in [09](09-planning.md).)*
 

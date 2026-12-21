@@ -12,7 +12,7 @@ You *could* plan and execute in one prompt ("think step by step, then do it"). B
 
 ### What planning is
 
-A **task** has a **goal** and **constraints**. For example: *"Plan a two-week trip from San Francisco to India with a $5,000 budget."* The goal is the two-week trip. The constraint is the budget.[^huyen-2025-agents] (§Planning overview)
+A **task** has a **goal** and **constraints**. For example: plan a two-week trip from San Francisco to India with a $5,000 budget. The goal is the two-week trip. The constraint is the budget.[^huyen-2025-agents] (§Planning overview)
 
 A **plan** is a roadmap of the steps needed to finish a task. Good planning means **understanding the task, considering different options and choosing the most promising one**.[^huyen-2025-agents] (§Planning overview)
 
@@ -72,7 +72,7 @@ Humans can help at **any stage**:[^huyen-2025-agents] (§Planning overview)
 3. **Execution:** carry out the plan's actions, often by calling functions.
 4. **Reflection and error correction:** check the results. Has the goal been reached? Fix mistakes, and re-plan if needed.
 
-Reflection is **optional, but it greatly improves performance**. You've already seen simple versions: "think step by step" asks for decomposition, and "verify your answer is correct" asks for reflection.[^huyen-2025-agents] (§Planning overview)
+Reflection is **optional, but it greatly improves performance**. You've already seen simple versions: "think step by step" asks for decomposition, and "verify if your answer is correct" asks for reflection.[^huyen-2025-agents] (§Planning overview)
 
 #### Planning as a search: candidate plans → evaluate → select
 
@@ -139,7 +139,7 @@ If planning is a search (see above), the planner must predict each path's outcom
 
 | Argument | Counter-argument |
 |---|---|
-| "An autoregressive model only generates **forward**, so it can't backtrack." | After trying action A, the model can **notice it's not working and revise to action B**. That is effectively backtracking. It can also start over. |
+| An autoregressive model only generates **forward**, so it can't backtrack. | After trying action A, the model can **notice it's not working and revise to action B**. That is effectively backtracking. It can also start over. |
 | "LLMs are poor planners." | Maybe they **lack the tools to plan**. To plan, you need to know the actions *and* each action's **outcome state**. |
 
 Source: [^huyen-2025-agents] (§Foundation models as planners)
