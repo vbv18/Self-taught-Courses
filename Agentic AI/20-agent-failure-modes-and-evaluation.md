@@ -1,10 +1,10 @@
 # Agent Failure Modes and Evaluation
 
 > **In one line:** To evaluate an agent, **list the ways it can fail** (bad plans, broken tools, wasted effort) and **measure how often each failure happens**. In production, keep doing it in a loop, using real traces as tests.
+>
+> **Level:** Advanced · **Read first:** [09](09-planning.md), [04](04-agent-tool-use.md). An agent succeeds through its **planner** and its **tools**, so it fails through them too.
 
-*Before this note:* [09 — Architecture and Planning](09-planning.md) and [04 — Tool Use](04-agent-tool-use.md). An agent succeeds through its **planner** and its **tools**, so it fails through them too.
-
-## Why it matters
+## The problem
 
 > "Evaluation is about detecting failures." — Chip Huyen[^huyen-2025-agents] (§Agent Failure Modes and Evaluation)
 
@@ -95,7 +95,9 @@ An agent can make a **valid plan with the right tools and still be inefficient**
 
 **Compare against a baseline**: another agent, or a human doing the same job. But remember that humans and AI work very differently. **Visiting 100 web pages** is slow for a human, who reads one page at a time, but **trivial for an AI agent** that can visit them all at once. What's efficient for one may not be for the other.[^huyen-2025-agents] (§Efficiency)
 
-## How it works: evaluating planning step by step
+## How it works
+
+### Evaluating planning step by step
 
 Huyen suggests this method.[^huyen-2025-agents] (§Planning failures)
 
@@ -138,13 +140,13 @@ print("valid plan rate:", stats["valid_plans"] / stats["plans"])
 # Wrong *values* need a reference answer or human check: the call still "runs".
 ```
 
-## Evaluating agents in production (LangChain)
+### Evaluating agents in production
 
-The sections above show **what** can fail. LangChain's article shows **how teams keep catching and fixing failures** once an agent is live.[^ou-2026-agents] A key term first:
+The sections above show **what** can fail. LangChain describes **how teams keep catching and fixing failures** once an agent is live.[^ou-2026-agents] A key term first:
 
 - **Trace:** a full record of one agent run: every model call, tool call, input and output, step by step. *(Analogy: a plane's black-box flight recorder.)*
 
-### The Agent Development Lifecycle (ADLC)
+#### The Agent Development Lifecycle (ADLC)
 
 LangChain's ADLC is a loop of four stages, **build → test → deploy → monitor**, with **govern** (rules and controls) around the whole thing. The key link: **production traces and monitoring feedback become test cases for the next build**, so changes are evaluated *before* they're deployed.[^ou-2026-agents] (§Improving agents via the Agent Development Lifecycle)
 
@@ -158,7 +160,7 @@ flowchart LR
 Adapted from: [^ou-2026-agents] (§Improving agents via the Agent Development Lifecycle)
 ```
 
-### Online vs. offline evals
+#### Online vs. offline evals
 
 | | **Online evals** | **Offline evals** |
 |---|---|---|
@@ -173,7 +175,7 @@ Source: [^ou-2026-agents] (§Online evals and offline evals)
 
 - **Analogy:** Online evals are a restaurant's customer comment cards (real, noisy, ongoing). Offline evals are the head chef's tasting test before a new dish goes on the menu.
 
-### LLM-as-a-judge, and calibrating it
+#### LLM-as-a-judge, and calibrating it
 
 An **LLM-as-a-judge** is a model that **scores another agent's output** against human-defined criteria such as **helpfulness**, **faithfulness** (does it stick to the facts in its sources?) or **task completion**. It can review traces **at a scale humans can't**.[^ou-2026-agents] (§LLM-as-a-judge)
 
@@ -197,13 +199,13 @@ while True:
 
 LangChain's **Align Evals** feature turns this into a repeatable workflow.[^ou-2026-agents] (§LLM-as-a-judge) *(This links back to ChemCrow in [24](24-agent-case-studies-and-challenges.md): an uncalibrated LLM judge rated two systems equal while experts saw a big gap.)*
 
-### Enriched traces: a data flywheel
+#### Enriched traces: a data flywheel
 
 A **flywheel** is a loop where each turn makes the next one easier. Add **corrected traces, negative user feedback and reviewer edits** to your eval dataset, and **each new agent version is tested on a stronger set**.[^ou-2026-agents] (§Enriched traces create a flywheel)
 
 > **Note:** If you only evaluate on **synthetic** (made-up) data, your agent will only be good at **imagined problems**, which "rarely resemble complex real world issues".[^ou-2026-agents] (§Enriched traces create a flywheel)
 
-### Human oversight as a quality source
+#### Human oversight as a quality source
 
 LangChain describes three ways people improve quality:[^ou-2026-agents] (§Human oversight and agent quality)
 
@@ -211,7 +213,7 @@ LangChain describes three ways people improve quality:[^ou-2026-agents] (§Human
 - These approvals, edits and cancellations are **feedback for the next version**.
 - When a domain expert reviews a trace in an **annotation queue** (a to-do list of traces waiting for human review) and **rewrites the response** to what the agent *should* have said, that becomes a **golden dataset** row: a trusted, correct example for future tests.
 
-### Trajectory evals: grading the path, not just the answer
+#### Trajectory evals: grading the path, not just the answer
 
 A **trajectory** is the sequence of decisions an agent made. A **trajectory eval** checks those decisions, not only the final output. Did it call **the right sub-agent, in the right order, with the right tools**?[^ou-2026-agents] (§Trajectory evals)
 
@@ -225,7 +227,7 @@ Actual trajectory:    router → tech_agent → search_docs() → billing_agent 
 Final answer: ✅ correct   Trajectory: ❌ wrong first sub-agent + an unnecessary call
 ```
 
-### Infrastructure for running agents reliably
+#### Infrastructure for running agents reliably
 
 Moving from prototype to production needs **infrastructure around the model**:
 
@@ -240,28 +242,38 @@ Source: [^ou-2026-agents] (§Running agents reliably in production)
 
 LangChain's closing advice: **pick the simplest level of autonomy your problem needs** ([01](01-workflows-vs-agents.md)), **capture traces from day one**, and **build eval coverage before your first user touches the agent**.[^ou-2026-agents] (§Running agents reliably in production)
 
-> **Note:** this article comes from LangChain, which sells tools for these needs (LangSmith for tracing and evals, Sandboxes, Deployment). The practices are general and don't need any particular vendor.
+> **Note:** the advice in this section comes from LangChain, which sells tools for these needs (LangSmith for tracing and evals, Sandboxes, Deployment). The practices are general and don't need any particular vendor.
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Only checking the final answer.** You also need to know *why* it failed: plan, tool or efficiency? Otherwise you can't fix it.
-- **Trusting the agent's "task complete".** Reflection errors mean agents can be wrong about being done (40 of 50 guests assigned).
-- **Forgetting time as a constraint.** A correct answer after the deadline is still a failure.
-- **Testing the agent only as a whole.** Test **each tool on its own**, and benchmark any translator.
-- **Judging AI efficiency by human standards.** Parallel page visits are cheap for an AI but impossible for a person.
-- **Trusting an uncalibrated LLM judge.** Its scores can look rigorous and mean nothing. Calibrate against human labels.
-- **Testing only on synthetic data.** Real traces, user complaints and expert edits make far better test cases.
-- **Choosing online *or* offline evals.** You need both: one finds problems in production, the other proves fixes before shipping.
+These are the ways the *evaluation* goes wrong:
 
-## Key takeaways
+| Symptom | Cause | Fix |
+|---|---|---|
+| You know the agent failed but not why | Only the final answer is checked | Record whether the plan, a tool or efficiency failed |
+| The agent reports success on unfinished work | You trust its own "done" | Check the result yourself, for example by counting the guests |
+| Correct answers arrive too late to use | Time isn't a constraint in your tests | Add a time limit to each task |
+| One bad tool spoils every score | The agent is only tested as a whole | Test **each tool on its own**, and benchmark any translator |
+| A fast agent looks wasteful | It's judged by human standards | Compare cost and time, not the number of page visits |
+| Judge scores look rigorous but mean nothing | The judge isn't calibrated | Compare it with human labels |
+| Tests pass, users complain | All test data is synthetic | Add real traces, complaints and expert edits |
+| Problems in production go unseen, or fixes aren't proven | Only one kind of eval runs | Run online *and* offline evals |
 
-- Evaluating an agent = **finding its failure modes and measuring how often each happens**.
-- **Planning failures:** invalid tool, invalid parameters, **wrong parameter values**; **goal failures** (wrong goal, broken constraints, too late); **reflection errors** (falsely "done").
-- **Tool failures:** wrong tool output, **translation errors**, **missing tools**. Test each tool separately and log every call.
-- **Efficiency:** steps, cost and time per task, compared to a baseline (agent or human).
-- Use a **(task, tool inventory) dataset**, generate **K plans** per task and track validity metrics.
-- Fix hard tools with prompting, examples or fine-tuning, or **replace them**.
-- In production, loop **build → test → deploy → monitor**, turning live **traces** into tests. Use **online evals** (live samples) plus **offline evals** (curated ground truth), **calibrated LLM judges** and **trajectory evals** for the path an agent took.
+## Playbook checklist
+
+- [ ] List your agent's likely failures: planning, tools and efficiency.
+- [ ] Build a **(task, tool inventory) dataset**, generate **K plans** per task and track the validity metrics.
+- [ ] Test each tool separately and log every call.
+- [ ] Track steps, cost and time per task against a baseline.
+- [ ] Improve hard tools with prompting, examples or fine-tuning, or **replace them**.
+- [ ] Capture **traces** from day one, and turn failures into test cases.
+- [ ] Calibrate any **LLM judge** against human labels.
+- [ ] Add **trajectory evals** if several agents work together.
+
+## Practice
+
+1. Take the agent from [05](05-build-your-first-agent.md). Write five tasks and count invalid tools, wrong parameters and wrong values.
+2. Pick one task it completes. Write down the trajectory you expect, then compare it with the real one.
 
 ## Sources
 

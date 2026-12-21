@@ -1,10 +1,12 @@
 # Agent Architecture: The Parts of an Agent
 
 > **In one line:** An LLM agent is a "brain" (the LLM) with **planning**, **memory** and **tools** around it, plus the software and rules that keep it on track.
+>
+> **Level:** Beginner · **Read first:** [01](01-workflows-vs-agents.md)
 
-## Why it matters
+## The problem
 
-Note 01 described the *augmented LLM* (LLM + retrieval + tools + memory). Lilian Weng's article gives the classic, more detailed map of what's inside an autonomous agent.[^weng-2023-agents] (§Agent System Overview) Knowing the three parts helps you:
+[01](01-workflows-vs-agents.md) described the *augmented LLM* (LLM + retrieval + tools + memory). Lilian Weng's article gives the classic, more detailed map of what's inside an autonomous agent.[^weng-2023-agents] (§Agent System Overview) Knowing the three parts helps you:
 
 - Read research papers and agent frameworks, which mostly use this vocabulary.
 - Find which part is failing when an agent goes wrong: bad plan, lost memory or broken tool call?
@@ -35,7 +37,7 @@ Adapted from: [^weng-2023-agents] (§Agent System Overview)
 
 | Component | What it does | Covered in |
 |---|---|---|
-| **Planning** | **Subgoals and decomposition:** split a big task into smaller, manageable steps. **Reflection and refinement:** criticize its own past actions, learn from mistakes and improve. | This note |
+| **Planning** | **Subgoals and decomposition:** split a big task into smaller, manageable steps. **Reflection and refinement:** criticize its own past actions, learn from mistakes and improve. | [09](09-planning.md), [10](10-reflection.md) |
 | **Memory** | **Short-term:** what fits in the current prompt (**in-context learning**, meaning learning from information placed in the prompt). **Long-term:** keep and recall information over long periods, often using an external **vector store** with fast retrieval. | [07](07-agent-memory.md) |
 | **Tool use** | Call outside APIs to get what the model's **weights** (its learned knowledge, fixed after training) don't have: current information, code execution, private data sources. | [04](04-agent-tool-use.md) |
 
@@ -48,7 +50,7 @@ Source: [^weng-2023-agents] (§Agent System Overview)
 | **Model** | Decides the next action given the current state | A frontier LLM with strong reasoning, tool calling and instruction following |
 | **Tools** | Retrieve information and take actions in outside systems | APIs, databases, code execution, retrieval, **other agents**, MCP servers |
 | **Memory** | Keeps context across turns and tasks | Conversation history, long-term state stores, **editable instruction files** |
-| **Loop** | Runs perceive → reason → act → observe → update | **ReAct, Reflexion, plan-and-execute, orchestrator-worker** patterns (this note and [08](08-workflow-patterns.md)) |
+| **Loop** | Runs perceive → reason → act → observe → update | **ReAct, Reflexion, plan-and-execute, orchestrator-worker** patterns ([03](03-agent-loop.md), [08](08-workflow-patterns.md), [09](09-planning.md), [10](10-reflection.md)) |
 
 Source: [^ou-2026-agents] (§Inside the agent loop)
 
@@ -97,7 +99,7 @@ Source: [^openai-nd-agents] (p. 11)
 - **LLMs can write the first draft.** The guide suggests asking a strong model to turn a help document into a **clear numbered list of directions for an agent, with no ambiguity**.[^openai-nd-agents] (p. 12)
 - **Use one template, not many prompts.** Write one base prompt with **variables** and fill them in for each case: `You are a call center agent. You are talking to {{user_first_name}}, a member for {{user_tenure}}.` A new use case then needs new values, not a new prompt.[^openai-nd-agents] (p. 15)
 
-*Going deeper,* each part splits further. For example, the brain can contain a **planner** (proposes plans) and an **evaluator** (scores them). The next sections cover planning and reasoning. [11](11-langchain-vs-langgraph.md) shows how LangGraph acts as the orchestrator.
+*Going deeper,* each part splits further. For example, the brain can contain a **planner** (proposes plans) and an **evaluator** (scores them). [09](09-planning.md) covers planning. [11](11-langchain-vs-langgraph.md) shows how LangGraph acts as the orchestrator.
 
 ### What defines an agent: its environment and its actions
 
@@ -131,6 +133,14 @@ By this broad definition, many everyday AI apps are agents. **ChatGPT** is an ag
 Many-step tasks also cost **time and money**. A common complaint is that agents "burn through API credits". But if they really work on their own, they save human time, which can make the cost worth it.[^huyen-2025-agents] (§Agent Overview)
 
 > **Bottom line (Huyen):** an agent's success depends on two things: **its tools** (see [04](04-agent-tool-use.md)) and **the strength of its AI planner** ([09](09-planning.md)).[^huyen-2025-agents] (§Agent Overview)
+
+## Playbook checklist
+
+- [ ] Draw your agent on this map: model, instructions, tools, memory, planning, loop, supervisor. A missing part should be a choice, not an accident.
+- [ ] List its **environment** and its **actions**. Give it only tools that make sense there.
+- [ ] Set up evals, build with the **most capable model**, then swap in smaller ones where quality holds.[^openai-nd-agents] (p. 8)
+- [ ] Write instructions from your existing documents: small steps, clear actions, edge cases covered.[^openai-nd-agents] (p. 11)
+- [ ] When it fails, name the failing part first: bad plan, lost memory or broken tool call.
 
 ## Sources
 

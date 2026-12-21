@@ -1,12 +1,12 @@
 # Build Your First Agent: The Thought → Action → Observation Loop in Code
 
-> **In one line:** An agent repeats **Think → Act → Observe** until the goal is met. In code, that means: the LLM writes an action as text, you **stop** generation, **parse** the action, **run** the tool and **append the result** as an observation. Then you repeat.
+> **In one line:** In code, an agent is a loop: the LLM writes an action as text, you **stop** it, **parse** the action, **run** the tool, **append the result** and repeat.
+>
+> **Level:** Intermediate · **Read first:** [00](00-how-llms-work.md), [03](03-agent-loop.md), [04](04-agent-tool-use.md)
 
-*Before this note:* [00 — How LLMs Work](00-how-llms-work.md) (messages, system prompts), [03 — ReAct](03-agent-loop.md) and [04 — Tools as text](04-agent-tool-use.md). This is the **hands-on** note: you build an agent from scratch, then with a library.
+## The problem
 
-## Why it matters
-
-Notes 01–08 explain agents in theory. Building one from scratch shows what every framework hides:
+The chapters so far explain agents in theory. Building one from scratch shows what every framework hides:
 - Where the **loop** lives (in *your* code, not in the model).
 - Why the model will **invent fake tool results** if you don't stop it.
 - How the **system prompt** carries the tools and the rules.
@@ -15,7 +15,7 @@ After that, libraries such as `smolagents`, `LangGraph` and `LlamaIndex` are jus
 
 ## Core concepts
 
-### 4. Actions: how an agent acts
+### Actions: how an agent acts
 
 **Actions** are the concrete steps an agent takes in its environment: browsing the web, controlling a device, retrieving customer data, handing an issue to a human.[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
 
@@ -90,11 +90,13 @@ Source: [^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its
 
 ⚠️ **Security:** running code an LLM wrote can be dangerous, from **prompt injection** (malicious instructions hidden in inputs) to **harmful code**. Use frameworks with built-in safeguards (the course recommends `smolagents`) and **sandboxes** ([23](23-designing-agentic-loops.md)).[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment") Code agents also follow stop-and-parse: the code block has clear edges, and the final answer is printed.
 
-## Examples / hands-on
+## Build it
 
 ### Lab 1: an agent from scratch (no framework)
 
 The course uses Hugging Face's **serverless inference API**: run a model with no installation. You need a Hugging Face **access token** (from hf.co/settings/tokens) saved as `HF_TOKEN`. The code in this lab is adapted from the course.[^huggingface-nd-unit1] ("Dummy Agent Library")
+
+The labs have not been run for this book. They need a Hugging Face account, and `pip install huggingface_hub` or `pip install smolagents`. The outputs shown are the course's.
 
 **Step 1: connect to a model.**
 
@@ -270,27 +272,35 @@ GradioUI(agent).launch()           # simple web chat interface
 
 Source: [^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
-**Your exercise (from the course):** the template agent **uses no tools yet**. Add the time-zone tool, `DuckDuckGoSearchTool()` or the loaded `image_generation_tool` to `tools=[...]`, or write your own. **Adding tools gives your agent new abilities.**[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
+**To extend it:** the template agent **uses no tools yet**. Add the time-zone tool, `DuckDuckGoSearchTool()` or the loaded `image_generation_tool` to `tools=[...]`, or write your own. **Adding tools gives your agent new abilities.**[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
 > **Note:** The course contradicts itself here: the short code snippet imports `FinalAnswerTool` from `smolagents`, but the full `app.py` imports it from the template's own `tools/final_answer.py`. Use the full `app.py` version when working in the template Space. The course also uses different models in Lab 1 (`moonshotai/Kimi-K2.5`) and Lab 2 (`Qwen/Qwen2.5-Coder-32B-Instruct`). Any capable instruct model works.[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"The model calls the tool."** It only writes text that *describes* a call. **Your code** runs the tool.
-- **Not stopping generation.** Without `stop=["Observation:"]` (or function calling), the model **invents tool results**.
-- **Mixing up actions and tools.** One action can use several tools.
-- **Missing types or docstrings on tools.** The model then can't tell how to use them, and `smolagents` requires argument descriptions.
-- **Removing `final_answer`** from a `smolagents` agent. It then has no clean way to finish.
-- **Running LLM-written code unprotected.** Code agents need safeguards and sandboxes.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The agent reports a tool result, but the tool never ran | Generation didn't stop after the action, so the model invented the observation[^huggingface-nd-unit1] ("Dummy Agent Library") | Pass `stop=["Observation:"]`, or use function calling |
+| Nothing happens after the model "calls" a tool | The model only writes text | Your code must parse the action and run the tool |
+| The parser crashes on the action | The output isn't in the fixed format | State the format in the system prompt, and return parse errors as an observation |
+| `smolagents` rejects your tool, or the model misuses it | Missing types or argument descriptions | Add type hints and describe every argument in the docstring[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents") |
+| The `smolagents` agent never finishes cleanly | `final_answer` was removed | Keep it in `tools`[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents") |
+| Generated code damages your system | LLM-written code ran unprotected | Use built-in safeguards and a sandbox ([23](23-designing-agentic-loops.md)) |
 
-## Key takeaways
+## Playbook checklist
 
-- An agent loops **Thought → Action → Observation** until the goal is met, like a `while` loop in your code.
-- The **system prompt** holds the agent's behavior, the **tool descriptions** and the **cycle format**.
-- Actions come as **JSON**, **code** (more expressive, but riskier) or **function calls**.
-- **Stop-and-parse:** stop generation after the action, parse it, run the tool and append the result as an **Observation**.
-- Without stopping, the model **hallucinates observations**. That's the most important lesson of the from-scratch lab.
-- `smolagents`' **`CodeAgent`** does all this for you. Give it **typed, documented tools**, a **model**, **`max_steps`** and the **`final_answer`** tool.
+- [ ] Put the behavior, tool descriptions and cycle format in the **system prompt**.
+- [ ] Choose how actions are written: **JSON**, **code** (more expressive, riskier) or **function calls**.
+- [ ] **Stop** generation right after the action.
+- [ ] Parse the action, look up the tool by name, and handle an unknown name.
+- [ ] Append the real result as an **Observation**. Return errors the same way.
+- [ ] Set **`max_steps`**.
+- [ ] Sandbox any code the model writes.
+
+## Practice
+
+1. **Close the loop.** Turn steps 4–5 of Lab 1 into a `for` loop with a step limit that ends when the model writes `Final Answer:`.
+2. **Add tools (from the course).** The Lab 2 agent uses no tools yet. Add the time-zone tool, `DuckDuckGoSearchTool()` or `image_generation_tool` to `tools=[...]`, then write one of your own.[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
 ## Sources
 

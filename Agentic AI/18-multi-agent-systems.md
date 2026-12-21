@@ -1,14 +1,24 @@
 # Multi-Agent Systems: Coordinators, Handoffs and Teams
 
 > **In one line:** Several agents, each with its own role and tools, share one goal. The main design choices are who is in control and what the agents see of each other's work.
+>
+> **Level:** Advanced · **Read first:** [08](08-workflow-patterns.md) (routing, orchestrator-workers), [11](11-langchain-vs-langgraph.md)
 
-## Going further: the multi-agent pattern
+## The problem
+
+One agent can do a lot, but its prompt and its toolset can only grow so far. A single prompt full of "if this, then that" gets hard to maintain, and similar tools get mixed up.[^openai-nd-agents] (p. 16) Splitting the work helps, but it raises two new questions: who is in control, and what do the agents see of each other's work?
+
+## Core concepts
+
+### 1. What a multi-agent system is
 
 **What it is:** Several separate agents, each with its **own role, knowledge or tools**, work together on one goal. Roles might be Project Manager, Coder, Tester and Critic. Each agent is at least partly **autonomous**: it makes its own decisions within its role.[^schmid-2025-patterns] (§Multi-Agent Pattern)
 
 - **Analogy:** A film crew. The director, camera operator and editor each have their own job, and the film needs all of them.
 
-The main design question is **who is in control?** There are two common answers:
+### 2. Who is in control?
+
+There are two common answers.
 
 **a) Coordinator (manager):** one central agent assigns tasks, collects the results and gives the final answer. The specialists report back to it.
 
@@ -80,6 +90,8 @@ handle("Book a table at an Italian restaurant for 2 people tonight")
 # Hotel Agent -> handoff -> Restaurant Agent -> answers the user
 ```
 
+### 3. Agents as tools, or handoffs
+
 **What OpenAI's guide adds.** It describes the same two designs as **manager** and **decentralized**:[^openai-nd-agents] (p. 17)
 
 - **Manager = agents as tools.** The manager calls each specialist **like a normal tool** and gets a result back. Choose it when **one agent should keep control and be the only one talking to the user**.[^openai-nd-agents] (p. 18) The guide's example is a translation manager, shortened here:[^openai-nd-agents] (p. 19)
@@ -109,6 +121,8 @@ triage_agent = Agent(                         # shortened
 
 - **Both are graphs.** Agents are the **nodes** (points). The **edges** (connections) are tool calls in the manager design and handoffs in the decentralized one.[^openai-nd-agents] (p. 17)
 
+### 4. What do agents share?
+
 **What LangChain's video adds: how much do agents see of each other's work?** It builds three versions. Each agent is a node, and the edges are how they communicate.[^langchain-2024-multiagent]
 
 | Version | What agents share | Who decides who's next? | Demo |
@@ -125,20 +139,47 @@ Source: [^langchain-2024-multiagent] (2:25–3:14; 8:27; 11:33; 17:52)
 - **Why split at all?** Each agent gets a short prompt, a few tools and even its own model. The video says this can help even if the total set of tools stays the same.[^langchain-2024-multiagent] (23:27)
 - **Watch the cost.** The hierarchical demo took about **400 seconds** for one short report.[^langchain-2024-multiagent] (22:31)
 
-For a full build with specialists that talk to the user, see [22](22-customer-support-agent.md).
-
-**How it differs from the patterns above:**
-- **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
-- **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
+## When to use it
 
 > **Note:** Don't start here. OpenAI advises getting the most out of one agent first, because more agents add complexity and overhead.[^openai-nd-agents] (p. 16) [Chapter 01](01-workflows-vs-agents.md) lists the limits that justify several agents.
 
+| Design | Use it when | Tradeoff |
+|---|---|---|
+| **Manager** | One agent should keep control and talk to the user | Every result passes through one agent |
+| **Handoffs** | Specialists should fully take over | Nobody holds the whole picture |
+| **Shared messages** | Agents must build on each other's steps | The context fills up |
+| **Final answers only** | You want short, cheap contexts | Details stay hidden |
+
+For a full build with specialists that talk to the user, see [22](22-customer-support-agent.md).
+
+**How it differs from the patterns in [08](08-workflow-patterns.md):**
+- **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
+- **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
+
 For real projects, Schmid recommends looking at **LangGraph Multi-Agent Swarm** or **CrewAI**.[^schmid-2025-patterns] (§Multi-Agent Pattern)
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Sharing every message between all agents by default.** It fills the context. Share only final answers unless the details matter.
-- **No limit on handoffs.** Always cap them, or agents can pass a request around forever.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The context fills up with other agents' steps | Every message is shared by default | Share only final answers, unless the details matter |
+| Agents pass a request around forever | Nothing limits handoffs | Cap the number of handoffs |
+| An agent mistakes another agent's words for the user's | Shared messages have no names | Add each agent's name to its messages |
+| A short task takes minutes and costs a lot | Each layer of supervisors adds LLM calls | Use fewer layers, or a single agent |
+
+## Playbook checklist
+
+- [ ] Try one agent with clear tools first, and write down what it gets wrong.
+- [ ] Choose **manager** if one agent should talk to the user, or **handoffs** if specialists should take over.
+- [ ] Decide what agents share: everything, or only final answers.
+- [ ] Give each agent a short prompt and only the tools it needs.
+- [ ] Put agent names on shared messages.
+- [ ] Cap handoffs and measure time and cost.
+
+## Practice
+
+1. Draw a support team with a triage agent and two specialists. Mark which agent talks to the user at each step.
+2. In the hotel example, let the Restaurant Agent hand requests back. Which line stops an endless loop?
 
 ## Sources
 

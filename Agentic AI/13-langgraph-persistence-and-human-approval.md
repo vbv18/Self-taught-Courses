@@ -1,10 +1,10 @@
 # Persistence in LangGraph: Memory, Human Approval and Time Travel
 
-> **In one line:** Save the graph's state after every step, and you get four abilities: remember a chat, pause for a human, go back in time, and recover after a crash. Add a second storage box, and the agent also remembers users across chats.
+> **In one line:** Save the graph's state after every step, and it can remember a chat, pause for a human, go back in time and recover from a crash. A second store lets it remember users across chats.
+>
+> **Level:** Intermediate · **Read first:** [12](12-langgraph-control-flow.md) (Example 5), [07](07-agent-memory.md)
 
-*Before this note:* [12 — Control Flow in LangGraph](12-langgraph-control-flow.md) (you need the tool loop from Example 5). [07 — Agent Memory](07-agent-memory.md) and [21 — Guardrails](21-guardrails-and-human-oversight.md) explain the ideas behind it.
-
-## Why it matters
+## The problem
 
 The chatbot in [12](12-langgraph-control-flow.md) forgets everything when `invoke` ends. It also runs any tool the LLM asks for, without checking with you. Both problems have the same fix: **persistence**, which means saving the state somewhere so it outlives one run.
 
@@ -258,7 +258,7 @@ sequenceDiagram
     G-->>U: "Done, the email was sent"
 ```
 
-**In a chat program**, check after every turn whether the graph has paused. This loop works with any agent in this note:[^campusx-2025-hitl] (31:22)
+**In a chat program**, check after every turn whether the graph has paused. This loop works with any agent in this chapter:[^campusx-2025-hitl] (31:22)
 
 ```python
 def chat_turn(text, config, ask_human=input):
@@ -633,29 +633,32 @@ for piece, info in agent.stream(question, config, stream_mode="messages"):
 
 > **Note:** Older code gets tokens with `astream_events`, which reports every event inside the graph. It still works, but `stream_mode="messages"` is simpler. The academy notebook says this mode only exists on LangGraph's server.[^langchain-2026-academy] (module-3) Our test, LangGraph 1.3.3: it works locally too.
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Changing the `thread_id` when you resume.** A new ID is a new conversation. The graph can't find the pause.
-- **Work before `interrupt()`.** It runs again on resume. An email sent *before* the pause would be sent twice.
-- **Thinking the checkpointer knows the user.** It knows the *thread*. Use the store for facts about a person.
-- **Letting the LLM choose the `user_id`.** One clever prompt, and it reads someone else's memories. Take it from your login system.
-- **Using `InMemorySaver` in production.** Every restart erases it.
-- **Approving by default.** Continue only on a clear "yes". A typo must never buy something.
-- **Sending the input again after a crash.** That starts a new run in the same thread. Use `invoke(None, config)` to carry on.
-- **Pausing at every step.** People stop reading and click "yes". Pause only for risky actions ([22](22-customer-support-agent.md)).
-- **Believing time travel undoes real actions.** It rewinds the *state*. A sent email stays sent, and a replay may send it again.
+| Symptom | Cause | Fix |
+|---|---|---|
+| Resuming starts a new conversation | The `thread_id` changed | Resume with the same ID |
+| An email is sent twice | It was sent before `interrupt()`, and the node restarts from its first line | Do the work **after** the pause |
+| The agent knows the user in one chat but not the next | The checkpointer knows the *thread*, not the person | Save facts about people in the store |
+| One user sees another's memories | The LLM chose the `user_id` | Take it from your login system[^langchain-2024-memoryagents] (4:04) |
+| Every restart erases the chats | `InMemorySaver` is in production | Use SQLite or Postgres |
+| A typo approves a purchase | The check fails open | Continue only on a clear "yes" |
+| After a crash, finished work runs again | The input was sent again, which starts a new run | Call `invoke(None, config)` |
+| People click "yes" without reading | The graph pauses at every step | Pause only for risky actions ([22](22-customer-support-agent.md)) |
+| A replay repeats a real action | Time travel rewinds the *state*, not the world | Block or fake side effects when you replay |
+| `query` finds nothing useful | The store has no `index` setting | Add an embedding model to the store |
 
-## Key takeaways
+## Playbook checklist
 
-- **Checkpointer + `thread_id`** = memory for one conversation. It saves the whole state after each step.
-- Use a **database** checkpointer (SQLite, Postgres) if chats must survive a restart.
-- The same saved state allows **human approval**, **time travel** and **crash recovery**. After a crash, `invoke(None, config)` carries on from the step that failed.
-- **`interrupt()`** pauses with a question, and **`Command(resume=...)`** answers it. The paused node restarts from its first line.
-- **`interrupt_before` / `interrupt_after`** pause at whole nodes. Continue with `invoke(None, config)`.
-- **Streaming** shows progress: `updates` for steps, `messages` for tokens.
-- The **store** keeps facts **across threads**. Separate users by **namespace**.
-- **Semantic search** picks the few memories that fit the current question.
-- The **functional API** gives plain Python code the same features through `@entrypoint` and `@task`.
+- [ ] Compile with a **checkpointer** and pass a **`thread_id`** in every call.
+- [ ] Use a **database** checkpointer if chats must survive a restart.
+- [ ] After a crash, continue with `invoke(None, config)`.
+- [ ] Put **`interrupt()`** first in every risky tool, and treat anything but a clear "yes" as "no".
+- [ ] Loop until there are no more interrupts.
+- [ ] Keep facts about users in the **store**, with a namespace per user.
+- [ ] Set the user ID in **your code**.
+- [ ] Add **semantic search** when there are too many memories for one prompt.
+- [ ] **Stream** `updates` for progress and `messages` for tokens.
 
 ## Sources
 

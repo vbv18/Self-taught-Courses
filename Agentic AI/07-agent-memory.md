@@ -1,10 +1,10 @@
 # Agent Memory
 
-> **In one line:** An agent's short-term memory is whatever fits in its prompt. Its long-term memory is an outside database of **embeddings** (number lists that capture meaning), searched quickly for the most similar items.
+> **In one line:** Short-term memory is what fits in the prompt. Long-term memory is an outside store that the agent searches for what it needs.
+>
+> **Level:** Intermediate · **Read first:** [02](02-agent-architecture.md), [04](04-agent-tool-use.md)
 
-*Before this note:* [02 — Agent Architecture and Planning](02-agent-architecture.md).
-
-## Why it matters
+## The problem
 
 An LLM on its own remembers nothing between calls. It also can only "see" a limited amount of text at once, called its **context window**. An agent working on a long task, or talking to the same user over weeks, needs a way to:
 - keep the important details of the current task in view, and
@@ -16,9 +16,9 @@ Weng explains agent memory by comparing it with **human memory**, then shows the
 
 ### 1. What memory is
 
-> "Memory can be defined as the processes used to acquire, store, retain, and later retrieve information." — Lilian Weng[^weng-2023-agents] (§Component Two: Memory)
+Weng defines memory as the processes we use to acquire, store, retain and later retrieve information.[^weng-2023-agents] (§Component Two: Memory)[^weng-2023-agents] (§Component Two: Memory)
 
-So memory isn't just storage. It covers **getting information in, keeping it and finding it again**.
+So it isn't just storage. It covers **getting information in, keeping it and finding it again**.
 
 ### 2. Types of human memory
 
@@ -137,7 +137,7 @@ Source: [^weng-2023-agents] (§Maximum Inner Product Search (MIPS))
 
 Weng's article includes a chart comparing MIPS algorithms by **recall@10**, the share of the true top-10 results the method actually finds (Google Blog, 2020). It also points to [ann-benchmarks.com](https://ann-benchmarks.com) for more comparisons.[^weng-2023-agents] (§Maximum Inner Product Search (MIPS))
 
-## How it works: memory in an agent loop
+## How it works
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ flowchart LR
 
 For a full working example of agent memory, see the **Generative Agents** case study in [24](24-agent-case-studies-and-challenges.md). It adds a **memory stream**, scoring by **recency, importance and relevance**, and **reflection**.
 
-## Letting the agent manage its own memory
+### Letting the agent manage its own memory
 
 **MemGPT** is a research project from Berkeley. Its idea: give the LLM **tools** to save and search its own memories. LangChain's videos build a Discord chatbot this way.[^langchain-2024-memgpt] (0:10)
 
@@ -190,23 +190,26 @@ To build this in Python, see [13](13-langgraph-persistence-and-human-approval.md
 
 > **Memory can also improve reasoning.** The coding-contest agent in [24](24-agent-case-studies-and-challenges.md) recalls similar *solved* problems as examples. The paper calls this **episodic** memory.[^langchain-2024-olympiad] (2:24)
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"A bigger context window means the agent has long-term memory."** No. Context is short-term: it's wiped after the call and is still limited in size.
-- **"Vector search is the same as reading everything."** Weng notes that retrieval's **representation power is not as strong as full attention**. The model sees only the retrieved pieces, not everything at once.[^weng-2023-agents] (§Challenges)
-- **"ANN always finds the best match."** It is *approximate*. It trades a little accuracy for speed.
-- **Mixing up the memory types.** Episodic = events, semantic = facts, procedural = skills.
-- **Saving everything.** More memories make the right one harder to find. Save what will matter later.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The agent forgets everything in the next session | A bigger context window was used as "memory". Context is short-term and is wiped after the call. | Save important facts to an outside store |
+| It misses something that is clearly in the store | It sees only the retrieved pieces, which is weaker than full attention[^weng-2023-agents] (§Challenges) | Retrieve more items, or put must-know facts in core memory |
+| Now and then the best match isn't returned | ANN search is approximate[^weng-2023-agents] (§Maximum Inner Product Search (MIPS)) | Accept it, or use exact search for small stores |
+| Replies drift off-topic as memories grow | Everything is saved or loaded[^langchain-2024-memoryagents] (2:07–2:16) | Save small, stable facts, and load only the top few |
+| It repeats outdated facts | Old memories are never replaced | Allow updates by memory ID[^langchain-2024-memoryagents] (4:33) |
+| One user sees another user's facts | The LLM chose the user ID | Take the user ID from your config, never from the model[^langchain-2024-memgpt] (4:53) |
 
-## Key takeaways
+## Playbook checklist
 
-- Memory = **acquiring, storing, retaining and retrieving** information.
-- Human memory types: **sensory → short-term (~7 items, 20–30 s) → long-term (explicit: episodic/semantic; implicit: procedural)**.
-- **Context awareness** needs memory of the **goal, progress and chat, environment state, tool results, user preferences and guardrails**: short-term for this session, long-term across sessions.
-- In agents: sensory ≈ **embeddings**, short-term ≈ **in-context learning** (limited by the context window), long-term ≈ **external vector store**.
-- **Embeddings** turn meaning into vectors. **MIPS** finds the vectors with the largest inner product with the query.
-- **ANN** algorithms (**LSH, ANNOY, HNSW, FAISS, ScaNN**) trade a little accuracy for a big speedup.
-- Agents can **manage their own memory** with tools: a few **core** facts always loaded, many **recall** details found by search.
+- [ ] List what the agent must remember: goal, progress, environment state, tool results, preferences, guardrails.
+- [ ] Mark each item **short-term** (this session) or **long-term** (across sessions).
+- [ ] Keep a few **core** facts always loaded. Search for the rest.
+- [ ] Embed and search with exact search first. Move to an **ANN** index when it gets slow.
+- [ ] Save one small, stable fact per memory. Check for duplicates and allow overwrites.
+- [ ] Let your code set the **user ID**.
+- [ ] Test with sample conversations and an expected number of saved memories.
 
 ## Sources
 

@@ -1,10 +1,10 @@
 # How LLMs Work: Tokens, Next-Token Prediction and Chat Templates
 
-> **In one line:** An LLM is **a neural network, typically a transformer, pretrained with self-supervision to predict the next token**, then post-trained to follow instructions. A chat is **one long formatted token sequence** (system prompt, user turns, assistant turns). The model extends it one token at a time, conditioning each token on everything before it in the context.
+> **In one line:** An LLM is a neural network trained to predict the next token. A chat is one long token sequence that the model extends, one token at a time.
+>
+> **Level:** Beginner · **Read first:** nothing, this is the starting chapter
 
-*This is the starting note.* Every other note assumes you know what an LLM is. This one explains it from scratch. *Next:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md).
-
-## Why it matters
+## The problem
 
 An agent's "brain" is an LLM. If you know how the brain works, agents stop being magic:
 - Why agents **hallucinate** tool results (they're just predicting likely text).
@@ -158,7 +158,7 @@ while True:
 
 The basic principle (predict the next token) **hasn't changed since GPT-2**. What improved is **scaling** the networks and making attention work over **longer and longer sequences**.[^huggingface-nd-unit1] ("What are LLMs?")
 
-**Context length** is the **maximum number of tokens an LLM can process at once**: its maximum attention span.[^huggingface-nd-unit1] ("What are LLMs?") *(This is the "short-term memory" limit in [07](07-agent-memory.md).)*
+**Context length** is the **maximum number of tokens an LLM can process at once**: its maximum attention span.[^huggingface-nd-unit1] ("What are LLMs?") [07](07-agent-memory.md) covers how agents work within this limit.
 
 ### 6. Why prompting matters
 
@@ -290,7 +290,7 @@ This is adapted from Schmid's article.[^schmid-2025-patterns] (§Workflow: Routi
 - **Include an `unknown` category**, so unclear questions aren't forced into the wrong one. His example then asks the user to try again.
 - **Ask for the reasoning**, so you can see why a query went the wrong way.[^schmid-2025-patterns] (§Workflow: Routing)
 
-## Examples / hands-on
+## Build it
 
 **Turn messages into a prompt with the model's own tokenizer** (adapted from the course):[^huggingface-nd-unit1] ("Messages and Special Tokens")
 
@@ -310,26 +310,29 @@ rendered_prompt = tokenizer.apply_chat_template(
 print(rendered_prompt)
 ```
 
+The output is one string in SmolLM2's format: the system, user and assistant messages from section 9, then an open `<|im_start|>assistant` line. This code has not been run for this book. It needs `pip install transformers jinja2` and downloads the tokenizer files.
+
 When you send messages to an API in the ChatML-style list format, **`apply_chat_template()` (or something like it) runs in the backend**. You just structure the messages correctly.[^huggingface-nd-unit1] ("Messages and Special Tokens")
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"The model remembers our chat."** It doesn't. The whole conversation is resent and re-read every turn.
-- **"A token is a word."** Often it's part of a word. That's why limits are counted in tokens, not words.
-- **Using the wrong chat template.** An instruct model expects the exact format it was fine-tuned on. A mismatch gives worse or strange outputs.[^huggingface-nd-unit1] ("Messages and Special Tokens")
-- **Using a base model as a chatbot without a template.** It will just continue the text instead of answering.
-- **Ignoring the system message.** It's the strongest lever on behavior, and in agents it carries the tool list and the action format.
-- **"GenAI is just a fancier classifier."** No. Traditional AI maps an input to an output. GenAI learns what the data looks like overall, so it can **create new examples**.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The model forgets what you told it earlier | It has no memory between calls. It only sees what you send. | Resend the whole conversation every turn (section 8) |
+| You hit a length limit sooner than your word count suggests | Limits count tokens, and a word is often several tokens | Count with the model's own tokenizer (section 3) |
+| An instruct model gives worse or strange replies | The prompt uses another model's chat template | Use the template that ships with that model (section 9)[^huggingface-nd-unit1] ("Messages and Special Tokens") |
+| The model continues your text instead of answering it | It is a base model | Use an instruct model, or fine-tune with a chat template (section 9)[^huggingface-nd-unit1] ("Messages and Special Tokens") |
+| The agent's tone, tool use or action format is off | The system message is missing or vague | Put behavior, tools and format in the system message (section 8)[^huggingface-nd-unit1] ("Messages and Special Tokens") |
+| Your code breaks on the model's reply | The reply is free text | Use structured output with an `unknown` option (section 10)[^schmid-2025-patterns] (§Workflow: Routing) |
 
-## Key takeaways
+## Playbook checklist
 
-- LLMs are one kind of **generative AI**: models that **learn the data's distribution and generate new samples** (text, images, code, speech, video). Traditional AI instead **predicts outputs** (classification, regression).
-- An LLM is usually a **decoder Transformer** with billions of parameters that **predicts the next token**.
-- **Attention** lets it focus on the important words. **Context length** is the maximum tokens it can handle.
-- Text is split into **tokens** (often sub-words). **Special tokens** such as **EOS** mark structure and differ per model.
-- Generation is **autoregressive**: predict, append, repeat until EOS. **Greedy** and **beam search** are decoding strategies.
-- **Pre-training** teaches language. **Fine-tuning** teaches tasks such as chatting or tool use (**instruct models**).
-- Chats are **messages (system/user/assistant) joined into one prompt** by a model-specific **chat template**. The model re-reads everything every turn.
+- [ ] Pick an **instruct** model for anything conversational.
+- [ ] Use the **chat template that matches the model**. Let the API or `apply_chat_template()` build the prompt.
+- [ ] Put lasting rules in the **system message**.
+- [ ] Send the **full history** each turn, and count it in **tokens** against the context length.
+- [ ] Use **structured output** wherever code reads the reply, with a safe `unknown` value.
+- [ ] Treat every claim the model makes as a likely continuation, not a looked-up fact.
 
 ## Sources
 

@@ -1,16 +1,16 @@
 # Agent Tool Use: Kinds of Tools, Key Systems and Tool Selection
 
-> **In one line:** Tool use lets an LLM do what it can't do alone (math, live data, running code, calling other AI models) by **choosing a tool, filling in its arguments and using the result**. Research has done this through routing, fine-tuning, function calling and LLM-led planning.
+> **In one line:** Tool use lets an LLM do what it can't do alone, such as exact math, live data or running code. The model chooses a tool and fills in its arguments, your code runs it, and the model uses the result.
+>
+> **Level:** Beginner → Intermediate · **Read first:** [02](02-agent-architecture.md), [03](03-agent-loop.md)
 
-*Before this note:* [02 — Agent Architecture and Planning](02-agent-architecture.md). For **how to design** tools well (clear names, formats, poka-yoke), see [06 — Autonomous Agents and Tool Design](06-writing-effective-tools.md), then [06 — Writing Effective Tools](06-writing-effective-tools.md) for the details.
-
-## Why it matters
+## The problem
 
 > Tool use is "a remarkable and distinguishing characteristic of human beings." — Lilian Weng[^weng-2023-agents] (§Component Three: Tool Use)
 
-We build tools to go beyond our physical and mental limits. The article shows a photo of a **sea otter cracking a shell with a rock**: tool use extends what a creature can do. The same goes for LLMs. Their knowledge is frozen in their weights, they can't reliably do exact arithmetic and they can't see today's news. Tools fill these gaps.[^weng-2023-agents] (§Component Three: Tool Use)
+We build tools to go beyond our physical and mental limits. Weng shows a photo of a **sea otter cracking a shell with a rock**: tool use extends what a creature can do. The same goes for LLMs. Their knowledge is frozen in their weights, they can't reliably do exact arithmetic and they can't see today's news. Tools fill these gaps.[^weng-2023-agents] (§Component Three: Tool Use)
 
-This note covers the **main approaches to giving LLMs tools**, from early research to function calling in products, and how to **measure** tool use.
+This chapter covers the **main approaches to giving LLMs tools** and how to **measure** tool use. To design tools well, see [06](06-writing-effective-tools.md).
 
 ## Core concepts
 
@@ -357,37 +357,42 @@ flowchart LR
 
 Adapted from: [^huyen-2025-agents] (§Tool selection)
 
-## How it works: the approaches compared
+## How it works
+
+The approaches compared:
 
 | Approach | How the model learns tools | Who decides which tool? | Example |
 |---|---|---|---|
 | **MRKL** | Router LLM, often prompted or fine-tuned | LLM router → expert module | Calculator, weather API |
-| **TALM / Toolformer** | **Fine-tuning** on text with useful API calls inserted | The model, while it writes | Calculator inserted mid-sentence |
+| **TALM / Toolformer** ([25](25-training-models-for-agents.md)) | **Fine-tuning** on text with useful API calls inserted | The model, while it writes | Calculator inserted mid-sentence |
 | **Function calling / plugins** | Tool descriptions given in the API request | The model, in a structured response | `get_weather(city)` |
 | **HuggingGPT** | Prompting with few-shot examples | LLM as planner + model selector | Image → caption → speech |
 | **API-Bank** | *(benchmark, not a method)* | — | Tests call / retrieve / plan |
 
 Source: [^weng-2023-agents] (§Component Three: Tool Use) [^huyen-2025-agents] (§Function calling)
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"A reliable tool makes a reliable agent."** MRKL showed the weak point is often the **LLM choosing and filling in the tool call**, not the tool.
-- **"Tool use always means fine-tuning."** Toolformer and TALM fine-tune, but function calling and HuggingGPT work through prompting.
-- **Ignoring cost and speed.** Orchestrating many models (HuggingGPT) means many calls. It is slow and needs a long context.
-- **Testing only Level 1.** Real users ask Level-3 questions that need retrieval *and* planning.
-- **"More tools = better agent."** Extra tools make choosing harder and take up context. Use ablation studies to cut tools that don't help.
-- **Giving write access too easily.** Read-only tools are low risk. Write actions (deleting data, sending money) need trust, security and often human approval. See [21](21-guardrails-and-human-oversight.md) for rating each tool's risk.
-- **Assuming valid function names mean correct calls.** APIs may guarantee real function names, but not correct parameter values. Log and check them.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The tool is correct, but the answer is wrong | The LLM chose the wrong tool or pulled the wrong numbers from the text. MRKL found this.[^weng-2023-agents] (§Component Three: Tool Use) | Log every call with its arguments, and test tool choice and arguments separately |
+| The function name is valid, but the result makes no sense | APIs may guarantee names, not parameter values[^huyen-2025-agents] (§Function calling) | Validate and report parameter values |
+| The model keeps picking the wrong tool | Too many tools, or descriptions that take up the context | Run an ablation study and remove tools that don't help[^huyen-2025-agents] (§Tool selection) |
+| One tool fails even after better prompts | The tool is too hard for this model | Replace it with a simpler one[^huyen-2025-agents] (§Tool selection) |
+| It passes your tests and fails real users | You tested only Level 1 (call) | Test Level 2 (find the tool) and Level 3 (plan several calls) too |
+| Answers are slow | Many models are orchestrated per request, as in HuggingGPT[^weng-2023-agents] (§Component Three: Tool Use) | Use fewer rounds, or call one tool directly |
+| The agent deletes or sends something it shouldn't | It got write access too easily | Start read-only. Add approval for write actions ([21](21-guardrails-and-human-oversight.md)). |
 
-## Key takeaways
+## Playbook checklist
 
-- Tools give LLMs **fresh information, exact computation, code execution and access to other models**. There are three kinds: **knowledge augmentation, capability extension and write actions** (read-only vs. write).
-- **Tool selection** is experimental: compare tool sets, run **ablations**, fix or replace tools the model struggles with. Agents can even **grow a skill library** (Voyager).
-- **MRKL:** an LLM router plus expert modules. Knowing **when and how** to call a tool is the hard part.
-- **TALM / Toolformer:** fine-tune on text where inserted API calls **improve output quality**.
-- **Function calling:** you describe tools, the model returns a structured call, your code runs it. The LLM never runs tools itself: tools are **text descriptions in the system prompt** (auto-generated from name, docstring and type hints), and **MCP** standardizes them across frameworks.
-- **HuggingGPT:** an LLM plans, **selects models**, runs them and summarizes (orchestrator-workers). It is slow, needs a long context and can be unstable.
-- **API-Bank:** 53 tools, 264 dialogues, 568 calls. It tests **call → retrieve → plan** (Levels 1–3).
+- [ ] List what the model can't do alone for your task. Add a tool for each gap, and no more.
+- [ ] Mark every tool as **read-only** or **write**.
+- [ ] Give each tool a name, a description and typed inputs and outputs. Generate the text from the code.
+- [ ] Send the question, the tool call and the **result** back to the model.
+- [ ] Handle an unknown tool name and bad arguments.
+- [ ] Log the **parameter values** of every call.
+- [ ] Run an **ablation study** before you add more tools.
+- [ ] Test all three levels: call, retrieve, plan.
 
 ## Sources
 

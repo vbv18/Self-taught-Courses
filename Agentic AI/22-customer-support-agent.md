@@ -1,10 +1,10 @@
 # Build a Customer Support Agent: From One Loop to Specialist Workflows
 
 > **In one line:** Start with one simple agent. Then fix its real problems one at a time: ask the user before it acts, ask only when the action is risky, and split the work among specialists when one prompt can't hold it all.
+>
+> **Level:** Advanced · **Read first:** [12](12-langgraph-control-flow.md) (the tool loop), [13](13-langgraph-persistence-and-human-approval.md) (interrupts and threads), [18](18-multi-agent-systems.md) (the **coordinator** pattern), [21](21-guardrails-and-human-oversight.md) (tool risk)
 
-*Before this note:* [12 — Control Flow](12-langgraph-control-flow.md) (the tool loop), [13 — Persistence](13-langgraph-persistence-and-human-approval.md) (interrupts and threads) and [21 — Guardrails](21-guardrails-and-human-oversight.md) (tool risk). The specialist design is the **coordinator** pattern from [18](18-multi-agent-systems.md).
-
-## Why it matters
+## The problem
 
 A support bot that only answers questions is fairly easy. It gets hard when the bot **acts for the user**, has **many tools**, and must handle **several different tasks** well. LangChain's tutorial builds a travel assistant for an airline in four versions. Each version exists because the one before it showed a real weakness.[^langchain-2024-support]
 
@@ -18,7 +18,7 @@ A support bot that only answers questions is fairly easy. It gets hard when the 
 
 Source: [^langchain-2024-support] (1:19–2:07)
 
-## Core concepts: four versions
+## Core concepts
 
 | Version | Design | What it fixes | What's still wrong |
 |---|---|---|---|
@@ -98,7 +98,7 @@ flowchart TD
 
 > A specialist **doesn't have to be an agent**. It can be a fixed checklist with no LLM at all.[^langchain-2024-support] (27:44)
 
-## Examples / hands-on
+## Build it
 
 *The code is shortened from the tutorial: two specialists instead of four, and small dictionaries instead of a database.*[^langchain-2024-support]
 
@@ -332,7 +332,7 @@ print(BOOKINGS["passenger-1"]["flight"])                           # LX200
 | 6 | `flights` | Calls `CompleteOrEscalate` |
 | 7 | `leave` → `primary` | Pops the stack, and the main assistant replies |
 
-## Choosing a version
+## When to use it
 
 **Start with version 1 and move up only when you see the problem.** Every version adds code, and models keep improving: a split that helps today may be unnecessary later. Too much structure can even **hold a strong model back**.[^langchain-2024-support] (6:07)
 
@@ -349,24 +349,34 @@ print(BOOKINGS["passenger-1"]["flight"])                           # LX200
 - **Evaluate each specialist separately** ([20](20-agent-failure-modes-and-evaluation.md)). You can improve hotels without breaking flights.[^langchain-2024-support] (29:10)
 - **Handle empty replies.** Weaker models sometimes return nothing. The tutorial asks again when that happens.[^langchain-2024-support] (11:30)
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Writing the policy only in the prompt.** Enforce it in the tool as well.
-- **Asking for approval on every step.** It tires the user. Reading is safe, so ask only for changes.
-- **Forgetting the exit tool.** The user gets stuck with one specialist.
-- **Not answering a refused tool call.** Send a `ToolMessage` with the reason.
-- **Starting with specialists.** For a simple bot, that's extra code and extra failure points.
-- **Relying on the system prompt alone in long shared chats.** Remind the specialist of its role when it takes over.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The bot breaks a policy | The rule is only in the prompt | Enforce it in the tool as well |
+| Users click "yes" without reading | Every step asks for approval | Reading is safe, so ask only for changes |
+| The user is stuck with one specialist | There's no exit tool | Add `CompleteOrEscalate` |
+| The LLM call fails after a refusal | The refused tool call got no answer | Send a `ToolMessage` with the reason |
+| A simple bot is slow and hard to debug | It started with specialists | Go back to one loop |
+| A specialist forgets its role in a long chat | The system prompt is far away | Remind it of its role when it takes over |
+| The bot changes someone else's booking | The LLM supplied the user ID | Take the ID from the login system |
 
-## Key takeaways
+## Playbook checklist
 
-- Build up in steps: **one loop → confirm all → confirm risky → specialists**. Stop when it's good enough.
-- **Split tools into safe and sensitive**, and pause only before sensitive ones. The graph enforces this, not the LLM.
-- **Policies go in code**, and the **user ID comes from your login system**.
-- **Load what you already know** about the user before the LLM runs.
-- Specialists need a **focused prompt, few tools, an exit tool and a role reminder**.
-- A **stack** in the state remembers who is in charge between messages.
-- Shared messages mean users **don't repeat themselves**.
+- [ ] Build **one loop** first and write down what goes wrong.
+- [ ] **Split tools into safe and sensitive**, and pause only before the sensitive ones.
+- [ ] Put **policies in code**, and take the **user ID from your login system**.
+- [ ] **Load what you already know** about the user before the LLM runs.
+- [ ] Add specialists only when one prompt can't hold every task.
+- [ ] Give each specialist a **focused prompt, few tools, an exit tool and a role reminder**.
+- [ ] Keep a **stack** in the state to remember who is in charge.
+- [ ] Evaluate each specialist separately.
+
+## Practice
+
+1. Add a "cars" specialist with `add_specialist`. What else must change in the graph?
+2. Load the flight policy when the flights specialist starts, so it knows the 3-hour rule before it tries.
+3. Replace the exit tool after a booking with a fixed edge. What do you gain and lose?
 
 ## Sources
 

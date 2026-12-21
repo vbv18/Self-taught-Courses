@@ -1,18 +1,16 @@
 # Writing Effective Tools for Agents
 
-> **In one line:** A tool is used by a model that reads, guesses and sometimes gets things wrong, so its name, inputs, description, results and error messages must all tell the agent clearly what to do next.
+> **In one line:** A tool is used by a model that reads, guesses and makes mistakes. Its name, inputs, description, results and errors must tell the agent what to do next.
+>
+> **Level:** Intermediate · **Read first:** [03](03-agent-loop.md), [04](04-agent-tool-use.md)
 
-*Before this note:* [03 — Autonomous Agents and Tool Design](03-agent-loop.md) (why tool definitions are prompts), [04 — Agent Tool Use](04-agent-tool-use.md) (how function calling works) and [20 — Failure Modes and Evaluation](20-agent-failure-modes-and-evaluation.md).
-
-## Why it matters
+## The problem
 
 An agent knows your tool only through **text**: the name, the description, the parameters and whatever the tool sends back. It can't read your source code or ask a colleague. If that text is vague, the agent picks the wrong tool, fills in wrong values or gets stuck after an error.
 
 Better text alone can bring big gains. Anthropic says Claude Sonnet 3.5 reached state-of-the-art results on **SWE-bench Verified** (a benchmark of real GitHub issues) after **precise refinements to tool descriptions**.[^anthropic-2025-tools]
 
 ## Core concepts
-
-## Designing tools: the agent-computer interface (ACI)
 
 ### Tool definitions are prompts
 
@@ -87,7 +85,7 @@ So don't write tools the way you'd write an API for other developers. **Design t
 
 ### The five places you talk to the agent
 
-This is a map for the rest of the note:
+This is a map for the rest of the chapter:
 
 | Part | When the agent reads it | Question it must answer |
 |---|---|---|
@@ -329,7 +327,9 @@ Examples:
 3. **What a correct value looks like:** a real example.
 4. **What to do next:** the exact tool to call.
 
-## How it works: prototype, evaluate, improve
+## How it works
+
+### Prototype, evaluate, improve
 
 You can't fully predict what agents will find easy. So build a first version, measure it and improve it.[^anthropic-2025-tools] (§How to write tools)
 
@@ -389,9 +389,9 @@ Source: [^anthropic-2025-tools] (§Analyzing results)
 
 Source: [^anthropic-2025-tools] (§Collaborating with agents)
 
-## Examples / hands-on
+## Build it
 
-A small tool that puts the ideas together *(made-up code, runs on plain Python)*. One part is left for you to write.
+A small tool that puts the ideas together *(made-up code, runs on plain Python)*. It works, but one part is bad on purpose: Practice 1 asks you to fix it.
 
 ```python
 USERS = {"1928298149291729": {"name": "John Doe", "team": "Payments"}}
@@ -419,8 +419,7 @@ TOOL = {
 
 def user_id_error(user_id: str) -> str:
     """Return the message the agent reads when user_id is wrong."""
-    # TODO(human): return a helpful message using the 4-part pattern from "Error messages"
-    return "Error 422"
+    return "Error 422"                               # unhelpful on purpose
 
 def asana_users_get(user_id: str, response_format: str = "concise") -> str:
     user = USERS.get(user_id)
@@ -430,7 +429,7 @@ def asana_users_get(user_id: str, response_format: str = "concise") -> str:
     return f"{text}, user_id: {user_id}" if response_format == "detailed" else text
 
 print(asana_users_get("1928298149291729"))           # John Doe (Payments team)
-print(asana_users_get("john.doe@acme.corp"))         # your error message
+print(asana_users_get("john.doe@acme.corp"))         # Error 422
 ```
 
 ### In LangGraph: your Python function *is* the interface
@@ -495,7 +494,20 @@ print(calculator.args_schema.model_json_schema())    # see exactly what the agen
 
 **Where this fits in a graph:** [chapter 12](12-langgraph-control-flow.md), Example 5, connects these tools to a chatbot.
 
-### Checklist before you ship a tool
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The agent chains many small calls or reads everything | You wrapped each API endpoint as a tool | Build tools around tasks, and combine steps that go together[^anthropic-2025-tools] (§Choosing the right tools for agents) |
+| The agent picks the wrong tool, or uses the right one badly | The description is treated as documentation, not as a prompt | Rewrite it for a new hire: formats, terms, limits, when not to use it[^anthropic-2025-tools] (§Prompt-engineering your tool descriptions) |
+| Wrong values in a parameter such as `user` | The name has several meanings | Use a name with one meaning, such as `user_id`[^anthropic-2025-tools] (§Prompt-engineering your tool descriptions) |
+| The agent sends an option that doesn't exist | The options are only listed in the docstring | Put them in the type with `Literal` |
+| Context fills up after a few calls | The tool returns everything, just in case | Return `concise` by default. Paginate, filter or truncate with guidance.[^anthropic-2025-tools] (§Optimizing tool responses for token efficiency) |
+| The agent repeats a failing call | The error is only a code | Say what failed, why, what is valid and what to do next[^anthropic-2025-tools] (§Optimizing tool responses for token efficiency) |
+| A follow-up call fails for lack of an ID | IDs were removed from every response | Offer IDs through a `detailed` format[^anthropic-2025-tools] (§Returning meaningful context from your tools) |
+| A naming style or format from a blog post makes results worse | The best choice depends on the model and the task | Test prefix vs. suffix, and JSON vs. XML vs. Markdown, on your own evals[^anthropic-2025-tools] (§Namespacing your tools) |
+
+## Playbook checklist
 
 - [ ] **Name:** does it show the service and resource? Could it be confused with another tool?
 - [ ] **Schema:** does each parameter name have only one meaning? Are types, enums and required fields enforced?
@@ -504,28 +516,10 @@ print(calculator.args_schema.model_json_schema())    # see exactly what the agen
 - [ ] **Errors:** does each one say what failed, why, what is valid and what to do next?
 - [ ] **Eval:** did you measure the change, rather than trust your gut?
 
-## Common mistakes & misconceptions
+## Practice
 
-- **"One API endpoint = one tool."** Build around tasks, not around your API.
-- **"The description is just documentation."** It's a prompt that changes the agent's behavior.
-- **"The agent will work out what `user` means."** It will guess. Use `user_id`.
-- **"Listing the options in the docstring is enough."** The agent can still send something else. Put them in the type with `Literal`.
-- **"Return everything, just in case."** Extra data uses up context. Let the agent ask for `detailed`.
-- **"Standard error codes are enough."** They tell the agent that it failed, not how to fix it.
-- **"Never return IDs."** Follow-up calls may need them. Make them available on request.
-- **"There is one best naming style or format."** Prefix vs. suffix and JSON vs. XML vs. Markdown depend on the model and task. Test them.
-
-## Key takeaways
-
-- A tool is a contract between **predictable code and an unpredictable agent**. Design it for the agent.
-- Build **a few tools around real tasks**. Combine steps that always happen together.
-- **Names:** namespace by service and resource (`asana_users_search`). Test prefix vs. suffix.
-- **Schemas:** one-meaning names (`user_id`, not `user`), enforced by a strict data model.
-- **In Python:** with `@tool`, the function name, docstring and type hints **become** the interface. Use `Literal` for fixed options.
-- **Descriptions:** write for a **new hire** and spell out formats, terms and relationships. Small edits can have big effects.
-- **Responses:** meaningful fields, a `concise`/`detailed` option, and size limits that say what to do next.
-- **Errors:** what failed → why → a valid example → the next step.
-- **Measure** with realistic tasks, read raw transcripts and confirm on a **held-out** set.
+1. **Fix the error message.** Rewrite `user_id_error` in the example so it follows the four-part pattern from "Error messages": what failed, why, a valid example, and which tool to call next.
+2. **Harden a schema.** Take one tool you use. Replace every free-text option with `Literal`, then print `args_schema.model_json_schema()` and check what the agent sees.
 
 ## Sources
 

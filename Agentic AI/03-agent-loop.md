@@ -1,8 +1,10 @@
 # The Agent Loop: Think, Act, Observe
 
 > **In one line:** An autonomous agent is an LLM using tools **in a loop**, checking real results at each step, until the task is done.
+>
+> **Level:** Beginner → Intermediate · **Read first:** [02](02-agent-architecture.md)
 
-## Why it matters
+## The problem
 
 Workflows need you to know the steps in advance. Some problems don't allow that. For example, "fix this bug" could take 2 steps or 40. Agents handle these **open-ended** problems. But they cost more and can go wrong in ways that build on each other. You need to know **when** to use them and **how to make them reliable**.
 
@@ -27,7 +29,7 @@ Anthropic says agents are now showing up in **production** because LLMs have imp
 4. **Ask a human when needed:** it can pause for human feedback at **checkpoints** or when it hits a **blocker**.
 5. **Stop:** usually when the task is complete. It is also common to add **stopping conditions**, such as a maximum number of iterations, so it can't run forever.[^anthropic-2024-agents] (§Agents)
 
-### "Tools in a loop": simple to build
+### "Tools in a loop": the code is simple
 
 Agents can handle hard tasks, but the code is usually simple: **an LLM using tools, in a loop, based on feedback from the environment.**[^anthropic-2024-agents] (§Agents)
 
@@ -195,7 +197,7 @@ Anthropic's own examples:
 - A **coding agent that solves SWE-bench tasks**. **SWE-bench** is a benchmark (a standard test set) of real GitHub issues. Solving them means editing many files based only on a task description.[^anthropic-2024-agents] (§Agents)
 - The **"computer use" reference implementation**, where Claude uses a computer (screen, mouse, keyboard) to complete tasks.[^anthropic-2024-agents] (§Agents)
 
-## How it works: when to use an agent (and when not)
+## When to use it
 
 | Use an agent when… | Be careful because… |
 |---|---|
@@ -206,7 +208,7 @@ Anthropic's own examples:
 
 Source: [^anthropic-2024-agents] (§Agents)
 
-**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([21](21-guardrails-and-human-oversight.md)).[^anthropic-2024-agents] (§Agents) For running coding agents safely, see [23](23-designing-agentic-loops.md).
+**Safety advice from Anthropic:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([21](21-guardrails-and-human-oversight.md)).[^anthropic-2024-agents] (§Agents) For running coding agents safely, see [23](23-designing-agentic-loops.md).
 
 **Why agents need stronger models than simple apps:**
 
@@ -241,7 +243,7 @@ Anthropic highlights two fields:
 
 Source: [^anthropic-2024-agents] (§Appendix 1: Agents in practice)
 
-## The three core principles
+### The three core principles
 
 Anthropic ends its article with three principles for building agents:[^anthropic-2024-agents] (§Summary)
 
@@ -249,24 +251,30 @@ Anthropic ends its article with three principles for building agents:[^anthropic
 2. **Transparency:** show the agent's **planning steps** openly, so you can see what it is doing and why.
 3. **Careful agent-computer interface (ACI) design:** document and test your tools thoroughly ([06](06-writing-effective-tools.md)).
 
-Also: frameworks can help you start quickly. But as you move to production, **remove abstraction layers** and build with basic parts.[^anthropic-2024-agents] (§Summary)
+Frameworks can help you start quickly. As you move to production, **remove abstraction layers** and build with basic parts.[^anthropic-2024-agents] (§Summary)
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"Agents need complex code."** Usually it's just an LLM, tools and a loop. The hard part is the tools.
-- **Using an agent for a task with known steps.** A workflow would be cheaper and more predictable.
-- **Ignoring compound errors.** 95% per step sounds good, but it's only about 60% over 10 steps.
-- **No stopping condition.** Always cap the number of iterations.
-- **Skipping sandbox testing.** Errors compound, so test in a safe place first.
-- **"Tests passed, so it's done."** For coding agents, human review is still needed.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The agent runs forever or burns through its budget | No stopping condition | Cap the number of iterations, and define the exit conditions[^openai-nd-agents] (p. 15) |
+| Long tasks usually fail, even though each step looks fine | Errors compound: 95% per step is about 60% over 10 steps[^huyen-2025-agents] (§Planning) | Shorten the task, check ground truth at each step, use a stronger model |
+| The agent claims success but nothing changed | It assumed the result instead of reading it | Append the real tool output to the prompt after every action[^anthropic-2024-agents] (§Agents) |
+| It works, but costs more than it should | The task has known steps | Use a workflow ([08](08-workflow-patterns.md)) |
+| A mistake damages real data | It was never tested in isolation | Test in a sandbox first, then add guardrails[^anthropic-2024-agents] (§Agents) |
+| Tests pass, but the change doesn't fit the wider system | Tests don't check everything | Keep human review[^anthropic-2024-agents] (§Appendix 1: Agents in practice) |
+| Complex loop code, still poor results | The effort went into the loop, not the tools | Improve the tools and their documentation ([06](06-writing-effective-tools.md)) |
 
-## Key takeaways
+## Playbook checklist
 
-- An **agent** = an LLM using tools **in a loop**, guided by **ground-truth feedback** from the environment.
-- Use agents for **open-ended** tasks with unpredictable steps, in **trusted** environments.
-- Risks: **higher cost** and **compounding errors**. Test in **sandboxes**, add **guardrails** and **stopping conditions**.
-- Agents fit best when there is **conversation + action**, **clear success criteria**, **feedback loops** and **human oversight**. Customer support and coding are strong examples.
-- The three principles: **simplicity, transparency, careful ACI design**.
+- [ ] Confirm the task is **open-ended**, with steps you can't list in advance.
+- [ ] Write the loop: think, act, observe, repeat.
+- [ ] Feed back **real results** after every action.
+- [ ] Set a **maximum number of steps** and the other exit conditions.
+- [ ] Decide when the agent must **stop and ask a human**.
+- [ ] Show the agent's **planning steps** in your logs or UI.
+- [ ] Write a **clear success check**, such as a test suite or a resolved ticket.
+- [ ] Run it in a **sandbox** before it touches anything real.
 
 ## Sources
 

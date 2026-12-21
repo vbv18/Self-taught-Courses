@@ -1,10 +1,18 @@
 # Reflection: Learn From Your Own Mistakes
 
 > **In one line:** Reflection lets an agent look back at what it did, find the errors and do better. It works best with real outside feedback.
+>
+> **Level:** Intermediate · **Read first:** [03](03-agent-loop.md), [09](09-planning.md)
 
-### Planning, part B: self-reflection
+## The problem
 
-**Self-reflection** lets an agent **look back at what it did, spot mistakes and do better**. This matters in real tasks, where trial and error can't be avoided.[^weng-2023-agents] (§Self-Reflection) As Huyen puts it, reflection isn't strictly needed for an agent to *run*, but it is needed for an agent to *succeed*.[^huyen-2025-agents] (§Reflection and error correction)
+Real tasks need trial and error.[^weng-2023-agents] (§Self-Reflection) An agent that never checks its work repeats the same mistake, or stops with a wrong answer. As Huyen puts it, an agent can *run* without reflection, but it needs reflection to *succeed*.[^huyen-2025-agents] (§Reflection and error correction)
+
+## Core concepts
+
+### What self-reflection is
+
+**Self-reflection** lets an agent **look back at what it did, spot mistakes and do better**.
 
 **Reflection vs. error correction:** two mechanisms that work together. **Reflection** produces insights that **uncover errors**. **Error correction** fixes them.[^huyen-2025-agents] (§Reflection and error correction)
 
@@ -21,7 +29,7 @@
 - A **separate component**, such as a **specialized scorer**: a model that gives each outcome a concrete score.
 - Another **agent** in a multi-agent setup: one agent plans and acts, another evaluates after each step or every few steps.
 
-#### Reflexion: learn from failed attempts
+### Reflexion: learn from failed attempts
 
 **Reflexion** gives the agent **dynamic memory** and **self-reflection** so it improves over several attempts ("trials") (Shinn & Labash, 2023, as cited in Weng).[^weng-2023-agents] (§Self-Reflection) Some terms:
 
@@ -72,7 +80,7 @@ for attempt in range(MAX_TRIES):
                            f"Why? What should change?"))   # self-reflection
 ```
 
-#### Three reflection loops, from simple to powerful
+### Three reflection loops, from simple to powerful
 
 LangChain's reflection video builds three versions. The main lesson: **reflection works best when it's grounded**, meaning based on real outside feedback and not only on the model's own opinion.[^langchain-2024-reflection] (4:26–4:50)
 
@@ -93,7 +101,7 @@ Source: [^langchain-2024-reflection] (0:56; 4:59; 10:25)
 3. **Revise** using the critique and results, with numbered **citations**.
 4. Repeat steps 2 and 3 a fixed number of times.
 
-#### LATS: search a tree of attempts
+### LATS: search a tree of attempts
 
 **LATS (Language Agent Tree Search)** doesn't improve a single draft. It grows a **tree** of attempts and spends more effort on promising branches.[^langchain-2024-reflection] (10:25)
 
@@ -130,24 +138,46 @@ LATS is like Tree of Thoughts ([09](09-planning.md)), but its branches are **rea
 
 **When reflection is too slow for users:** run it offline. The better answers it produces can become **training data** for fine-tuning a faster model.[^langchain-2024-reflection] (0:42; 19:53)
 
-#### The cost of reflection
+### The cost of reflection
 
 Compared to plan generation, reflection is **fairly easy to build** and can give **surprisingly good improvements**. The downside is **latency and cost**:[^huyen-2025-agents] (§Reflection and error correction)
 
 - Thoughts, observations and sometimes actions **use many tokens**, which raises cost and makes users wait longer, especially for tasks with many steps.[^huyen-2025-agents] (§Reflection and error correction)
 - To make models follow the format, both ReAct and Reflexion put **many examples in their prompts**. That adds input-token cost and **uses up context space** that other information could have used.[^huyen-2025-agents] (§Reflection and error correction)
 
-## How it works: the methods compared
+## How it works
+
+The methods compared:
 
 | Method | Type | Key idea | Needs training? |
 |---|---|---|---|
 | Reflexion | Reflection | Reflect on failed trials, keep up to 3 lessons | No |
 | LATS | Reflection + search | Grow a tree of attempts, score them, explore the best | No |
 
-## Common mistakes & misconceptions
+## When to use it
 
-- **Mixing up ReAct and Reflexion.** ReAct reasons *within* one attempt. Reflexion learns *across* attempts.
-- **Reflecting without outside feedback.** A model grading itself can polish a wrong answer. Use tests, search or other real checks.
+- **Use basic reflection when** you want a quick gain in writing quality and can accept a small one.
+- **Use Reflexion when** you can run a real check, such as tests or a search, after each attempt.
+- **Use LATS when** quality matters more than speed and you can score attempts.
+- **Avoid reflection when** users wait for the answer and the first draft is usually good enough. Run it offline instead.[^langchain-2024-reflection] (0:42; 19:53)
+
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| A polished answer that is still wrong | The model graded itself with no outside feedback[^langchain-2024-reflection] (4:26–4:50) | Use tests, search results or other real checks |
+| The revision adds citations that don't exist | The critic asked for sources, and nothing could look them up[^langchain-2024-reflection] (4:02) | Add a search step and cite only its results |
+| The agent repeats the same action with the same result | It is stuck on a false belief | Detect repeats, stop, write a reflection and start a new trial[^weng-2023-agents] (§Self-Reflection) |
+| Lessons don't carry over to the next attempt | You built ReAct, which reasons *within* one attempt | Use Reflexion, which learns *across* attempts |
+| Prompts grow long and costly | Thoughts, observations and examples use many tokens[^huyen-2025-agents] (§Reflection and error correction) | Keep at most three reflections and trim the examples |
+
+## Playbook checklist
+
+- [ ] Choose the **outside check** first: tests, search or a scorer.
+- [ ] Decide **when** to reflect: on the query, the plan, each step or the end.
+- [ ] Decide **who** reflects: the same agent, a scorer or another agent.
+- [ ] Cap the attempts and the number of lessons you keep.
+- [ ] Measure quality **and** latency with and without reflection. Keep it only if it pays.
 
 ## Sources
 

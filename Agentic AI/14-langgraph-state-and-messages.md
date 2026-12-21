@@ -1,10 +1,10 @@
 # LangGraph State in Depth: Schemas, Messages, Subgraphs and Map-Reduce
 
 > **In one line:** The state is everything your graph knows. Decide what goes in it, who may see it, how updates combine, and what to throw away when a chat gets long.
+>
+> **Level:** Intermediate · **Read first:** [12](12-langgraph-control-flow.md), [13](13-langgraph-persistence-and-human-approval.md) (section 1)
 
-*Before this note:* [12 — Control Flow in LangGraph](12-langgraph-control-flow.md) (state, partial updates, reducers) and section 1 of [13](13-langgraph-persistence-and-human-approval.md) (checkpointer and threads).
-
-## Why it matters
+## The problem
 
 In [12](12-langgraph-control-flow.md) the state was one `TypedDict` that every node could read and write. That's enough for small graphs. Bigger ones run into new questions:
 
@@ -344,7 +344,7 @@ print(len(result["jokes"]), "jokes. Best:", result["best"])
 
 The worker's input (`OneJoke`) doesn't have to match the graph's state. You send it only what it needs.
 
-## Examples / hands-on
+## Build it
 
 ### Example 1. A chatbot that summarizes its own history
 
@@ -437,31 +437,34 @@ Adapted from: [^langchain-2026-academy] (module-4)
 
 It's the same idea as STORM in [24](24-agent-case-studies-and-challenges.md): several points of view give a richer report than one question.
 
-### Try it yourself
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| A wrong type or value reaches your nodes | Python ignores type hints at run time | Use a Pydantic state where it matters |
+| The bot "forgot" something that is in the state | Filtering or trimming hid it from the LLM[^campusx-2026-shortterm] (26:39) | Check what was *sent*. Summarize, or raise the limit. |
+| A saved value disappears | You passed an empty value for it in `invoke`, which overwrites it | Send only the keys you want to change |
+| `InvalidUpdateError` from parallel subgraphs | Each one returns keys it never changed | Give each subgraph an `output_schema` |
+| `InvalidUpdateError` in map-reduce | Every `Send` writes the same key in the same step | Add a reducer to that key |
+| A node runs twice, or too early | Two separate edges lead in from uneven branches | Pass the last nodes as a list ([12](12-langgraph-control-flow.md), Example 2) |
+| `IndexError` after an LLM picks an item | The LLM chose an index out of range | Check the range before you use it |
+| Secrets show up in checkpoints or streams | A "private" key is still saved | Keep secrets out of the state |
+
+## Playbook checklist
+
+- [ ] Start with a `TypedDict`. Switch to **Pydantic** where bad values would hurt.
+- [ ] Set **input and output schemas**, so internal notes stay inside.
+- [ ] Give every key that parallel nodes write a **reducer**.
+- [ ] Decide on day one how long chats shrink: delete, filter, trim or **summarize**.
+- [ ] Summarize first, then delete what was summarized.
+- [ ] Share only the needed keys with a **subgraph**, and return only what's new.
+- [ ] Use **`Send`** when the number of tasks is decided at run time, and check every index an LLM returns.
+
+## Practice
 
 1. In section 3, change the reducer so it also removes duplicates.
 2. In section 7, add `min_length=2, max_length=5` to `subjects` with Pydantic's `Field`. What happens when the LLM returns one subject?
 3. In Example 1, change "more than 6 messages" to a limit in tokens.
-
-## Common mistakes & misconceptions
-
-- **"Type hints stop bad values."** They don't. Python ignores them at run time. Use Pydantic where it matters.
-- **Thinking filtered messages are gone.** Filtering and trimming change what the LLM sees. Only `RemoveMessage` changes the state.
-- **Sending empty values for keys you don't want to change.** In `invoke`, they overwrite what the checkpointer saved.
-- **Returning everything from a subgraph.** Give it an `output_schema`, or parallel subgraphs will clash.
-- **Forgetting the reducer in map-reduce.** Every `Send` writes the same key in the same step.
-- **Drawing two edges into a node and expecting it to wait.** That works only if the branches are equally long. See the note on uneven branches in [12](12-langgraph-control-flow.md), Example 2.
-- **Trusting an index chosen by an LLM.** It may be out of range. Check it.
-
-## Key takeaways
-
-- `TypedDict` and `dataclass` only **describe** the state. **Pydantic checks** it.
-- **Input and output schemas** control what crosses the graph's border. **Private** keys travel between nodes, but are still saved.
-- A **custom reducer** is a function of (old, new). Use one for missing values, sorting or removing duplicates.
-- `add_messages` **replaces** by ID, and `RemoveMessage` **deletes** by ID.
-- For long chats: delete, filter, trim or **summarize**. Only a summary keeps the main points.
-- **Subgraphs** share keys with the same name. Return only what's new.
-- **`Send`** starts one worker per task, for as many tasks as the LLM finds.
 
 ## Sources
 

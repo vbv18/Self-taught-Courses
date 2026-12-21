@@ -1,8 +1,16 @@
 # Planning: Break Work Into Steps
 
 > **In one line:** Planning splits a goal into steps, compares options and picks a path. Check the plan before you run it.
+>
+> **Level:** Intermediate · **Read first:** [03](03-agent-loop.md), [04](04-agent-tool-use.md)
 
-### Planning: what it is and how the process works
+## The problem
+
+You *could* plan and execute in one prompt ("think step by step, then do it"). But what if the model makes a 1,000-step plan that doesn't even reach the goal? Without oversight, it could run for hours and waste money.[^huyen-2025-agents] (§Planning overview)
+
+## Core concepts
+
+### What planning is
 
 A **task** has a **goal** and **constraints**. For example: *"Plan a two-week trip from San Francisco to India with a $5,000 budget."* The goal is the two-week trip. The constraint is the budget.[^huyen-2025-agents] (§Planning overview)
 
@@ -15,9 +23,7 @@ A **plan** is a roadmap of the steps needed to finish a task. Good planning mean
 
 #### Separate planning from execution
 
-You *could* plan and execute in one prompt ("think step by step, then do it"). But what if the model makes a 1,000-step plan that doesn't even reach the goal? Without oversight, it could run for hours and waste money.[^huyen-2025-agents] (§Planning overview)
-
-The fix is to **decouple planning from execution**: first generate a plan, **validate** it, and only then execute it.[^huyen-2025-agents] (§Planning overview)
+The fix for unchecked plans is to **decouple planning from execution**: first generate a plan, **validate** it, and only then execute it.[^huyen-2025-agents] (§Planning overview)
 
 - **Validate with heuristics** (simple rules):
   - Remove plans with **invalid actions**. For example, the plan needs Google Search but the agent has no Google Search tool.
@@ -154,7 +160,7 @@ Source: [^huyen-2025-agents] (§Foundation models as planners)
 
 Huyen expects FM agents and RL agents to **merge** in the long run, since nothing stops an FM agent from using RL algorithms.[^huyen-2025-agents] (§Foundation models as planners)
 
-### Planning, part A: task decomposition
+### Task decomposition
 
 **Task decomposition** means breaking a big task into smaller steps.[^weng-2023-agents] (§Task Decomposition) Some terms first:
 
@@ -422,7 +428,9 @@ This sketch works in rounds. The real design is faster: it starts each step the 
 - ReWOO answered "Italy" instead of a town. Good design doesn't fix a weak model or poor search results.[^langchain-2024-planning] (18:15)
 - **Too many tools distract the model.** Remove the ones you rarely need.[^langchain-2024-planning] (15:20)
 
-## How it works: planning methods compared
+## How it works
+
+The planning methods compared:
 
 | Method | Type | Key idea | Needs training? |
 |---|---|---|---|
@@ -437,19 +445,28 @@ This sketch works in rounds. The real design is faster: it starts each step the 
 | ReWOO | Process | Plan with variables (`#E1`), so the planner isn't asked again | No |
 | LLMCompiler | Process | Track dependencies and run independent steps in parallel | No |
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"Planning means the agent always makes a full plan first."** Decomposition can be a simple prompt, a human-written list or a separate planner. ReAct plans one step at a time.
-- **Expecting LLM+P everywhere.** It only works where a formal domain description exists, such as some robotics setups.
-- **Executing plans without checking them.** A bad 1,000-step plan can burn hours and money. Validate first.
-- **Hardcoding exact function names in plans** when tools change often. Natural-language plans plus a translator hold up better.
-## Key takeaways
+| Symptom | Cause | Fix |
+|---|---|---|
+| A long run ends far from the goal | The plan was never checked before it ran | Validate it first: invalid actions, too many steps, or an AI judge[^huyen-2025-agents] (§Planning overview) |
+| The plan calls a tool that doesn't exist, or passes wrong values | Actions and parameters can be hallucinated[^huyen-2025-agents] (§Plan generation) | Reject unknown actions, improve tool descriptions, use a stronger model |
+| Every plan breaks after a tool is renamed | Exact function names are fixed in the prompt | Write plans in plain words and translate each step to a call[^huyen-2025-agents] (§Planning granularity) |
+| The re-planner keeps adding work until the step limit | Nothing asks it to be efficient[^langchain-2024-planning] (6:29) | Ask for an efficient plan **and** set a limit |
+| The agent is slow and thinks only one step ahead | ReAct asks the LLM before every tool call[^langchain-2024-planning] (1:59–2:32) | Use plan-and-execute, ReWOO or LLMCompiler |
+| LLM+P can't be applied | There is no formal description of your domain | Use simple prompting or task-specific instructions[^weng-2023-agents] (§Task Decomposition) |
+| The plan is fine, but the goal was misread | Intent was never checked | Add an intent classifier, with an `IRRELEVANT` label[^huyen-2025-agents] (§Planning overview) |
 
-- Planning is a **search**: generate candidate plans → evaluate (efficiency, tools, cost, risk, constraints) → select. Plan and execute **in a loop**, using **reasoning** in both stages, and **adapt** on tool failures, environment feedback or changed goals.
-- **Decouple planning from execution:** generate → validate → execute → reflect. Add an intent classifier and humans where risk is high.
-- **Task decomposition** splits big tasks: **CoT** (step by step), **ToT** (a searchable tree of thoughts), or **LLM+P** (an outside classical planner via PDDL). Decomposition can come from **simple prompts, task-specific instructions or humans**.
-- Plans can be **hierarchical** and written as **function names or natural language** (plus a translator). They can use **sequential, parallel, if or loop** control flows.
-- **Plan-and-execute → ReWOO → LLMCompiler:** plan first, then pass results between steps, then run steps in parallel. All three aim for fewer LLM calls or less waiting than ReAct.
+## Playbook checklist
+
+- [ ] Write down the **goal** and the **constraints**.
+- [ ] Check the user's **intent** before planning.
+- [ ] Pick the cheapest method that works: a prompt, human-written steps, then a separate planner.
+- [ ] **Validate** the plan before you run it: known tools, step limit, budget, risk.
+- [ ] Set the **automation level** of each action, and ask a human before risky ones.
+- [ ] Mark independent steps and run them **in parallel**.
+- [ ] Decide what triggers a **re-plan**: tool failure, new feedback or a changed goal.
+- [ ] Set a limit on steps and re-plans.
 
 ## Sources
 

@@ -1,10 +1,10 @@
 # Designing Agentic Loops
 
 > **In one line:** A coding agent can solve many problems by trying again and again, if you give it a clear goal, the right tools and a safe place to work.
+>
+> **Level:** Advanced · **Read first:** [03](03-agent-loop.md) (tools in a loop), [21](21-guardrails-and-human-oversight.md) (prompt injection)
 
-*Before this note:* [03 — Autonomous Agents and Tool Design](03-agent-loop.md) (tools in a loop) and [21 — Guardrails and Human Oversight](21-guardrails-and-human-oversight.md).
-
-## Why it matters
+## The problem
 
 Other chapters cover how to **build** agents. This one is about **using** a coding agent well. A **coding agent**, such as Claude Code or OpenAI's Codex CLI, can write code, **run it**, see the errors and fix them.[^willison-2025-loops]
 
@@ -105,7 +105,21 @@ From this, the agent works out how to change the URL and file name by itself.[^w
 
 The results themselves weren't remarkable, but this project showed him that designing the loop is an important skill.[^willison-2025-loops] (§Issuing tightly scoped credentials)
 
-## How it works: when to design a loop
+## Build it
+
+A loop plan you can copy *(made-up, using the post's advice)*:
+
+```text
+Goal:         Cut the /report query to under 200 ms. All tests must still pass.
+Check:        run ./benchmark.sh, then pytest
+Tools:        psql, benchmark.sh (one example of each in AGENTS.md)
+Environment:  Docker container, no internet
+Data:         copy of the database with fake customers
+Credentials:  test database only
+Limits:       stop after 20 attempts, then report what was tried
+```
+
+## When to use it
 
 Look for two things: **clear success criteria**, and a solution that needs **trial and error**. A strong sign is thinking *"ugh, I'm going to have to try a lot of variations here."*[^willison-2025-loops] (§When to design an agentic loop)
 
@@ -120,45 +134,35 @@ Source: [^willison-2025-loops] (§When to design an agentic loop)
 
 **The common theme is automated tests.** A good test suite hugely increases what you get from a coding agent, because it tells the loop whether it's getting closer. If you don't have one, LLMs are good at helping you write it.[^willison-2025-loops] (§When to design an agentic loop)
 
-## Examples / hands-on
+## Failure modes
 
-A loop plan you can copy *(made-up, using the post's advice)*:
+| Symptom | Cause | Fix |
+|---|---|---|
+| Files or secrets on your main computer are lost or stolen | YOLO mode runs where your real data lives | Use a sandbox or someone else's computer |
+| "It's only writing code", yet something breaks | The agent can run any shell command | Limit what the shell can reach |
+| A loop runs up a large bill | It uses your normal API keys | Make separate keys with limited access and a budget |
+| The loop never ends, or stops too early | The goal is vague, such as "make it better" | Give it a check it can run |
+| The agent ignores long tool instructions | There's too much to read | Give one good example |
+| Data leaks from a container | Isolation lowers the risk but doesn't remove it | Limit network access and secrets too |
 
-```text
-Goal:         Cut the /report query to under 200 ms. All tests must still pass.
-Check:        run ./benchmark.sh, then pytest
-Tools:        psql, benchmark.sh (one example of each in AGENTS.md)
-Environment:  Docker container, no internet
-Data:         copy of the database with fake customers
-Credentials:  test database only
-Limits:       stop after 20 attempts, then report what was tried
-```
+## Playbook checklist
 
-**Check yourself:** which of these suits an agentic loop?
+- [ ] Write down the **goal** and the **check** that proves it's met.
+- [ ] Get **automated tests** in place first.
+- [ ] Choose a **sandbox** or **someone else's computer**, and restrict the network.
+- [ ] Prefer **shell commands**, with a short example in **`AGENTS.md`**.
+- [ ] Give **no credentials** if you can. Otherwise use **staging** access and a **tight budget**.
+- [ ] Set a limit on attempts.
+
+## Practice
+
+Which of these suits an agentic loop?
+
 - (a) Design a logo that your team likes.
 - (b) Upgrade 30 libraries in a project with strong tests.
 - (c) Upgrade 30 libraries in a project with no tests.
 
 *Answers:* (b) fits well. (a) is weak, because a person must judge every attempt. (c) isn't ready: write tests first.
-
-## Common mistakes & misconceptions
-
-- **Running YOLO mode on your main computer with real secrets.** It's common, but it's the riskiest option.
-- **"It's only writing code, so it's harmless."** It can run any shell command.
-- **Using your normal API keys.** Make separate ones with limited access and a budget.
-- **A vague goal.** "Make it better" gives the loop nothing to check.
-- **Long tool instructions.** One good example is often enough.
-- **"A container makes it perfectly safe."** It lowers the risk but doesn't remove it. Limit network access and secrets too.
-
-## Key takeaways
-
-- An agent **runs tools in a loop to achieve a goal**. Your job is to design that loop.
-- **YOLO mode** makes brute force effective, but risks damage, stolen data and misuse of your machine.
-- Reduce the risk with a **sandbox** or **someone else's computer**, and restrict the network.
-- Prefer **shell commands**, with a short example in **`AGENTS.md`**.
-- Give **no credentials** if you can. Otherwise use **staging** access and a **tight budget**.
-- Best fit: **clear success criteria plus trial and error**.
-- **Automated tests** make coding agents far more useful.
 
 ## Sources
 

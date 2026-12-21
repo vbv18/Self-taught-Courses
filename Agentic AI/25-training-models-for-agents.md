@@ -1,10 +1,18 @@
 # Training Models for Agents
 
 > **In one line:** Prompting changes what a model is told. Training changes the model itself, so that it calls tools better or improves from past attempts.
+>
+> **Level:** Expert · **Read first:** [04](04-agent-tool-use.md), [10](10-reflection.md)
 
-### TALM and Toolformer: teaching a model to call APIs by fine-tuning
+## The problem
 
-**TALM** (Tool Augmented Language Models) and **Toolformer** **fine-tune** a language model so it learns to call external **tool APIs** on its own.[^weng-2023-agents] (§Component Three: Tool Use)
+Prompting has limits. The instructions and examples must fit in the context window every time, and nothing in the model changes afterwards. If an agent must call tools well by default, or learn from its own history, you can train that behavior into the model.
+
+## Core concepts
+
+### 1. TALM and Toolformer: teaching a model to call APIs
+
+**TALM** (Tool Augmented Language Models) and **Toolformer** **fine-tune** a language model (train an existing model further on new examples) so it learns to call external **tool APIs** on its own.[^weng-2023-agents] (§Component Three: Tool Use)
 
 - **How the training data is built:** the system tries **adding API calls** to training text. A call is **kept in the training data only if it improves the model's output**.[^weng-2023-agents] (§Component Three: Tool Use) For example, it might make the next words easier to predict. **[citation needed]**
 - **Analogy:** A student who tries using a calculator on each homework problem and keeps the habit only where it actually helped them get the answer right.
@@ -14,9 +22,9 @@ Made-up illustration:  The Eiffel Tower is 330 meters tall, about [Calculator(33
            ^ kept in training data, because the API result helped produce the right number
 ```
 
-#### Chain of Hindsight (CoH): learning from a ranked history
+### 2. Chain of Hindsight (CoH): learning from a ranked history
 
-Reflection by prompting ([10](10-reflection.md)) leaves the model unchanged. CoH **trains** (fine-tunes) the model instead.[^weng-2023-agents] (§Self-Reflection) **Fine-tuning** means extra training of an existing model on new examples.
+Reflection by prompting ([10](10-reflection.md)) leaves the model unchanged. CoH **fine-tunes** the model instead.[^weng-2023-agents] (§Self-Reflection)
 
 - The model is shown a **sequence of its past outputs, each with feedback**, sorted from worst to best. It learns to **continue the trend** and produce an even better output.[^weng-2023-agents] (§Self-Reflection)
 - Each training example contains: a prompt `x`, several answers `y_i`, a **human rating** `r_i` for each, and written **hindsight feedback** `z_i` ("this one is better because…"). They are ordered by rating, so the best comes last.[^weng-2023-agents] (§Self-Reflection)
@@ -34,7 +42,7 @@ Answer 2 (rated 4/5): ...   Feedback: better, but missing an example.
 Answer 3 (best):      ...   <- the model learns to produce this
 ```
 
-#### Algorithm Distillation (AD): learning to learn across episodes
+### 3. Algorithm Distillation (AD): learning to learn across episodes
 
 AD applies the CoH idea to **reinforcement learning**. An **episode** is one full run of a task. Instead of one task's improving answers, the model sees the **learning history across many episodes**: how an RL agent got better over time.[^weng-2023-agents] (§Self-Reflection)
 
@@ -49,16 +57,32 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
   AD got **close to RL²** while using only **offline RL** (learning from recorded data). It also **learned much faster** than the other baselines.[^weng-2023-agents] (§Self-Reflection)
 - **Analogy:** CoH is like studying one essay's drafts. AD is like watching a whole season of a beginner's games to learn *how a player improves*, then improving the same way yourself.
 
-## How it works: the methods compared
+### The methods compared
 
 | Method | Type | Key idea | Needs training? |
 |---|---|---|---|
+| TALM, Toolformer | Tool use | Learn from text with useful API calls added | **Yes** (fine-tuning) |
 | Chain of Hindsight | Reflection | Learn from a ranked history of outputs + feedback | **Yes** (fine-tuning) |
 | Algorithm Distillation | Reflection | Learn from multi-episode RL learning histories | **Yes** |
 
-## Common mistakes & misconceptions
+## When to use it
 
-- **Thinking all self-improvement is prompting.** CoH and AD change the model's weights through training.
+- **Start with prompting** and in-prompt reflection ([10](10-reflection.md)). They need no training data and can change in minutes.
+- **Consider training** when you have many rated examples, the task is stable and prompting has stopped helping.
+- **The tradeoff:** training needs data, compute and a new round for every change. In return, the behavior no longer takes up space in the prompt.
+
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The model copies earlier answers instead of improving them | Feedback sequences repeat many words | Mask a few past tokens at random, as CoH does |
+| The model loses general skills | It overfits to the new data | Keep practicing on the pre-training data, as CoH does |
+| In-context RL doesn't appear | The history is too short | Fit 2–4 episodes in the context |
+| Better prompts don't make the model itself better | Prompts don't change weights. CoH and AD do, through training | Choose the method by what must change |
+
+## Practice
+
+1. Write one CoH training example for a task you know: a prompt, three answers from worst to best, and feedback on each.
 
 ## Sources
 

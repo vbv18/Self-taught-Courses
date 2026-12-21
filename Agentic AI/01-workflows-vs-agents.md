@@ -1,12 +1,14 @@
 # Workflows vs. Agents: The Basics of Agentic Systems
 
 > **In one line:** An *agentic system* uses an AI language model to get work done. In a **workflow**, your code decides the steps. In an **agent**, the model decides the steps itself.
+>
+> **Level:** Beginner · **Read first:** [00](00-how-llms-work.md)
 
-## Why it matters
+## The problem
 
 "AI agent" means different things to different people. Some people mean a fully independent AI that works alone for hours. Others mean a fixed script that calls an AI a few times. If you don't know which one you are building, you may build something too complex, too slow or too expensive.
 
-Anthropic worked with dozens of teams building these systems. The teams that did best **did not** use complex frameworks. They used **simple patterns that fit together like building blocks**.[^anthropic-2024-agents] This note gives you the vocabulary and the decision rules. The next notes cover the patterns.
+Anthropic worked with dozens of teams building these systems. The teams that did best **did not** use complex frameworks. They used **simple patterns that fit together like building blocks**.[^anthropic-2024-agents] This chapter gives you the vocabulary and the decision rules. [08](08-workflow-patterns.md) covers the patterns.
 
 ## Core concepts
 
@@ -28,7 +30,7 @@ Anthropic uses **agentic systems** as the umbrella term for every kind of setup 
 
 | | **Workflow** | **Agent** |
 |---|---|---|
-| Definition (from the article) | "Systems where LLMs and tools are orchestrated through **predefined code paths**." | "Systems where LLMs **dynamically direct their own processes and tool usage**", keeping control over how they do the task. |
+| Definition (Anthropic) | "Systems where LLMs and tools are orchestrated through **predefined code paths**." | "Systems where LLMs **dynamically direct their own processes and tool usage**", keeping control over how they do the task. |
 | Who decides the next step? | Your code (fixed in advance) | The LLM (decided while running) |
 | Predictability | High. It runs the same way every time. | Lower. The path can change for each task. |
 | Best for | Well-defined tasks with known steps | Open-ended tasks where you can't predict the steps |
@@ -56,7 +58,7 @@ while not done:
     done = action == "finish"
 ```
 
-#### The Hugging Face course's beginner-friendly definition
+#### The Hugging Face course's definition
 
 The **Hugging Face Agents Course** introduces agents through **Alfred**, a butler agent. You say, *"Alfred, I would like a coffee please."*
 1. Alfred **understands natural language**, so he grasps the request.
@@ -289,7 +291,7 @@ flowchart LR
 
 Adapted from: [^anthropic-2024-agents] (§Building block: The augmented LLM)
 
-The article gives two pieces of advice:
+Anthropic gives two pieces of advice:
 1. **Tailor** the add-ons to your use case. Give it only the tools it needs.
 2. Give the LLM an **easy, well-documented interface** to them.[^anthropic-2024-agents] (§Building block: The augmented LLM)
 
@@ -299,9 +301,11 @@ The article gives two pieces of advice:
 
 > **Going deeper:** Lilian Weng's classic breakdown splits an agent into an LLM "brain" plus **planning**, **memory** and **tool use**.[^weng-2023-agents] See [02](02-agent-architecture.md), [07](07-agent-memory.md) and [04](04-agent-tool-use.md).
 
-## How it works: deciding what to build
+## When to use it
 
-The main rule of the article: **find the simplest solution that works, and add complexity only when it is needed.** Sometimes the right answer is to build no agentic system at all.[^anthropic-2024-agents] (§When (and when not) to use agents)
+### Decide what to build
+
+Anthropic's main rule: **find the simplest solution that works, and add complexity only when it is needed.** Sometimes the right answer is to build no agentic system at all.[^anthropic-2024-agents] (§When (and when not) to use agents)
 
 Agentic systems usually **trade latency and cost for better results**. **Latency** is how long you wait for an answer. More LLM calls means slower and more expensive. Only pay that price if the better results are worth it.[^anthropic-2024-agents] (§When (and when not) to use agents)
 
@@ -360,7 +364,7 @@ A deterministic workflow, a retrieval system or a single-call LLM app **will bea
 
 The right level of autonomy depends on **the task, the tools it needs and your team's ability to evaluate the result**.[^ou-2026-agents] (§When you actually need an AI agent)
 
-## Should you use a framework?
+### Should you use a framework?
 
 A **framework** is a ready-made library that handles common plumbing for you. Anthropic's article names these:[^anthropic-2024-agents] (§When and how to use frameworks)
 
@@ -369,7 +373,7 @@ A **framework** is a ready-made library that handles common plumbing for you. An
 - **Rivet**: a drag-and-drop visual builder for LLM workflows
 - **Vellum**: a visual tool for building and testing complex workflows
 
-These notes cover three others: **LangGraph** ([11](11-langchain-vs-langgraph.md), [12](12-langgraph-control-flow.md)), and **smolagents** and **LlamaIndex** ([19](19-smolagents-and-llamaindex.md), which also compares all three).
+This book covers three others: **LangGraph** ([11](11-langchain-vs-langgraph.md), [12](12-langgraph-control-flow.md)), and **smolagents** and **LlamaIndex** ([19](19-smolagents-and-llamaindex.md), which also compares all three).
 
 | Pros | Cons |
 |---|---|
@@ -384,29 +388,28 @@ Source: [^anthropic-2024-agents] (§When and how to use frameworks)
 2. If you use a framework, **understand the code underneath**. Wrong assumptions about what a framework does are a common source of customer errors.
 3. When you move to **production** (the real, live system), use fewer abstraction layers and build from basic parts.
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **"Agentic means it must be an agent."** No. Workflows are agentic systems too, and they are often the better choice.
-- **"More complex = better."** The article says success means building the *right* system for your needs, not the most sophisticated one.[^anthropic-2024-agents] (§Summary)
-- **Skipping the single-call baseline.** Many problems are solved by one good prompt with retrieval and examples.
-- **Trusting a framework blindly.** If you can't see the prompt the framework sends, you can't debug it.
-- **Arguing whether something is "really" an agent.** Ask which **level of autonomy** it is, and what support that level needs.
-- **Jumping to multi-agent too early.** Add tools first. Split into several agents only for context overflow, capability sprawl or team boundaries.
-- **"A chatbot with tools is an agent."** Tools add actions. It is still **reactive** until it holds a goal, plans, remembers context and adapts by itself (CampusX's stage 3 vs. stage 4).[^campusx-2025-genai] (40:13–50:28)
-- **Giving an agent full autonomy without controls.** Use permission scope, human approval checkpoints, override controls and guardrails, especially for money, offers and anything legally sensitive.
+| Symptom | Cause | Fix |
+|---|---|---|
+| The system is slow, costly and hard to predict, for a task with fixed steps | You built an agent where a workflow would do | Move the known steps into code. Workflows are agentic systems too. |
+| You added several parts and results barely improved | You skipped the single-call baseline | Test one good prompt with retrieval and examples first. Aim for the *right* system, not the most sophisticated one.[^anthropic-2024-agents] (§Summary) |
+| You can't tell why the model gave a bad answer | A framework hides the real prompt | Log the exact prompt and response, or call the API directly[^anthropic-2024-agents] (§When and how to use frameworks) |
+| The team argues about whether it is "really" an agent | "Agent" is treated as yes or no | Name its **level of autonomy**, then list the support that level needs[^ou-2026-agents] (§Autonomy is a spectrum) |
+| Several agents, and nobody can debug them | You split too early | Go back to one agent and add tools. Split only for context overflow, capability sprawl or team boundaries.[^ou-2026-agents] (§When you actually need an AI agent) |
+| A chatbot has tools but still waits for you at every step | Tools add actions, not goals. It is still **reactive**. | Give it a goal, planning, memory and adapting (stage 4)[^campusx-2025-genai] (40:13–50:28) |
+| It sends offers, spends money or rejects people without asking | Full autonomy without controls | Add permission scope, approval checkpoints, override controls and guardrails[^campusx-2025-agentic] (22:18) |
 
-## Key takeaways
+## Playbook checklist
 
-- **Agentic systems** is the umbrella term. **Workflows** and **agents** are the two kinds.
-- **Workflow:** code decides the steps (predefined paths). **Agent:** the LLM decides its own steps and tool use.
-- **GenAI creates content reactively. Agentic AI pursues a goal proactively**, using GenAI as a building block. The path from one to the other: LLM chatbot → + RAG → + tools → + goal, planning, memory and adapting.
-- **Six traits of an agentic system** (CampusX): autonomy, goal-oriented, planning, reasoning, adaptability, context awareness. Keep autonomy in check with **scope, HITL, overrides and guardrails**.
-- **Autonomy is a spectrum** (LangChain): code → LLM call → chain → router → state machine → autonomous. The more control flow the model owns, the more agentic it is, and the more observability, evals and safety it needs.
-- The basic building block is the **augmented LLM**: LLM + retrieval + tools + memory.
-- Start with the **simplest** thing that works. Often that is one optimized LLM call.
-- Agentic systems trade **latency and cost** for **better performance**. Make sure the trade is worth it.
-- Use workflows for **predictable, well-defined** tasks and agents for **open-ended** ones.
-- Start with **direct API calls**. If you use a framework, know what it does underneath.
+- [ ] Try **one optimized LLM call** (good prompt, retrieval, examples) and measure it.
+- [ ] If that fails, ask whether the steps are known. **Known steps → workflow. Open-ended → agent.**
+- [ ] Name the **level of autonomy** you are building, and add the observability, evals and permissions that level needs.
+- [ ] Check that the better result is worth the extra **latency and cost**.
+- [ ] Start with **direct API calls**. Add a framework only when you know what it does underneath.
+- [ ] Start with **one agent**. Add tools before you add agents.
+- [ ] Add error logging, exception handling and retries from the start.
+- [ ] Before you give it real power, set **scope, human approval, overrides and guardrails**.
 
 ## Sources
 

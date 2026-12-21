@@ -1,14 +1,14 @@
 # LangChain vs. LangGraph: Why a Graph Framework for Agents
 
-> **In one line:** **LangChain** gives you the parts for LLM apps (models, prompts, retrievers, tools) and joins them in **straight-line chains**. **LangGraph** arranges those parts into a **graph** with branches, loops, shared state, pauses and crash recovery, which is what complex workflows and agents need.
+> **In one line:** **LangChain** gives you parts for LLM apps and joins them in straight lines. **LangGraph** arranges steps in a graph with branches, loops, shared state, pauses and recovery.
+>
+> **Level:** Intermediate · **Read first:** [01](01-workflows-vs-agents.md), [02](02-agent-architecture.md), [05](05-build-your-first-agent.md)
 
-*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (especially the hiring example and the six traits) and [02 — Agent Architecture](02-agent-architecture.md) (the **orchestrator**). It also helps to have built something small, such as in [05 — Build Your First Agent](05-build-your-first-agent.md).
-
-## Why it matters
+## The problem
 
 Building agentic apps from scratch in plain Python is hard. That's why **frameworks** exist: ready-made libraries such as **CrewAI**, Microsoft's **AutoGen** and newer agent SDKs. The CampusX playlist uses **LangGraph**, made by the team behind LangChain and one of the most popular agent frameworks.[^campusx-2025-langgraph] (0:00–5:20)
 
-The key question this note answers: **for a given app, should you use LangChain or LangGraph?**[^campusx-2025-langgraph] The video answers it by taking one realistic workflow, trying to build it in LangChain, and listing where LangChain struggles.
+The key question this chapter answers: **for a given app, should you use LangChain or LangGraph?**[^campusx-2025-langgraph] The video answers it by taking one realistic workflow, trying to build it in LangChain, and listing where LangChain struggles.
 
 ## Core concepts
 
@@ -252,45 +252,7 @@ Source: [^campusx-2025-langgraph] (1:15:53)
 
 > **Note:** The video promises "eight points" but covers **seven**: six challenges plus nested workflows, which it calls a feature rather than a challenge.[^campusx-2025-langgraph]
 
-## How it works: choosing between them
-
-CampusX sums LangGraph up as a "flowchart engine for LLMs". You define the steps, the connections and the rules for moving between them. LangGraph handles state, branches, loops, pauses, resuming and recovery.[^campusx-2025-langgraph] (1:23:17)
-
-```mermaid
-flowchart TD
-    Q{What are you building?} -->|Straight line: prompt chain,<br/>summarizer, basic RAG| LC[LangChain chains]
-    Q -->|Branches, loops, HITL pauses,<br/>long waits, multi-agent| LG[LangGraph<br/>using LangChain components inside nodes]
-```
-
-| Use **LangChain** (chains) when... | Use **LangGraph** when you need... |
-|---|---|
-| The workflow is **simple and linear** | **Conditional paths** and **loops** |
-| Examples: a **prompt chain**, a **summarizer**, a **basic RAG** system | **Human-in-the-loop** steps |
-| | **Multi-agent** coordination |
-| | **Asynchronous, event-driven** execution (waits, triggers, long-running jobs) |
-
-Source: [^campusx-2025-langgraph] (1:22:38)
-
-**Don't drop LangChain.** Even complex workflows still need to call LLMs, write prompts and load documents, and those parts can still come from LangChain: `ChatOpenAI`, `PromptTemplate`, retrievers, document loaders, text splitters and tools.[^campusx-2025-langgraph] (1:22:38)
-- **LangChain** = the **components** (plus simple chains).
-- **LangGraph** = the **orchestration**: wiring components into a complex workflow.
-
-They are used **hand in hand**. In the code above, the `create_jd` node calls a LangChain chain.
-
-> **Note:** The sources disagree about which one sits on top. CampusX (July 2025) says LangGraph is built on top of LangChain.[^campusx-2025-langgraph] The LangGraph docs (read December 2026) say the opposite: LangChain offers "agent abstractions built on LangGraph", and LangGraph doesn't need LangChain.[^langchain-nd-overview] The docs are newer and official, so follow them. This change came with LangChain 1.0 in late 2025. **[citation needed]** The advice in this chapter still holds: LangChain gives you components and quick agents, and LangGraph gives you fine control over the graph.
-
-## Examples / hands-on
-
-1. **Spot the shape.** For each app, say LangChain chain or LangGraph, and why:
-   - (a) Summarize a PDF into 5 bullets.
-   - (b) A support bot that escalates to a human and waits for their reply.
-   - (c) "Write code → run tests → if they fail, fix and retry up to 3 times."
-
-   *Answers:* (a) chain: linear. (b) LangGraph: HITL plus waiting. (c) LangGraph: a loop with a condition.
-2. **Name the state.** For workflow (c), list the state fields you'd need. One possible answer: `code`, `test_output`, `attempts`, `passed`.
-3. **Map the flowchart.** Take the hiring Mermaid diagram above. Mark every **conditional edge** (diamond), every **loop**, and every **wait** that needs pause/resume.
-
-## Where LangGraph sits today: from ready-made to do-it-yourself
+### Where LangGraph sits today: from ready-made to do-it-yourself
 
 This section follows LangGraph's official overview page, read in December 2026.[^langchain-nd-overview]
 
@@ -351,7 +313,7 @@ Source: [^langchain-nd-overview] (§Capabilities)
 
 To compare LangGraph with frameworks from other companies, see [19](19-smolagents-and-llamaindex.md).
 
-## Another view: graph-first vs. code-first
+### Another view: graph-first vs. code-first
 
 OpenAI's guide compares two styles of agent framework:[^openai-nd-agents] (p. 14)
 
@@ -366,27 +328,68 @@ Source: [^openai-nd-agents] (p. 14)
 - **Analogy:** Declarative is a printed train map. Code-first is giving the driver directions along the way.
 - The guide doesn't name a graph-first framework. LangGraph's `StateGraph` is closest to that style, although you write it in Python and its conditional edges can choose a path at run time.
 
-> **Keep in mind:** OpenAI makes a code-first tool, the Agents SDK, so it isn't a neutral judge. The sections above show what an explicit graph gives you in return, such as checkpoints and pausing for days.
+> **Note:** OpenAI makes a code-first tool, the Agents SDK, so it isn't a neutral judge. The sections above show what an explicit graph gives you in return, such as checkpoints and pausing for days.
 
-## Common mistakes & misconceptions
+## When to use it
 
-- **"LangGraph replaces LangChain."** No. LangGraph orchestrates, and LangChain still supplies the components.
-- **"LangGraph needs LangChain."** It doesn't. They're often used together, but a node can call any model.
-- **"A flowchart that uses LLMs is an agent."** If the developer fixed the path in advance, it's a **workflow**. It's an agent only when the LLM decides the path ([01](01-workflows-vs-agents.md)).
-- **"I'll just write a while loop around my chain."** That works for one loop. In a real workflow, the glue code grows until it's hard to maintain, debug and monitor.
-- **"LangChain memory = workflow state."** LangChain's memory is **conversation history**. Workflow state is structured data (`jd_approved`, `applications_count`...) that every step reads and updates.
-- **Keeping a script running while waiting for a human.** Long waits should **save state and pause**, not block a running process for hours.
+CampusX sums LangGraph up as a "flowchart engine for LLMs". You define the steps, the connections and the rules for moving between them. LangGraph handles state, branches, loops, pauses, resuming and recovery.[^campusx-2025-langgraph] (1:23:17)
 
-## Key takeaways
+```mermaid
+flowchart TD
+    Q{What are you building?} -->|Straight line: prompt chain,<br/>summarizer, basic RAG| LC[LangChain chains]
+    Q -->|Branches, loops, HITL pauses,<br/>long waits, multi-agent| LG[LangGraph<br/>using LangChain components inside nodes]
+```
 
-- **LangChain** = modular building blocks (**models, prompts, retrievers, tools**) plus **chains**, where each output feeds the next input. Great for **linear** workflows: chatbots, summarizers, basic RAG, simple tool use.
-- **LangGraph** = an **orchestration framework**: workflows as **graphs** (nodes are Python functions, edges are control flow, conditional edges give branches and loops). It's a "flowchart engine for LLMs".
-- Building a complex workflow in LangChain needs lots of **glue code**. LangGraph handles **control flow, state, event-driven pauses, fault tolerance, HITL, subgraphs and observability** natively.
-- **State** = the workflow's evolving data points. LangChain chains are **stateless**. LangGraph is **stateful**: a shared, mutable `TypedDict`/Pydantic object passed through every node.
-- **Checkpoints** (a state snapshot after every node) let LangGraph **pause for days, retry, recover from crashes and wait for humans**, like saving a video game.
-- **Subgraphs** enable **multi-agent systems** and **reusable** sub-workflows. **LangSmith** gives LangGraph runs a **full timeline**.
-- **Three layers today:** Deep Agents (ready-made) → LangChain (agent loop) → LangGraph (full control). Start high, and go lower when you need control.
-- Use LangChain chains for simple linear flows and LangGraph for anything non-linear, long-running or human-gated. **Use them together.**
+| Use **LangChain** (chains) when... | Use **LangGraph** when you need... |
+|---|---|
+| The workflow is **simple and linear** | **Conditional paths** and **loops** |
+| Examples: a **prompt chain**, a **summarizer**, a **basic RAG** system | **Human-in-the-loop** steps |
+| | **Multi-agent** coordination |
+| | **Asynchronous, event-driven** execution (waits, triggers, long-running jobs) |
+
+Source: [^campusx-2025-langgraph] (1:22:38)
+
+**Don't drop LangChain.** Even complex workflows still need to call LLMs, write prompts and load documents, and those parts can still come from LangChain: `ChatOpenAI`, `PromptTemplate`, retrievers, document loaders, text splitters and tools.[^campusx-2025-langgraph] (1:22:38)
+- **LangChain** = the **components** (plus simple chains).
+- **LangGraph** = the **orchestration**: wiring components into a complex workflow.
+
+They are used **hand in hand**. In the code above, the `create_jd` node calls a LangChain chain.
+
+> **Note:** The sources disagree about which one sits on top. CampusX (July 2025) says LangGraph is built on top of LangChain.[^campusx-2025-langgraph] The LangGraph docs (read December 2026) say the opposite: LangChain offers "agent abstractions built on LangGraph", and LangGraph doesn't need LangChain.[^langchain-nd-overview] The docs are newer and official, so follow them. This change came with LangChain 1.0 in late 2025. **[citation needed]** The advice in this chapter still holds: LangChain gives you components and quick agents, and LangGraph gives you fine control over the graph.
+
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Loops, flags and `if` statements pile up around your chains | A non-linear workflow was built in LangChain chains[^campusx-2025-langgraph] (32:40) | Move it to a graph with conditional edges |
+| A crash on day 5 restarts the job from day 1 | No checkpoints[^campusx-2025-langgraph] (55:55) | Save state after every step with a checkpointer |
+| A server process sits idle for hours waiting for approval | The script blocks instead of pausing[^campusx-2025-langgraph] (1:04:35) | Save the state, stop, and resume when the answer arrives |
+| Steps lose track of facts such as `jd_approved` | Chat memory was used as workflow state[^campusx-2025-langgraph] (44:43) | Define a typed state object |
+| Traces don't show which loop an LLM call belonged to | Glue code is invisible to LangSmith[^campusx-2025-langgraph] (1:15:53) | Put the loop inside the graph |
+| You call it an agent, but it never chooses anything | A developer fixed the path in advance | Call it a workflow, and test it like one ([01](01-workflows-vs-agents.md)) |
+| A simple summarizer needs pages of graph code | LangGraph was used for a straight line | Use a chain, or a higher-level agent[^langchain-nd-overview] |
+
+## Playbook checklist
+
+- [ ] Draw the flowchart. Mark every **branch**, **loop** and **wait**.
+- [ ] No branches, loops or waits → a LangChain chain is enough.
+- [ ] A normal tool-using agent → start with a higher layer (Deep Agents or LangChain).
+- [ ] Exact control, long waits or human approval → **LangGraph**.
+- [ ] List the **state** fields before you write nodes.
+- [ ] Decide where a **human** must approve.
+- [ ] Turn on **tracing** from the first version.
+- [ ] Put repeated parts, such as approval, in a **subgraph**.
+
+## Practice
+
+1. **Spot the shape.** For each app, say LangChain chain or LangGraph, and why:
+   - (a) Summarize a PDF into 5 bullets.
+   - (b) A support bot that escalates to a human and waits for their reply.
+   - (c) "Write code → run tests → if they fail, fix and retry up to 3 times."
+
+   *Answers:* (a) chain: linear. (b) LangGraph: HITL plus waiting. (c) LangGraph: a loop with a condition.
+2. **Name the state.** For workflow (c), list the state fields you'd need. One possible answer: `code`, `test_output`, `attempts`, `passed`.
+3. **Map the flowchart.** Take the hiring Mermaid diagram above. Mark every **conditional edge** (diamond), every **loop**, and every **wait** that needs pause/resume.
 
 ## Sources
 

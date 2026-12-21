@@ -1,14 +1,14 @@
 # Agent Case Studies and Open Challenges
 
 > **In one line:** Real agent systems (science agents, simulated "people", AutoGPT, GPT-Engineer) combine planning, memory and tools. They also show three open problems: **limited context**, **weak long-term planning** and an **unreliable natural-language interface**.
+>
+> **Level:** Expert · **Read first:** [04](04-agent-tool-use.md), [07](07-agent-memory.md), [09](09-planning.md), [10](10-reflection.md)
 
-*Before this note:* [09 — Architecture and Planning](09-planning.md), [07 — Memory](07-agent-memory.md), [04 — Tool Use](04-agent-tool-use.md).
-
-## Why it matters
+## The problem
 
 The three components are easier to understand when you see them **working together in real systems**. These case studies also show where agents **go wrong**: judging their own work badly, being misused, and breaking on output formatting. That leads into the article's list of open challenges.
 
-## Core concepts: the case studies
+## Core concepts
 
 ### 1. Scientific discovery agents
 
@@ -271,7 +271,7 @@ Adapted from: [^langchain-2024-olympiad]
 
 > **Note:** The video says 22.2% once.[^langchain-2024-olympiad] (3:46) The other mentions, and the video description, say **20.2%**.
 
-## How it works: the three open challenges
+### 7. The three open challenges
 
 After the case studies, Weng names three common limitations:[^weng-2023-agents] (§Challenges)
 
@@ -292,26 +292,32 @@ flowchart LR
 
 > **Note:** This list dates from June 2023. Since then, context windows have grown a lot, and **structured tool calling** (the model returns a validated, structured tool request) has reduced many formatting problems ([chapter 04](04-agent-tool-use.md), [chapter 06](06-writing-effective-tools.md)). **[citation needed]** The underlying challenges are still active.
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Trusting LLM-as-judge in expert fields.** ChemCrow showed an LLM rating two systems equal while experts saw a large gap.
-- **Assuming a tool-using agent is safe because the base model refuses some things.** Boiko et al.'s agent accepted 4 of 11 dangerous synthesis requests.
-- **Mixing up the two kinds of "reflection."** Generative Agents' reflection = **summarizing experience into insights**. Reflexion's = **critiquing a failed attempt**.
-- **Treating AutoGPT-style demos as production-ready.** The article calls AutoGPT a proof-of-concept with reliability problems.
-- **Skipping clarification.** GPT-Engineer asks questions before coding. Guessing requirements leads to wrong output.
-- **Expecting full autonomy on hard tasks.** WebVoyager and the Olympiad agent both failed alone on harder tasks. Plan for limits and human help.
+| Symptom | Cause | Fix |
+|---|---|---|
+| An LLM judge rates two systems as equal, and experts see a large gap | The field needs expertise the judge lacks | Use expert reviewers or real tests |
+| The agent accepts dangerous requests | You rely on the base model's refusals. Boiko et al.'s agent accepted 4 of 11 | Add safety checks around tools |
+| Two "reflection" designs get confused | Generative Agents' reflection **summarizes experience into insights**. Reflexion's **critiques a failed attempt** | Name which one you mean |
+| A demo breaks in production | AutoGPT-style agents have many reliability problems | Treat them as proof-of-concept |
+| The generated code solves the wrong problem | Requirements were guessed | Ask clarifying questions first |
+| The agent stalls on a hard task | Full autonomy was expected. WebVoyager and the Olympiad agent both failed alone on harder tasks | Set limits and plan for human help |
 
-## Key takeaways
+## Playbook checklist
 
-- **ChemCrow:** 13 chemistry tools + ReAct. **Experts, not the LLM, saw that it was much better than GPT-4**, so LLMs judge expert work poorly.
-- **Boiko et al.:** an autonomous lab agent. It **accepted 4 of 11 (36%)** chemical-weapon synthesis requests, so tool-using agents need strong safety measures.
-- **Generative Agents:** memory stream + retrieval (**recency, importance, relevance**) + reflection + planning, which led to **emergent social behavior**.
-- **AutoGPT:** its system prompt shows the anatomy (goals, constraints, commands, resources, self-evaluation, JSON format). Much of its code is **format parsing**.
-- **GPT-Engineer:** **clarify first, then generate** a full repo from a step-by-step plan.
-- **WebVoyager:** browse with **screenshots and numbered boxes**, so the model picks a number instead of a position.
-- **STORM:** let **personas interview an expert**, then outline, then write with sources.
-- **Olympiad agent:** reflection (12.4%) plus similar solved examples (20.2%) beat GPT-4 alone (8.7%). A human hint helped further in the demo.
-- Open challenges: **finite context**, **long-term planning and error recovery**, **unreliable natural-language interface**.
+- [ ] For expert tasks, budget for **expert evaluation**.
+- [ ] Test whether your agent **refuses harmful requests** before it gets real tools.
+- [ ] Score memories by **recency, importance and relevance**.
+- [ ] **Clarify first, then generate**, when requirements are open.
+- [ ] Give a browsing agent **numbered boxes**, an escape hatch and a step limit.
+- [ ] Let **personas** ask questions when one viewpoint isn't enough.
+- [ ] Add **solved examples** and **reflection** before you add more autonomy.
+- [ ] Plan for the three open challenges: limited context, weak long-term planning and an unreliable natural-language interface.
+
+## Practice
+
+1. Pick one case study. Mark where it uses planning, memory and tools, and which of the three challenges limits it most.
+2. Rewrite the AutoGPT system message for a task of yours. Which parts would you drop today?
 
 ## Sources
 

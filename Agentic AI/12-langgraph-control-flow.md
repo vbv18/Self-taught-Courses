@@ -1,12 +1,12 @@
 # Control Flow in LangGraph: Sequential, Parallel, Conditional and Iterative Graphs
 
 > **In one line:** Write each step as a Python function, then draw arrows between the functions. The arrows alone decide whether steps run in a line, side by side, by choice or in a loop.
+>
+> **Level:** Intermediate · **Read first:** [08](08-workflow-patterns.md), [11](11-langchain-vs-langgraph.md), [06](06-writing-effective-tools.md) (for tools)
 
-*Before this note:* [08 — Workflow Patterns](08-workflow-patterns.md) (the patterns you'll build here), [11 — LangChain vs. LangGraph](11-langchain-vs-langgraph.md) (why LangGraph exists) and [06 — Writing Effective Tools](06-writing-effective-tools.md) (for the last section).
+## The problem
 
-## Why it matters
-
-Chapters [08](08-workflow-patterns.md) and [09](09-planning.md) explain four basic control flows. (**Control flow** means the order in which steps run.) This chapter builds each one in working Python, then combines two of them into a chatbot that uses tools.
+You know the four basic control flows from [08](08-workflow-patterns.md) and [09](09-planning.md), but not how to build them. (**Control flow** means the order in which steps run.) Written by hand, branches and loops turn into tangled code ([11](11-langchain-vs-langgraph.md)). This chapter builds each flow in working Python, then combines two of them into a chatbot that uses tools.
 
 | Control flow | Question it answers | Pattern from [08](08-workflow-patterns.md) | Main LangGraph feature |
 |---|---|---|---|
@@ -75,7 +75,7 @@ def grade(state: EssayState):
     return {"score": 8}          # only this key; topic and essay stay as they are
 ```
 
-> The sequential video changes the state and returns all of it. That works in a straight line but **fails in parallel graphs** (Example 2). The parallel video then recommends partial updates everywhere, so this note uses them from the start.[^campusx-2025-sequential] (7:17) [^campusx-2025-parallel] (20:25–21:50)
+> The sequential video changes the state and returns all of it. That works in a straight line but **fails in parallel graphs** (Example 2). The parallel video then recommends partial updates everywhere, so this chapter uses them from the start.[^campusx-2025-sequential] (7:17) [^campusx-2025-parallel] (20:25–21:50)
 
 ### 4. Reducers: replace or add?
 
@@ -118,8 +118,9 @@ You never call the nodes yourself. LangGraph does it by following the edges.
 
 > **Note:** The video says compiling catches a node that isn't connected to anything.[^campusx-2025-concepts] (46:13–46:31) Our test, LangGraph 1.3.3: it **doesn't**. The node is silently never run. Compiling does catch an edge to a node that doesn't exist, and a missing `START` edge. So **look at the drawing of your graph** too.
 
-## How it works: the same steps every time
+## How it works
 
+Every graph follows the same steps:
 ```mermaid
 flowchart LR
     A[1. Define<br/>the state] --> B[2. Write node<br/>functions] --> C[3. Add nodes<br/>and edges] --> D[4. Compile] --> E[5. Invoke]
@@ -150,7 +151,7 @@ model = ChatOpenAI(model="gpt-4o-mini")    # the videos' model; any chat model w
 
 **LangChain and LangGraph work together here:** LangChain supplies the model, and LangGraph runs the flow.
 
-## Examples / hands-on
+## Build it
 
 The examples are adapted from the CampusX videos and their GitHub code.[^campusx-2025-tutorials] Prompts are shortened, and all nodes use partial updates.
 
@@ -826,22 +827,7 @@ You could also delete old messages, or summarize them instead of dropping them. 
 
 > **Note:** The early-2024 videos rebuild LangChain's `AgentExecutor`, a ready-made loop that was hard to customize. That's a main reason LangGraph was made.[^langchain-2024-intro] (0:50–1:58) [^langchain-2024-executor] They use `ToolExecutor`[^langchain-2024-chatexecutor] (1:24) and `set_entry_point("x")` (the same as `add_edge(START, "x")`). Newer versions use `ToolNode` instead, and `create_agent` from `langchain.agents` for a ready-made loop. **[citation needed]**
 
-### Try it yourself
-
-1. **Homework from the sequential video:** add a third node, `evaluate_blog`, that gives the blog a whole-number score based on its outline. Which key must you add to the state?[^campusx-2025-sequential] (48:13)
-2. **Extend it:** if that score is below 7, go back to `create_blog`. Which two things must you add so it can't loop forever?
-3. **Homework from the tools video:** add a tool of your own to the chatbot.[^campusx-2025-tools]
-
-<details>
-<summary>Hints</summary>
-
-1. Add `score: int`. Use structured output, so you always get a number.
-2. A counter that goes up each round, and a limit that the router checks.
-3. Write it with `@tool`, add it to `tools`, and use the checklist in [06](06-writing-effective-tools.md).
-
-</details>
-
-## Choosing the right control flow
+## When to use it
 
 ```mermaid
 flowchart TD
@@ -855,30 +841,46 @@ flowchart TD
 
 Real workflows **mix** them, like the essay site in section 1.
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Returning the whole state from parallel nodes.** You get `InvalidUpdateError`. Return only the changed keys.
-- **Returning the whole state when a key has a reducer.** With `operator.add`, the old list is added to itself, so items appear **twice**. This happens even in a sequential graph.
-- **Returning a single item where the reducer expects a list.** Write `[score]`, not `score`.
-- **Confusing parallel with conditional.** Both drawings have branches. Parallel takes **all** of them, and conditional takes **one**.
-- **Adding the router as a node.** It's only a function that you pass to `add_conditional_edges`.
-- **Looping without a limit.** Always count the rounds and stop.
-- **Connecting `tools` to `END`.** The user sees raw output, and multi-step tasks fail.
-- **Putting API keys in the code.** Anyone who sees the code can use them. Keep them in `.env`.
-- **Using LangGraph for a single LLM call.** `model.invoke(prompt)` is enough.
+| Symptom | Cause | Fix |
+|---|---|---|
+| `InvalidUpdateError: ... Can receive only one value per step` | Parallel nodes return the whole state, or write one key without a reducer[^campusx-2025-parallel] (17:18–20:25) | Return only the changed keys, and add a reducer to shared keys |
+| Items appear **twice** in a list | A node returned the whole state for a key with `operator.add`, even in a sequential graph | Return only the new items |
+| A type error when lists merge | A node returned a single item | Return a list: `[score]`, not `score` |
+| Every branch runs when you wanted one | You used several plain edges, which means parallel | Use `add_conditional_edges` |
+| The router fails or changes nothing | It was added as a node | Pass it to `add_conditional_edges` as a function |
+| The loop runs for thousands of steps | No limit of your own | Count the rounds, and let the router check a limit[^campusx-2025-iterative] (12:28–13:03) |
+| Users see raw JSON, or two-tool tasks stop halfway | `tools` leads to `END` | Send `tools` back to `chat_node`[^campusx-2025-tools] |
+| A node never runs, with no error | Nothing connects to it | Draw the graph and check it |
+| A leaked API key | The key is in the code | Keep it in `.env`, outside version control |
 
-## Key takeaways
+## Playbook checklist
 
-- **Nodes** are Python functions (**what** to do). **Edges** are arrows (**when** to do it). **State** is the shared data.
-- Every graph is built the same way: **state → nodes → edges → compile → invoke**.
-- **Sequential:** `add_edge`. **Parallel:** several edges from one node. **Conditional:** `add_conditional_edges` with a router. **Iterative:** a conditional edge plus an edge back.
-- Return **partial updates** everywhere. They work in every kind of graph.
-- A **reducer** adds to a key instead of replacing it. You need one when parallel nodes write the same key, or to keep history.
-- Let the LLM **classify** with structured output, and let plain Python **choose the path**.
-- Every loop needs **a goal and a limit**.
-- A tool-using agent is a **condition plus a loop**: `chat_node` ⇄ `ToolNode`, with `tools_condition` deciding when to stop.
-- You can **customize that loop**: force a first tool, return a result directly, fix the answer format, or trim the messages.
-- *Next:* [13](13-langgraph-persistence-and-human-approval.md) gives this chatbot a memory and an approval step. [14](14-langgraph-state-and-messages.md) goes deeper into the state.
+- [ ] Draw the flow on paper. Name each step's inputs and outputs.
+- [ ] List the **state** keys: what comes in, what is calculated, what goes out.
+- [ ] Build in this order: **state → nodes → edges → compile → invoke**.
+- [ ] Return **partial updates** from every node.
+- [ ] Add a **reducer** to keys that parallel nodes share or that keep history.
+- [ ] Let the LLM **classify** with structured output. Let Python **choose the path**.
+- [ ] Give every loop **a goal and a limit**.
+- [ ] Draw the compiled graph and compare it with your sketch.
+- [ ] For a single LLM call, skip LangGraph. `model.invoke(prompt)` is enough.
+
+## Practice
+
+1. **Homework from the sequential video:** add a third node, `evaluate_blog`, that gives the blog a whole-number score based on its outline. Which key must you add to the state?[^campusx-2025-sequential] (48:13)
+2. **Extend it:** if that score is below 7, go back to `create_blog`. Which two things must you add so it can't loop forever?
+3. **Homework from the tools video:** add a tool of your own to the chatbot.[^campusx-2025-tools]
+
+<details>
+<summary>Hints</summary>
+
+1. Add `score: int`. Use structured output, so you always get a number.
+2. A counter that goes up each round, and a limit that the router checks.
+3. Write it with `@tool`, add it to `tools`, and use the checklist in [06](06-writing-effective-tools.md).
+
+</details>
 
 ## Sources
 

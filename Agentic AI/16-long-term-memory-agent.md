@@ -1,10 +1,10 @@
 # Project: An Agent With Long-Term Memory
 
 > **In one line:** A to-do assistant that remembers who you are, what you have to do and how you like things done, and that decides for itself when to save something.
+>
+> **Level:** Advanced · **Read first:** [13](13-langgraph-persistence-and-human-approval.md), sections 1 and 4 (threads and the store), [07](07-agent-memory.md) (memory types)
 
-*Before this note:* [13 — Persistence](13-langgraph-persistence-and-human-approval.md), sections 1 and 4 (threads and the store). The memory types come from [07 — Agent Memory](07-agent-memory.md).
-
-## Why it matters
+## The problem
 
 [13](13-langgraph-persistence-and-human-approval.md) showed how to save a fact: give the LLM a `save_memory` tool and write one sentence to the store. Real assistants need more:
 
@@ -195,7 +195,7 @@ Adapted from: [^langchain-2026-academy] (module-5)
 
 It's the tool loop from [12](12-langgraph-control-flow.md), with three custom nodes in place of one `ToolNode`.
 
-## Examples / hands-on
+## Build it
 
 The code is a shorter version of the academy's `task_mAIstro`.[^langchain-2026-academy] (module-5)
 
@@ -352,7 +352,7 @@ Because the category is part of the namespace, the lists never mix.
 
 On LangGraph's server, a saved and versioned configuration of a graph is called an **assistant**.[^langchain-2026-academy] (module-6) **Analogy:** one coffee machine with two saved buttons, "espresso" and "latte".
 
-## Going further: running it as a service
+### Step 6. Running it as a service
 
 To let other programs use your agent, you put it behind a server. LangGraph's **Agent Server** keeps threads, runs and the store in a **Postgres** database, and uses **Redis** (a fast in-memory data store) to pass messages between its parts. A long job can run in the **background** while the caller checks back later.[^langchain-2026-academy] (module-6)
 
@@ -369,30 +369,45 @@ Source: [^langchain-2026-academy] (module-6)
 
 Rollback deletes the *record*. If the first run already sent an email, it stays sent.
 
-### Try it yourself
+## When to use it
+
+| Choice | Use it when | Tradeoff |
+|---|---|---|
+| Save after every message | You can't afford to miss a fact | An extra LLM call each time |
+| Let the agent decide | Most messages hold nothing worth saving | It can overlook something |
+| Profile | The facts fit a few fixed fields | Updates can lose fields |
+| Collection | The list is open-ended | You must search it, and it can collect near-duplicates |
+
+Avoid long-term memory when each task stands alone. It adds LLM calls, storage and private data you have to protect.
+
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Facts, tasks and instructions get mixed up | They sit in one big pile | Give each kind its own namespace |
+| A profile field disappears | The whole profile is regenerated every time | Patch it instead |
+| The next LLM call fails after a save | The tool request got no answer | Return a matching tool message |
+| Some to-dos never show up | The default search limit returns only 10 items | Set `limit`, or use semantic search |
+| Prompts grow long and noisy | Everything is saved | Save only stable facts, one per memory |
+| The same fact is stored twice | The LLM can't see what's already saved | Show it the saved facts, and mark new ones |
+| An email's text becomes a permanent command | Anyone can write instructions, and they go straight into the system prompt | Ask for approval before you change them ([21](21-guardrails-and-human-oversight.md)) |
+
+## Playbook checklist
+
+- [ ] Keep **facts** (semantic) and **ways of working** (procedural) apart.
+- [ ] Choose a **profile** or a **collection** for each kind.
+- [ ] Decide **when** to save: a fixed step every time, or a tool the agent calls.
+- [ ] Show the LLM what's **already saved**.
+- [ ] **Patch** documents instead of rewriting them.
+- [ ] Use one small tool to choose the memory, then a **specialist node** for each kind.
+- [ ] Take `user_id` from the config, never from the LLM.
+- [ ] Decide what **double-texting** should do before real users arrive.
+
+## Practice
 
 1. Add `time_to_complete` (in minutes) to `ToDo`, then ask: "I have 30 minutes, what can I do?"
 2. Build step 5: read `todo_category` from the config and add it to the to-do namespace.
 3. Ask for approval before instructions are changed ([13](13-langgraph-persistence-and-human-approval.md), section 2). Why are they riskier than a to-do?
-
-## Common mistakes & misconceptions
-
-- **One big pile of memories.** Facts, tasks and instructions are read and updated differently. Separate them.
-- **Regenerating the whole profile every time.** Information gets lost. Patch it instead.
-- **Not answering the tool request.** Every tool call needs a matching tool message.
-- **Relying on the default search limit.** You see only 10 items.
-- **Saving everything.** More memories make a longer prompt and more noise.
-- **Letting anyone write instructions.** They go straight into the system prompt. Text copied from an email could become a permanent command ([21](21-guardrails-and-human-oversight.md)).
-
-## Key takeaways
-
-- Keep **facts** (semantic) and **ways of working** (procedural) apart.
-- **Profile** = one document you keep updating. **Collection** = many small ones.
-- Save with a fixed step every time, or **let the agent decide** through a tool. Either way, show the LLM what's **already saved**, or you get duplicates.
-- **Trustcall** patches saved documents instead of rewriting them, and can update and add at the same time.
-- Use one small tool to choose the memory, then a **specialist node** for each kind.
-- One graph + different **configurations** = different assistants.
-- Decide what **double-texting** should do before real users arrive.
 
 ## Sources
 

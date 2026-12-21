@@ -1,10 +1,10 @@
 # Guardrails and Human Oversight
 
 > **In one line:** Guardrails are safety checks around an agent. Use several layers of them, and let a human step in when the agent is stuck or the action is risky.
+>
+> **Level:** Advanced · **Read first:** [01](01-workflows-vs-agents.md) (controlling autonomy), [04](04-agent-tool-use.md) (read-only and write actions), [13](13-langgraph-persistence-and-human-approval.md) (pausing for a human)
 
-*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (controlling autonomy) and [04 — Agent Tool Use](04-agent-tool-use.md) (read-only vs. write actions).
-
-## Why it matters
+## The problem
 
 An agent can send emails, change records and refund money. So a bad input or a bad decision can do real harm. OpenAI's guide names two kinds of risk that guardrails help with:[^openai-nd-agents] (p. 24)
 
@@ -212,7 +212,7 @@ async def churn_detection_tripwire(ctx, agent, input):
 2. Add guardrails as you meet **real edge cases and failures**.
 3. Balance **security and user experience**, and keep adjusting.[^openai-nd-agents] (p. 27) Checks that are too strict block honest users.
 
-## Examples / hands-on
+## Build it
 
 A minimal layered setup *(made-up code, runs on plain Python)*. In a real system, `looks_unsafe` would be an LLM or a moderation API.
 
@@ -249,26 +249,41 @@ print(next_step("refund_issue", failures=0))    # ask human to approve
 print(next_step("orders_search", failures=3))   # escalate to human
 ```
 
-## Common mistakes & misconceptions
+## When to use it
 
-- **"One good guardrail is enough."** Each one misses something. Use layers.
-- **"Guardrails replace security."** They work alongside login checks, permissions and access controls.
-- **"The system prompt says 'never do X', so we're safe."** Attackers try to talk the model out of its instructions. Back them up with checks outside the prompt.
-- **Checking only the input.** Also check outputs (PII, brand) and tool calls (risk).
-- **Treating all tools the same.** Searching orders and sending refunds need different controls.
-- **Seeing human handoff as failure.** It keeps users safe and shows you what to fix.
-- **Stopping at login.** Knowing *who* someone is doesn't limit *what* they can open. Add authorization too.
+- **Use rules** (length limits, blocklists, regex) on every input. They're fast, cheap and predictable.
+- **Use LLM checks** when meaning matters, such as jailbreaks or off-topic requests. They cost an extra call and can be wrong.
+- **Use human approval** when an action is hard to undo or expensive. It is the slowest check, so keep it for high-risk tools.
+- **Run checks alongside the agent** when speed matters and nothing irreversible can happen first. Otherwise finish the check, then act.
 
-## Key takeaways
+## Failure modes
 
-- Guardrails reduce **privacy** and **reputation** risks. They add to normal security and don't replace it.
-- Know the two attacks: **jailbreaks** and **prompt injections**.
-- **Layer** rules, moderation, LLM classifiers, PII filters, tool safeguards and output checks.
-- Rate tools **low / medium / high** by write access, reversibility, permissions and money.
-- Bring in a human when **failure limits** are passed or an action is **high-risk**.
-- **Authentication** (who are you?) and **authorization** (what may you open?) keep each user's data private. You need both.
-- **Optimistic execution** runs checks alongside the agent. A **tripwire** stops it.
-- Start with privacy and safety, then add guardrails from **real failures**.
+| Symptom | Cause | Fix |
+|---|---|---|
+| An attack slips past the check | There is only one guardrail | Use layers |
+| Data leaks even though guardrails pass | Guardrails replaced normal security | Keep login checks, permissions and access controls |
+| The model breaks a "never do X" rule | The rule exists only in the system prompt | Back it up with a check outside the prompt |
+| Private data or rude text reaches the user | Only the input is checked | Check outputs and tool calls too |
+| A refund goes out as easily as a search | All tools are treated the same | Rate each tool's risk |
+| The agent keeps trying and gets nowhere | Handing over to a human counts as failure | Set a failure limit and escalate |
+| A logged-in user opens someone else's data | There is authentication but no authorization | Filter every request by owner |
+| Honest users get blocked | Checks are too strict | Review blocked messages and adjust |
+
+## Playbook checklist
+
+- [ ] Start with **data privacy** and **content safety**. Add more from real failures.
+- [ ] **Layer** rules, moderation, LLM classifiers, PII filters and output checks.
+- [ ] Rate every tool **low / medium / high** by write access, reversibility, permissions and money.
+- [ ] Treat an unknown tool as high-risk.
+- [ ] Set a **failure limit**, and send high-risk actions to a human.
+- [ ] Add both **authentication** and **authorization**.
+- [ ] Finish the checks **before** any action that can't be undone.
+
+## Practice
+
+1. Rate five tools from an agent you know, using the four questions in section 5.
+2. Add an output check to the code above that hides phone numbers in a reply.
+3. Write three attack messages and see which layer stops each one. What gets through?
 
 ## Sources
 

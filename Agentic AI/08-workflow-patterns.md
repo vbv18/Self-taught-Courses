@@ -1,19 +1,21 @@
 # The Five Core Workflow Patterns
 
 > **In one line:** Five reusable ways to connect LLM calls with code: **chain** them, **route** between them, run them **in parallel**, let one **orchestrate** others, or have one **evaluate** another's work.
+>
+> **Level:** Intermediate · **Read first:** [01](01-workflows-vs-agents.md), [00](00-how-llms-work.md)
 
-*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md). You should know what a workflow and an augmented LLM are.
+## The problem
 
-## Why it matters
-
-These five patterns cover most of what teams use in production. If you know them, you can:
+Once a single LLM call isn't enough, you have to connect several. Without known patterns, teams invent tangled designs that are hard to debug. Five patterns cover most needs. If you know them, you can:
 - Spot which pattern a real problem needs.
 - Build it in a few lines of code, with no heavy framework.
 - Combine patterns when one isn't enough.
 
-They are ordered roughly from **simplest and most fixed** to **most flexible**. After the five, [chapter 18](18-multi-agent-systems.md) covers the **multi-agent pattern**, where several agents share the work.[^anthropic-2024-agents] (§Building blocks workflows and agents)
+They are ordered roughly from **simplest and most fixed** to **most flexible**. [Chapter 18](18-multi-agent-systems.md) covers the **multi-agent pattern**, where several agents share the work.[^anthropic-2024-agents] (§Building blocks workflows and agents)
 
-## Core concepts: the patterns at a glance
+## Core concepts
+
+### The patterns at a glance
 
 | # | Pattern | Core idea | Use when… | Trade-off |
 |---|---|---|---|---|
@@ -27,9 +29,7 @@ Source: [^anthropic-2024-agents] (§Building blocks workflows and agents)
 
 > In every code example, `llm(prompt)` stands in for one augmented LLM call that returns text. The code is simplified to show the shape of each pattern.
 
----
-
-## 1. Prompt chaining
+### 1. Prompt chaining
 
 **What it is:** Break a task into a **sequence of steps**. Each LLM call works on the output of the call before it. Between steps you can add a **gate**: a check in normal code that confirms things are on track before going on.[^anthropic-2024-agents] (§Workflow: Prompt chaining)
 
@@ -62,9 +62,7 @@ if len(outline.splitlines()) < 3:
 article = llm(f"Write the full article following this outline:\n{outline}")
 ```
 
----
-
-## 2. Routing
+### 2. Routing
 
 **What it is:** **Classify** the input first, then send it to a **specialized** follow-up task: its own prompt, tools or model. This is **separation of concerns**: each handler does one job well.[^anthropic-2024-agents] (§Workflow: Routing)
 
@@ -105,9 +103,7 @@ reply = handlers.get(route, handlers["general"])(ticket)
 
 > **Routing as a handoff:** Schmid also calls this pattern *handoff*, because the chosen handler **takes over** the task and finishes it.[^schmid-2025-patterns] (§Workflow: Routing)
 
----
-
-## 3. Parallelization
+### 3. Parallelization
 
 **What it is:** Several LLM calls work on a task **at the same time**. Then your code **aggregates** (combines) their outputs. There are two variations:[^anthropic-2024-agents] (§Workflow: Parallelization)
 
@@ -163,9 +159,7 @@ flagged = sum("UNSAFE" in v for v in votes) >= 2   # the vote threshold
 
 **The aggregator can be an LLM.** Plain code is enough to count votes. To merge *text*, use one more LLM call. Schmid's example writes an adventurous, a funny and a mysterious story idea at the same time, then asks an LLM to blend them into one paragraph.[^schmid-2025-patterns] (§Workflow: Parallelization)
 
----
-
-## 4. Orchestrator-workers
+### 4. Orchestrator-workers
 
 **What it is:** A central LLM, the **orchestrator**, looks at the task, **decides on the fly** how to break it down, hands each piece to a **worker** LLM, and then **synthesizes** (combines) their results into one answer.[^anthropic-2024-agents] (§Workflow: Orchestrator-workers)
 
@@ -219,6 +213,8 @@ final = llm("Combine these results into one answer:\n" + "\n---\n".join(results)
 - **A structured plan** is easier for code to follow. Each step names the type of worker it needs. This example is adapted from Schmid:[^schmid-2025-patterns] (§Planning Pattern)
 
 ```python
+from pydantic import BaseModel
+
 class Task(BaseModel):
     task_id: int
     description: str
@@ -233,9 +229,7 @@ class Plan(BaseModel):
 
 **More uses (Schmid):** research reports (search → extract → analyze → write), building a feature (plan → code → test → document), and requests such as "Plan a 3-day trip to Paris, book flights and a hotel within my budget."[^schmid-2025-patterns] (§Planning Pattern)
 
----
-
-## 5. Evaluator-optimizer
+### 5. Evaluator-optimizer
 
 **What it is:** One LLM call **generates** a response. Another LLM call **evaluates** it and gives feedback. The generator then improves its answer, and the loop repeats until the evaluator accepts it.[^anthropic-2024-agents] (§Workflow: Evaluator-optimizer)
 
@@ -282,11 +276,7 @@ for _ in range(3):   # stopping condition: at most 3 rounds
 - **Plans:** write a plan, check whether it is realistic, then improve it.
 - **Search:** check that every required detail was found before answering.
 
----
-
----
-
-## Combining and customizing the patterns
+### Combining and customizing the patterns
 
 These patterns are **not strict rules**. They are common shapes that you can adjust and **combine**. For example, a router could send hard tickets into a prompt chain, or an orchestrator's workers could each run an evaluator-optimizer loop. A multi-agent system might use routing inside it to assign tasks.[^anthropic-2024-agents] (§Combining and customizing these patterns) [^schmid-2025-patterns] (§Combining and Customizing These Patterns)
 
@@ -298,25 +288,27 @@ These patterns are **not strict rules**. They are common shapes that you can adj
 
 Anthropic's rule: **measure performance and iterate.** Add complexity only when it **clearly improves outcomes**.[^anthropic-2024-agents] (§Combining and customizing these patterns) Schmid agrees: define metrics, measure, find the bottlenecks and failure points, improve, and **don't over-engineer**.[^schmid-2025-patterns] (§Combining and Customizing These Patterns)
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Mixing up parallelization and orchestrator-workers.** Ask: *who decides the subtasks?* If it's your code, it's parallelization. If the LLM decides for each input, it's orchestrator-workers.
-- **Using evaluator-optimizer without clear criteria.** If the evaluator can't say what "better" means, the loop just burns time and money.
-- **Routing with weak classification.** If inputs often go to the wrong handler, the specialized prompts don't help.
-- **Chaining when one call would do.** Each extra step adds latency. Chain only when it really improves accuracy.
-- **Leaving out a stopping condition** in loops. Always cap the number of rounds.
-- **Trusting free-text replies in code.** If code must act on an LLM's answer, use structured output ([00](00-how-llms-work.md), section 10).
-- **Mixing up routing and planning.** A router picks one next step. A planner writes several.
+| Symptom | Cause | Fix |
+|---|---|---|
+| Subtasks don't fit some inputs | You fixed the subtasks in code, but they change per input | Use orchestrator-workers, so the LLM decides them |
+| The improve loop runs, but the output doesn't get better | The evaluator has no clear criteria | Write specific questions and a `PASS`/`FAIL` verdict[^schmid-2025-patterns] (§Reflection Pattern) |
+| Good handlers, bad answers | Inputs go to the wrong handler | Measure the router on its own. Add an `unknown` category. |
+| Slower, with no gain in quality | You chained steps that one call could do | Merge the steps, and keep a chain only when it improves accuracy |
+| The loop never ends | No stopping condition | Cap the number of rounds |
+| The code misreads the model's reply | It searches for a word in free text | Use structured output ([00](00-how-llms-work.md), section 10) |
+| A multi-step request gets only one step done | You used a router where a planner was needed | Have a planner write all the steps[^schmid-2025-patterns] (§Planning Pattern) |
 
-## Key takeaways
+## Playbook checklist
 
-- **Prompt chaining:** fixed sequence of steps, with optional gates. Trades speed for accuracy.
-- **Routing:** classify, then send to a specialized handler. Keeps prompts focused, and can send easy tasks to cheaper models.
-- **Parallelization:** **sectioning** (different subtasks at once) or **voting** (same task many times).
-- **Orchestrator-workers:** an LLM **plans the subtasks on the fly**. Use it when you can't predict them.
-- **Evaluator-optimizer:** generate → critique → revise loop. Needs clear criteria.
-- Use **structured output** whenever code has to act on an LLM's answer.
-- The patterns are **combinable building blocks**. Measure, and add complexity only when it helps.
+- [ ] Fixed steps → **chain**. Add a gate after any step that can go wrong.
+- [ ] Distinct categories → **route**. Send easy ones to a cheaper model.
+- [ ] Independent parts → **section**. Need confidence → **vote**.
+- [ ] Subtasks unknown in advance → **orchestrator-workers**.
+- [ ] Clear criteria, and feedback helps → **evaluator-optimizer**.
+- [ ] Cap every loop, and use **structured output** wherever code reads a reply.
+- [ ] Measure first. Combine patterns only when the numbers improve.
 
 ## Sources
 

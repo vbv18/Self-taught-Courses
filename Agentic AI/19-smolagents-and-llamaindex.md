@@ -1,10 +1,10 @@
 # smolagents and LlamaIndex: Two More Agent Frameworks
 
 > **In one line:** **smolagents** is a tiny library for agents that act by writing code. **LlamaIndex** is a big toolkit for agents that work with your documents. **LangGraph** gives you the most control over the steps.
+>
+> **Level:** Intermediate · **Read first:** [05](05-build-your-first-agent.md) (code agents and your first `CodeAgent`), [07](07-agent-memory.md) (embeddings and vector stores), [11](11-langchain-vs-langgraph.md), [18](18-multi-agent-systems.md)
 
-*Before this note:* [05 — Build Your First Agent](05-build-your-first-agent.md) (code agents and your first `CodeAgent`) and [11 — LangChain vs. LangGraph](11-langchain-vs-langgraph.md). For the LlamaIndex half, [07](07-agent-memory.md) explains embeddings and vector stores.
-
-## Why it matters
+## The problem
 
 You can build an agent with plain code ([05](05-build-your-first-agent.md), Lab 1). For a simple chain of prompts, that's often the best choice: no hidden layers, and you understand everything. A **framework** starts to pay off when the LLM calls functions, or when several agents work together. Then you need six things, and a framework brings them ready-made:[^huggingface-nd-unit2] ("Introduction to Agentic Frameworks")
 
@@ -40,9 +40,7 @@ A code agent sits at the free end, because it can call several tools in one step
 
 **Rule of thumb:** if you can draw the steps on paper, draw them, and use a workflow. If you can't, let an agent find the way.
 
----
-
-## Part A: smolagents
+## Build it, part A: smolagents
 
 ### A1. Why write actions as code?
 
@@ -213,9 +211,7 @@ Images use many tokens, so the callback also removes older screenshots.[^hugging
 
 An agent that runs 15 steps is hard to debug from its answer alone. smolagents can send a **trace**, a record of every step, through the **OpenTelemetry** standard to tools such as Langfuse. See [20](20-agent-failure-modes-and-evaluation.md) for how traces are used.[^huggingface-nd-unit2] ("Building Agents That Use Code")
 
----
-
-## Part B: LlamaIndex
+## Build it, part B: LlamaIndex
 
 LlamaIndex is a toolkit for agents over **your data**. It has four parts: **components** (the building blocks), **tools**, **agents** and **workflows**.[^huggingface-nd-unit2] ("Introduction to LlamaIndex")
 
@@ -383,37 +379,42 @@ asyncio.run(run_toast())                                            # in a noteb
 
 Every workflow begins with `StartEvent` and ends with `StopEvent`. `timeout` stops it if it runs too long (in seconds).[^huggingface-nd-unit2] ("Creating agentic workflows in LlamaIndex")
 
-## A bigger picture: the same email sorter in LangGraph
+## Build it, part C: the same idea in LangGraph
 
 The course's LangGraph chapter builds a mail assistant: read the email → is it spam? → if yes, file it away; if no, draft a reply → tell the user.[^huggingface-nd-unit2] ("Building Your First LangGraph") You have all the parts for this from [12](12-langgraph-control-flow.md): two LLM calls, one conditional edge, no loop.
 
 One thing to improve: the course finds the category by searching for the word "spam" in the LLM's text.[^huggingface-nd-unit2] ("Building Your First LangGraph") The LLM could write "this doesn't look like spam" and confuse it, so the code needs extra checks. **Structured output** ([00](00-how-llms-work.md)) with a true/false field is safer.
 
-### Try it yourself
+## When to use it
+
+Section 1 says when to choose each framework. Before that, ask whether you need one at all: a simple chain of prompts needs no framework ([01](01-workflows-vs-agents.md)). You also don't have to pick only one. LangChain tools work in smolagents, and a LlamaIndex query engine is just a function you can wrap as a tool anywhere.
+
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The manager never uses its helper | The managed agent has no description | Say what it does and what input it needs |
+| The LLM's code reaches your files | Too many imports are allowed | Allow as few as possible, and use a sandbox |
+| Search returns nonsense | Indexing and searching use different embedding models | Use the same one for both |
+| A LlamaIndex agent forgets your name | Agents don't remember without a `Context` | Pass the same `ctx` in every run |
+| A workflow step never runs | Its type hints are missing or wrong, and they *are* the connections | Check which event each step takes and returns |
+| The spam filter flags good mail | The code searches the LLM's text for "spam" | Use structured output with a true/false field |
+
+## Playbook checklist
+
+- [ ] Start with plain code. Add a **framework** once tools, memory or several agents come in.
+- [ ] Decide how much **freedom** the LLM needs, and choose the framework to match.
+- [ ] smolagents: limit the imports, set `max_steps`, and sandbox anything untrusted.
+- [ ] Give each **managed agent** a name and a clear description.
+- [ ] LlamaIndex: plan all five RAG stages, **evaluation** included.
+- [ ] Wrap a query engine as a **tool** if the agent should decide when to search.
+- [ ] Set a `timeout` and a retry limit on every workflow.
+
+## Practice
 
 1. Give the agent in A4 a third tool of your own. Does the LLM pick it at the right time? If not, improve the description.
 2. Build the email sorter twice: in LangGraph and as a LlamaIndex workflow. Which is easier to read?
 3. In the toast workflow, remove the `< 3` check and make every draft too long. What stops it now?
-
-## Common mistakes & misconceptions
-
-- **Picking a framework first.** Start with the problem. A simple chain needs no framework ([01](01-workflows-vs-agents.md)).
-- **Thinking you must pick only one.** LangChain tools work in smolagents, and a LlamaIndex query engine is just a function you can wrap as a tool anywhere.
-- **Leaving out the description of a managed agent.** The manager then can't tell when to use it.
-- **Allowing every import.** Each one gives the LLM's code more power over your machine.
-- **Mixing embedding models.** Index and search with the same one.
-- **Expecting LlamaIndex agents to remember.** They don't without a `Context`.
-- **Forgetting the type hints in a workflow.** They *are* the connections.
-
-## Key takeaways
-
-- **Plain code** for simple prompt chains. A **framework** once tools, memory and several agents come in.
-- The trade-off is **freedom vs. control**: smolagents → LlamaIndex → LangGraph.
-- **smolagents**: small, quick, actions as **code**. Limit the imports, and sandbox anything untrusted.
-- **Managed agents** keep separate memories: more focus, fewer tokens.
-- **LlamaIndex** RAG has five stages: **load, index, store, query, evaluate**.
-- Wrap a query engine as a **tool**, and you have agentic RAG.
-- **LlamaIndex workflows** connect steps through **events** and type hints, not edges.
 
 ## Sources
 

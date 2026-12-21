@@ -1,10 +1,10 @@
 # Project: A Chat App With Streaming and Saved Conversations
 
 > **In one line:** Put a web page in front of a LangGraph chatbot, show the answer while it's being written, and keep every conversation in a small database so nothing is lost on a restart.
+>
+> **Level:** Intermediate · **Read first:** [13](13-langgraph-persistence-and-human-approval.md), sections 1 (checkpointer and threads) and 7 (streaming)
 
-*Before this note:* [13 — Persistence](13-langgraph-persistence-and-human-approval.md), sections 1 (checkpointer and threads) and 7 (streaming).
-
-## Why it matters
+## The problem
 
 The bots so far ran in a script. A real chat app needs three more things:
 
@@ -51,7 +51,7 @@ flowchart LR
 
 The **backend** (the graph) knows nothing about the web page. The **frontend** (the page) knows only how to send a message and read the answer. So you can change one without touching the other.
 
-## Hands-on
+## Build it
 
 The app is a shorter version of CampusX's chatbot.[^campusx-2025-chatbot] It reads messages from the checkpointer instead of keeping a second copy in `st.session_state`.
 
@@ -174,29 +174,33 @@ With `InMemorySaver`, step 3 would show an empty sidebar.[^campusx-2025-sqlite] 
 
 > **Note:** The course's multi-conversation page has a trap. It filters tool results while *streaming*. But when it *reloads* an old chat, it treats every message that isn't from the user as the assistant's. If the bot has used a tool, raw tool output then appears in the reopened chat.[^campusx-2025-chatbot] Use the same rule in both places.
 
-### Try it yourself
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The page forgets the chat after a click | Messages sit in a normal variable, and Streamlit reruns the script | Keep them in the checkpointer, and the open `thread_id` in `st.session_state` |
+| Every user shares one conversation | They all get the same `thread_id`. An early version in the course's code uses a fixed `"thread-1"`, which is fine only for a demo[^campusx-2025-chatbot] | Create a random ID per conversation |
+| Users see each other's chats | This app has no login, so `list_threads` returns *all* conversations | Store who owns each thread and check it ([21](21-guardrails-and-human-oversight.md)) |
+| Raw tool data appears in the chat | Tool results are messages too | Show only `AIMessage`, both while streaming and when reloading |
+| Private conversations end up on GitHub | `chatbot.db` was committed | Add it to `.gitignore` |
+| The database can't keep up with many users | SQLite is one file, good for one program | Use a database server such as Postgres ([13](13-langgraph-persistence-and-human-approval.md), section 1) |
+
+Streaming doesn't make the model faster. Only the first words arrive sooner.
+
+## Playbook checklist
+
+- [ ] Stream the reply with **`stream_mode="messages"`** and show it with `st.write_stream`.
+- [ ] Keep messages in the **checkpointer** and only the open **`thread_id`** in the page.
+- [ ] Give every new chat a new `thread_id`. Reopen a chat with `get_state` and the old one.
+- [ ] Use **`SqliteSaver`** so chats survive a restart, and test that they do.
+- [ ] Show only **AI messages**, both while streaming and when reloading.
+- [ ] Add a login and owner checks before a second person uses the app.
+
+## Practice
 
 1. The sidebar shows long random IDs. Show the first words of each conversation instead. (Hint: `get_state` gives you its first message.)
 2. Add the `ToolNode` loop from [12](12-langgraph-control-flow.md), Example 5. Show "Using a tool..." while a tool runs.
 3. Long chats get expensive. Add the summary from [14](14-langgraph-state-and-messages.md), Example 1. What does the page show once old messages are deleted, and how would you keep the full history visible?
-
-## Common mistakes & misconceptions
-
-- **"Streaming makes the model faster."** Only the first words arrive sooner.
-- **Keeping chats in a normal variable.** Streamlit's next rerun erases it.
-- **The same `thread_id` for everyone.** All users would share one conversation. An early version in the course's code uses a fixed `"thread-1"`,[^campusx-2025-chatbot] which is fine only for a demo.
-- **Showing every saved thread to every user.** This app has no login, so `list_threads` returns *all* conversations. With several users, store who owns each thread and check it ([21](21-guardrails-and-human-oversight.md)).
-- **Committing `chatbot.db` to Git.** It contains people's conversations.
-- **SQLite for a large service.** It's one file, good for one program. For many users, use a database server such as Postgres ([13](13-langgraph-persistence-and-human-approval.md), section 1).
-
-## Key takeaways
-
-- **`stream_mode="messages"`** gives you the answer piece by piece. `st.write_stream` displays it.
-- Streamlit **reruns the whole script** after every action. `st.session_state` survives.
-- Keep messages in the **checkpointer** and only the open **`thread_id`** in the page.
-- New chat = new `thread_id`. Reopen a chat = `get_state` with the old one.
-- **`SqliteSaver`** keeps chats after a restart. `checkpointer.list(None)` finds all of them.
-- Show only **AI messages** to the user, both while streaming and when reloading.
 
 ## Sources
 

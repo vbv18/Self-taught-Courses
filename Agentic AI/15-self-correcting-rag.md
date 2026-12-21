@@ -1,10 +1,10 @@
 # Self-Correcting RAG: Check the Documents Before You Answer
 
 > **In one line:** Basic RAG trusts whatever it finds. Corrective RAG grades each document first, and searches the web when the documents aren't good enough.
+>
+> **Level:** Intermediate · **Read first:** [07](07-agent-memory.md) (embeddings and vector stores), [12](12-langgraph-control-flow.md) (conditional edges)
 
-*Before this note:* [07 — Agent Memory](07-agent-memory.md) (embeddings and vector stores) and [12 — Control Flow in LangGraph](12-langgraph-control-flow.md) (conditional edges).
-
-## Why it matters
+## The problem
 
 [01](01-workflows-vs-agents.md) introduced **RAG** (Retrieval-Augmented Generation): retrieve documents, then answer from them. The basic version is one straight line:
 
@@ -34,7 +34,7 @@ It has no way to notice a problem. If the search returns the wrong documents, th
 | **One step** | The text of the answer | Basic RAG |
 | **Routing** | Which source to use | "Search the documents or the graph database?" |
 | **State machine** | Which step comes next, **from the options you allow** | Corrective RAG |
-| **Agent** | Whether to search, with which words, and how many times | Agentic RAG (see [Going further](#going-further-agentic-rag)) |
+| **Agent** | Whether to search, with which words, and how many times | Agentic RAG (see [section 4](#4-agentic-rag)) |
 
 Source: [^langchain-2024-crag] (1:32–2:13)
 
@@ -56,9 +56,35 @@ The video's version differs a little from the paper:
 
 Source: [^langchain-2024-crag] (3:09–4:57)
 
-### 4. Flow engineering
+### 4. Agentic RAG
 
-**Flow engineering** means designing the steps before writing prompts. Spend ten minutes drawing the flow and noting **how each step changes the state**.[^langchain-2024-crag] (2:51; 8:16) After that, the code is mostly filling in functions.
+*This section follows Unit 2 of the Hugging Face Agents Course.*[^huggingface-nd-unit2] ("Building Agentic RAG Systems")
+
+Corrective RAG still follows paths you drew. In **agentic RAG**, search is simply a **tool**. The agent decides whether to use it, reads the results, and may search again with better words.
+
+**Analogy:** Basic RAG is a vending machine: one button, one item. An agent is a librarian who asks what you mean, checks two shelves and comes back with the right book.
+
+Basic RAG has two limits. It searches only **once**, and it looks for text that resembles **the user's exact question**. An agent can get past both:
+
+| Strategy | What the agent does | Example: "Plan a luxury superhero party" |
+|---|---|---|
+| **Query reformulation** | Rewrites the question as a good search | "luxury superhero party decoration ideas" |
+| **Query decomposition** | Splits one question into several | Search decoration, music and catering separately |
+| **Query expansion** | Tries several wordings of the same thing | "hero theme gala", "comic costume ball" |
+| **Multi-step retrieval** | Uses one result to choose the next search | Finds a DJ's name, then searches for their prices |
+| **Reranking** | Scores the results again with a slower, more accurate model (a **cross-encoder** reads question and document *together*) | Moves the best three ideas to the top |
+| **Source integration** | Combines several places | Your own files + the web |
+| **Result validation** | Checks the results before using them | What corrective RAG does |
+
+Source: [^huggingface-nd-unit2] ("Building Agentic RAG Systems")
+
+Two ways to search work well together: by **meaning** (embeddings, [07](07-agent-memory.md)) and by **matching words** (for example **BM25**). Word matching is good at names and codes, such as "invoice 4711".
+
+More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works.[^huggingface-nd-unit2] ("Building Agentic RAG Systems") To build it, wrap your search as a tool: in LangGraph ([12](12-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([19](19-smolagents-and-llamaindex.md)).
+
+## How it works
+
+The work starts with **flow engineering**, which means designing the steps before writing prompts. Spend ten minutes drawing the flow and noting **how each step changes the state**.[^langchain-2024-crag] (2:51; 8:16) After that, the code is mostly filling in functions.
 
 ```mermaid
 flowchart LR
@@ -76,7 +102,7 @@ flowchart LR
 | `web_search` | `search_query` | Adds to `documents` |
 | `generate` | `question`, `documents` | `answer` |
 
-## Examples / hands-on
+## Build it
 
 The video indexes three blog posts in **Chroma** (a vector database) with OpenAI embeddings, and searches the web with **Tavily** (a search service for AI apps).[^langchain-2024-crag] (5:22; 7:30) To keep this version short, both are replaced by simple stand-ins. Swap in real ones later: the graph stays the same.
 
@@ -165,54 +191,39 @@ print(result["answer"])
 
 > **Note:** The video searches the web when a document is graded irrelevant.[^langchain-2024-crag] (7:30) If the search finds **no** documents, nothing is graded, so that rule alone would go straight to answering. The code above also checks for an empty list.
 
-### Try it yourself
+## When to use it
+
+| Use | When | Avoid when |
+|---|---|---|
+| **Basic RAG** | Your documents nearly always hold the answer | Wrong documents often come back |
+| **Corrective RAG** | Search quality varies and a wrong answer is costly | You can't afford one grading call per document |
+| **Agentic RAG** | Questions need several searches or sources | You need predictable cost and steps |
+
+Corrective RAG is closer to a workflow than to an agent, because the LLM only chooses between paths you drew ([01](01-workflows-vs-agents.md)).
+
+## Failure modes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| A confident answer from the wrong documents | Nothing checks what the search returned | Grade each document and drop the irrelevant ones |
+| Your code can't act on "It's somewhat related" | The grader answers in free text | Ask for a fixed yes/no with structured output |
+| Answers are slow and expensive | One grading call runs per document | Use a small, cheap model for grading |
+| Web results miss the point | The user's chat message was used as the query | Rewrite the question first |
+| No documents found, yet the LLM still answers | An empty list has nothing to grade | Treat "nothing found" like "nothing relevant" |
+
+## Playbook checklist
+
+- [ ] Draw the flow first: list the steps and how each one changes the state.
+- [ ] Grade documents with **structured output**, then decide in plain code.
+- [ ] Handle the **empty result** as well as the bad one.
+- [ ] Rewrite the question before a web search.
+- [ ] Pick the grading model by cost, not only by quality.
+- [ ] Give the agent a **fallback** if search is a tool it controls.
+
+## Practice
 
 1. Change `decide` to follow the **paper's** rule: search the web only if **no** document is relevant.
 2. Add a check after `generate`: does the answer really follow from the documents? If not, try again. (Remember the limit from [12](12-langgraph-control-flow.md).)
-
-## Going further: agentic RAG
-
-*This section follows Unit 2 of the Hugging Face Agents Course.*[^huggingface-nd-unit2] ("Building Agentic RAG Systems")
-
-Corrective RAG still follows paths you drew. In **agentic RAG**, search is simply a **tool**. The agent decides whether to use it, reads the results, and may search again with better words.
-
-**Analogy:** Basic RAG is a vending machine: one button, one item. An agent is a librarian who asks what you mean, checks two shelves and comes back with the right book.
-
-Basic RAG has two limits. It searches only **once**, and it looks for text that resembles **the user's exact question**. An agent can get past both:
-
-| Strategy | What the agent does | Example: "Plan a luxury superhero party" |
-|---|---|---|
-| **Query reformulation** | Rewrites the question as a good search | "luxury superhero party decoration ideas" |
-| **Query decomposition** | Splits one question into several | Search decoration, music and catering separately |
-| **Query expansion** | Tries several wordings of the same thing | "hero theme gala", "comic costume ball" |
-| **Multi-step retrieval** | Uses one result to choose the next search | Finds a DJ's name, then searches for their prices |
-| **Reranking** | Scores the results again with a slower, more accurate model (a **cross-encoder** reads question and document *together*) | Moves the best three ideas to the top |
-| **Source integration** | Combines several places | Your own files + the web |
-| **Result validation** | Checks the results before using them | What corrective RAG does above |
-
-Source: [^huggingface-nd-unit2] ("Building Agentic RAG Systems")
-
-Two ways to search work well together: by **meaning** (embeddings, [07](07-agent-memory.md)) and by **matching words** (for example **BM25**). Word matching is good at names and codes, such as "invoice 4711".
-
-More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works.[^huggingface-nd-unit2] ("Building Agentic RAG Systems") To build it, wrap your search as a tool: in LangGraph ([12](12-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([19](19-smolagents-and-llamaindex.md)).
-
-## Common mistakes & misconceptions
-
-- **"More documents are always better."** Irrelevant ones distract the LLM. Dropping them helps.
-- **Asking the grader for free text.** "It's somewhat related" is hard to code against. Use a fixed yes/no.
-- **Ignoring the cost.** One grading call per document adds time and money. A small, cheap model is often enough for grading.
-- **Using the user's words as the web query.** Chat questions and good search queries look different, so rewrite first.
-- **Calling this an agent.** The LLM chooses between paths you drew. It's closer to a workflow ([01](01-workflows-vs-agents.md)).
-
-## Key takeaways
-
-- **Basic RAG** is a straight line and can't notice bad documents.
-- **Corrective RAG:** retrieve → grade → answer, or search the web first.
-- A **state machine** lets the LLM choose, but only among the paths you allow.
-- **Design the flow first**: list the steps and how each one changes the state.
-- **Grade with structured output**, then decide in plain code.
-- Handle the **empty result** as well as the bad one.
-- In **agentic RAG**, search is a tool: the agent can rewrite, split and repeat its searches.
 
 ## Sources
 
