@@ -2,7 +2,7 @@
 
 > **In one line:** A coding agent can solve many problems by trying again and again, if you give it a clear goal, the right tools and a safe place to work.
 
-*Before this note:* [03 — Autonomous Agents and Tool Design](03-autonomous-agents-and-tool-design.md) (tools in a loop) and [12 — Guardrails and Human Oversight](12-guardrails-and-human-oversight.md).
+*Before this note:* [03 — Autonomous Agents and Tool Design](03-agent-loop.md) (tools in a loop) and [21 — Guardrails and Human Oversight](21-guardrails-and-human-oversight.md).
 
 ## Why it matters
 
@@ -42,7 +42,7 @@ By default, coding agents **ask your approval for almost every command**. This i
 
 - **Analogy:** Letting a robot vacuum run while you're out. It gets far more done, but first you pick the valuables up off the floor.
 
-Why it's dangerous: an agent's most powerful tool is "run this command in the **shell**" (the text interface that controls a computer). A rogue agent can do **anything you could do** there. It might simply decide badly, or fall for **prompt injection** ([note 12](12-guardrails-and-human-oversight.md)). Willison quotes Solomon Hykes: *"An AI agent is an LLM wrecking its environment in a loop."*
+Why it's dangerous: an agent's most powerful tool is "run this command in the **shell**" (the text interface that controls a computer). A rogue agent can do **anything you could do** there. It might simply decide badly, or fall for **prompt injection** ([chapter 21](21-guardrails-and-human-oversight.md)). Willison quotes Solomon Hykes: *"An AI agent is an LLM wrecking its environment in a loop."*
 
 **Three main risks:**
 
@@ -66,7 +66,7 @@ Why it's dangerous: an agent's most powerful tool is "run this command in the **
 
 ### 4. Pick the right tools
 
-**Think in shell commands.** You can add tools through **MCP** ([note 06](06-agent-tool-use.md)), but Willison usually finds commands more productive, because coding agents are very good at running them.
+**Think in shell commands.** You can add tools through **MCP** ([chapter 04](04-agent-tool-use.md)), but Willison usually finds commands more productive, because coding agents are very good at running them.
 
 **Document them in `AGENTS.md`,** a file of instructions that coding agents read. One example is often enough. His was for `shot-scraper`, his screenshot tool:
 

@@ -2,7 +2,7 @@
 
 > **In one line:** An agent's short-term memory is whatever fits in its prompt. Its long-term memory is an outside database of **embeddings** (number lists that capture meaning), searched quickly for the most similar items.
 
-*Before this note:* [04 — Agent Architecture and Planning](04-agent-architecture-and-planning.md).
+*Before this note:* [02 — Agent Architecture and Planning](02-agent-architecture.md).
 
 ## Why it matters
 
@@ -76,7 +76,7 @@ The video splits these into two familiar types. A human analogy:
 - **Short-term memory** is information about the **current session**. *Human:* "I'm shooting a video on this topic and must finish before my 4 pm meeting." *Agent:* the resume parser's output for this run.
 - **Long-term memory** is information that persists **across sessions**. *Human:* where I live, where my parents live, what my job is. *Agent:* the guardrail "never send an offer letter without asking", or the user's preferences.
 
-The memory component also does **state tracking**: what's done and what's still left ([04](04-agent-architecture-and-planning.md)). [10](10-langchain-vs-langgraph.md) shows how LangGraph stores this state.
+The memory component also does **state tracking**: what's done and what's still left ([02](02-agent-architecture.md)). [11](11-langchain-vs-langgraph.md) shows how LangGraph stores this state.
 
 ### 4. The technology: embeddings and vector stores
 
@@ -148,7 +148,7 @@ flowchart LR
 4. The LLM responds or acts.
 5. Important new information is **embedded and saved** back into long-term memory.
 
-For a full working example of agent memory, see the **Generative Agents** case study in [07](07-agent-case-studies-and-challenges.md). It adds a **memory stream**, scoring by **recency, importance and relevance**, and **reflection**.
+For a full working example of agent memory, see the **Generative Agents** case study in [24](24-agent-case-studies-and-challenges.md). It adds a **memory stream**, scoring by **recency, importance and relevance**, and **reflection**.
 
 ## Letting the agent manage its own memory
 
@@ -171,14 +171,14 @@ How one message is handled:
 **Design tips from the videos:**
 - **Don't load everything, and don't load too little.** Too many memories distract the LLM. Too few leave out the one that matters. Searching by meaning and taking the top few (one video uses 10) is the middle way.
 - **Allow updates.** People change their minds. Let the agent overwrite a memory, not only add new ones.
-- **Save small, stable facts.** "Is learning Python" is worth keeping, "is tired today" isn't. Put one fact in each memory, and first check that it isn't already there ([19](19-long-term-memory-agent.md), section 2, shows how).
+- **Save small, stable facts.** "Is learning Python" is worth keeping, "is tired today" isn't. Put one fact in each memory, and first check that it isn't already there ([16](16-long-term-memory-agent.md), section 2, shows how).
 - **Save the date** with each memory. "A trip next week" means nothing a month later.
 - **Your code chooses the user, never the LLM.** Otherwise one user could reach another's memories.
 - **Test it.** Run sample conversations and check that at least the expected number of memories is saved.
 
-To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md), sections 4 and 5. [19](19-long-term-memory-agent.md) builds an agent that keeps facts (semantic memory) and your instructions (procedural memory) apart.
+To build this in Python, see [13](13-langgraph-persistence-and-human-approval.md), sections 4 and 5. [16](16-long-term-memory-agent.md) builds an agent that keeps facts (semantic memory) and your instructions (procedural memory) apart.
 
-> **Memory can also improve reasoning.** The coding-contest agent in [07](07-agent-case-studies-and-challenges.md) recalls similar *solved* problems as examples. The paper calls this **episodic** memory.
+> **Memory can also improve reasoning.** The coding-contest agent in [24](24-agent-case-studies-and-challenges.md) recalls similar *solved* problems as examples. The paper calls this **episodic** memory.
 
 ## Common mistakes & misconceptions
 

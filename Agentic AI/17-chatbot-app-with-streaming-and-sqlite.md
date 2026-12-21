@@ -2,7 +2,7 @@
 
 > **In one line:** Put a web page in front of a LangGraph chatbot, show the answer while it's being written, and keep every conversation in a small database so nothing is lost on a restart.
 
-*Before this note:* [15 — Persistence](15-langgraph-persistence-and-human-approval.md), sections 1 (checkpointer and threads) and 7 (streaming).
+*Before this note:* [13 — Persistence](13-langgraph-persistence-and-human-approval.md), sections 1 (checkpointer and threads) and 7 (streaming).
 
 ## Why it matters
 
@@ -93,7 +93,7 @@ def list_threads():
     return list(found)
 ```
 
-- `check_same_thread=False` is needed because Streamlit works with several Python threads ([15](15-langgraph-persistence-and-human-approval.md), section 1).
+- `check_same_thread=False` is needed because Streamlit works with several Python threads ([13](13-langgraph-persistence-and-human-approval.md), section 1).
 - One conversation has **many** checkpoints. The dictionary keeps each thread ID once, and in order. The course's code uses a `set`, which also removes repeats but **loses the order**.
 - `chat_node` still calls plain `llm.invoke`. LangGraph can stream the tokens anyway.
 
@@ -178,17 +178,17 @@ With `InMemorySaver`, step 3 would show an empty sidebar.
 ### Try it yourself
 
 1. The sidebar shows long random IDs. Show the first words of each conversation instead. (Hint: `get_state` gives you its first message.)
-2. Add the `ToolNode` loop from [14](14-langgraph-control-flow.md), Example 5. Show "Using a tool..." while a tool runs.
-3. Long chats get expensive. Add the summary from [18](18-langgraph-state-and-messages.md), Example 1. What does the page show once old messages are deleted, and how would you keep the full history visible?
+2. Add the `ToolNode` loop from [12](12-langgraph-control-flow.md), Example 5. Show "Using a tool..." while a tool runs.
+3. Long chats get expensive. Add the summary from [14](14-langgraph-state-and-messages.md), Example 1. What does the page show once old messages are deleted, and how would you keep the full history visible?
 
 ## Common mistakes & misconceptions
 
 - **"Streaming makes the model faster."** Only the first words arrive sooner.
 - **Keeping chats in a normal variable.** Streamlit's next rerun erases it.
 - **The same `thread_id` for everyone.** All users would share one conversation. An early version in the videos' code uses a fixed `"thread-1"`, which is fine only for a demo.
-- **Showing every saved thread to every user.** This app has no login, so `list_threads` returns *all* conversations. With several users, store who owns each thread and check it ([12](12-guardrails-and-human-oversight.md)).
+- **Showing every saved thread to every user.** This app has no login, so `list_threads` returns *all* conversations. With several users, store who owns each thread and check it ([21](21-guardrails-and-human-oversight.md)).
 - **Committing `chatbot.db` to Git.** It contains people's conversations.
-- **SQLite for a large service.** It's one file, good for one program. For many users, use a database server such as Postgres ([15](15-langgraph-persistence-and-human-approval.md), section 1).
+- **SQLite for a large service.** It's one file, good for one program. For many users, use a database server such as Postgres ([13](13-langgraph-persistence-and-human-approval.md), section 1).
 
 ## Key takeaways
 

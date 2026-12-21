@@ -2,7 +2,7 @@
 
 > **In one line:** To evaluate an agent, **list the ways it can fail** (bad plans, broken tools, wasted effort) and **measure how often each failure happens**. In production, keep doing it in a loop, using real traces as tests.
 
-*Before this note:* [04 — Architecture and Planning](04-agent-architecture-and-planning.md) and [06 — Tool Use](06-agent-tool-use.md). An agent succeeds through its **planner** and its **tools**, so it fails through them too.
+*Before this note:* [09 — Architecture and Planning](09-planning.md) and [04 — Tool Use](04-agent-tool-use.md). An agent succeeds through its **planner** and its **tools**, so it fails through them too.
 
 ## Why it matters
 
@@ -62,7 +62,7 @@ The agent is **convinced it finished when it didn't**.
 
 - **Example:** asked to assign **50 people to 30 hotel rooms**, the agent assigns only **40** and insists the task is done.
 
-This is why you can't fully trust an agent's own "done" signal (see reflection in [04](04-agent-architecture-and-planning.md)).
+This is why you can't fully trust an agent's own "done" signal (see reflection in [10](10-reflection.md)).
 
 ### 2. Tool failures
 
@@ -71,7 +71,7 @@ Here the **right tool was used**, but **something about the tool itself went wro
 | Failure | Example |
 |---|---|
 | **Tool gives wrong output** | An image captioner describes the image wrongly. An SQL generator writes a wrong query. |
-| **Translation errors** | The agent plans in high-level natural language, and the **translator** that turns steps into commands gets one wrong ([04](04-agent-architecture-and-planning.md), planning granularity) |
+| **Translation errors** | The agent plans in high-level natural language, and the **translator** that turns steps into commands gets one wrong ([09](09-planning.md), planning granularity) |
 | **Missing tools** | The agent keeps failing in one area because it **lacks a tool** it needs |
 
 **How to handle them:**
@@ -181,7 +181,7 @@ while True:
     criteria = refine_prompt(criteria, disagreements)         # step 4
 ```
 
-LangChain's **Align Evals** feature turns this into a repeatable workflow. *(This links back to ChemCrow in [07](07-agent-case-studies-and-challenges.md): an uncalibrated LLM judge rated two systems equal while experts saw a big gap.)*
+LangChain's **Align Evals** feature turns this into a repeatable workflow. *(This links back to ChemCrow in [24](24-agent-case-studies-and-challenges.md): an uncalibrated LLM judge rated two systems equal while experts saw a big gap.)*
 
 ### Enriched traces: a data flywheel
 

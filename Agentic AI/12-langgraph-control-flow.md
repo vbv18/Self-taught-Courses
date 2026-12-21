@@ -2,13 +2,13 @@
 
 > **In one line:** Write each step as a Python function, then draw arrows between the functions. The arrows alone decide whether steps run in a line, side by side, by choice or in a loop.
 
-*Before this note:* [02 — Workflow Patterns](02-workflow-patterns.md) (the patterns you'll build here), [10 — LangChain vs. LangGraph](10-langchain-vs-langgraph.md) (why LangGraph exists) and [11 — Writing Effective Tools](11-writing-effective-tools.md) (for the last section).
+*Before this note:* [08 — Workflow Patterns](08-workflow-patterns.md) (the patterns you'll build here), [11 — LangChain vs. LangGraph](11-langchain-vs-langgraph.md) (why LangGraph exists) and [06 — Writing Effective Tools](06-writing-effective-tools.md) (for the last section).
 
 ## Why it matters
 
-Notes [02](02-workflow-patterns.md) and [04](04-agent-architecture-and-planning.md) explain four basic control flows. (**Control flow** means the order in which steps run.) This note builds each one in working Python, then combines two of them into a chatbot that uses tools.
+Notes [08](08-workflow-patterns.md) and [09](09-planning.md) explain four basic control flows. (**Control flow** means the order in which steps run.) This note builds each one in working Python, then combines two of them into a chatbot that uses tools.
 
-| Control flow | Question it answers | Pattern from [02](02-workflow-patterns.md) | Main LangGraph feature |
+| Control flow | Question it answers | Pattern from [08](08-workflow-patterns.md) | Main LangGraph feature |
 |---|---|---|---|
 | **Sequential** | What comes next? | Prompt chaining | `add_edge` |
 | **Parallel** | What can run at the same time? | Parallelization | Several edges from one node, plus a **reducer** |
@@ -49,7 +49,7 @@ This one graph has all four flows: steps in a **line**, three checks in **parall
 
 **Analogy:** A shared notebook passed from desk to desk. Each person reads it, adds their part and passes it on.
 
-You define it first, usually as a **`TypedDict`**: a Python dictionary where you declare the keys and their types. A Pydantic model (a class that checks data types) also works. [18](18-langgraph-state-and-messages.md) compares them.
+You define it first, usually as a **`TypedDict`**: a Python dictionary where you declare the keys and their types. A Pydantic model (a class that checks data types) also works. [14](14-langgraph-state-and-messages.md) compares them.
 
 ```python
 from typing import TypedDict
@@ -298,7 +298,7 @@ InvalidUpdateError: At key 'runs': Can receive only one value per step.
 
 **Now with LLMs: the essay grader.** Three LLM calls judge one essay on different points. It needs two more ideas:
 
-1. **Structured output.** You need a number to calculate an average. Asked in plain text, an LLM may sometimes write "seven" instead of `7`. A schema fixes the format ([02](02-workflow-patterns.md), section 2).
+1. **Structured output.** You need a number to calculate an average. Asked in plain text, an LLM may sometimes write "seven" instead of `7`. A schema fixes the format ([00](00-how-llms-work.md), section 10).
 2. **A reducer.** Three nodes write to the same `individual_scores` list at the same moment.
 
 ```python
@@ -380,7 +380,7 @@ print(graph.compile().invoke({"steps": []}))      # {'steps': ['b', 'c', 'b2', '
 
 > **Checked on LangGraph 1.3.3:** with two separate edges (`b2 → d` and `c → d`), `d` runs **twice**: once after `c`, and again after `b2`.
 
-If you don't know the number of branches in advance, use `Send` ([18](18-langgraph-state-and-messages.md), section 7).
+If you don't know the number of branches in advance, use `Send` ([14](14-langgraph-state-and-messages.md), section 7).
 
 ### Example 3. Conditional: choose one path
 
@@ -617,7 +617,7 @@ print(result["evaluation"])      # check this: it may have stopped at the limit
 **Good practice from the video:**
 - Use a **different model for each role**: a strong writer to generate, a careful judge to evaluate. The demo uses similar models only to keep things simple.
 - **Spell out the evaluation criteria.** The clearer they are, the better the final result.
-- In a real product, add a **human approval** step before posting ([12](12-guardrails-and-human-oversight.md)).
+- In a real product, add a **human approval** step before posting ([21](21-guardrails-and-human-oversight.md)).
 
 > **Two small changes from the video's code:** its router returns `"approved"` even when it stops at the limit, which hides a rejected tweet. Here it returns `stop`/`retry`, and you check `evaluation` at the end.
 >
@@ -696,7 +696,7 @@ result = chatbot.invoke({"messages": [HumanMessage(question)]})
 print(result["messages"][-1].content)
 ```
 
-The tools follow the rules from [11](11-writing-effective-tools.md), which explains **why** these names, types and messages are clear. In the video, the stock tool calls the **Alpha Vantage** API (you need your own free key), and search uses LangChain's ready-made `DuckDuckGoSearchRun`.
+The tools follow the rules from [06](06-writing-effective-tools.md), which explains **why** these names, types and messages are clear. In the video, the stock tool calls the **Alpha Vantage** API (you need your own free key), and search uses LangChain's ready-made `DuckDuckGoSearchRun`.
 
 **Why must `tools` go back to `chat_node`?** The video first connects `tools` to `END`. Two things go wrong:
 
@@ -713,7 +713,7 @@ With the edge going back, the LLM sees the result and chooses its next step:
 | 4 | `tools` | Returns `11388.0` |
 | 5 | `chat_node` | Has everything, so it writes the final answer → `END` |
 
-This is the **agent loop** from [03](03-autonomous-agents-and-tool-design.md). You drew the graph, but the **LLM decides** at run time how many rounds to make and which tool to use.
+This is the **agent loop** from [03](03-agent-loop.md). You drew the graph, but the **LLM decides** at run time how many rounds to make and which tool to use.
 
 **Practical tips:**
 - **Trace it.** In **LangSmith** (a tool that records each step) you can see every LLM call, tool call and `tools_condition` decision.
@@ -816,7 +816,7 @@ def short_memory_chat(state: ChatState):
     return {"messages": [llm_with_tools.invoke(recent)]}
 ```
 
-You could also delete old messages, or summarize them instead of dropping them. [18](18-langgraph-state-and-messages.md) shows how.
+You could also delete old messages, or summarize them instead of dropping them. [14](14-langgraph-state-and-messages.md) shows how.
 
 > **Checked with langchain-core 1.9.5:** `start_on="human"` stops the cut from landing between a tool request and its result. But if one question leads to more messages than the limit, the **question itself is cut** and the LLM gets almost nothing. Set the limit well above your longest tool loop.
 
@@ -833,7 +833,7 @@ You could also delete old messages, or summarize them instead of dropping them. 
 
 1. Add `score: int`. Use structured output, so you always get a number.
 2. A counter that goes up each round, and a limit that the router checks.
-3. Write it with `@tool`, add it to `tools`, and use the checklist in [11](11-writing-effective-tools.md).
+3. Write it with `@tool`, add it to `tools`, and use the checklist in [06](06-writing-effective-tools.md).
 
 </details>
 
@@ -874,7 +874,7 @@ Real workflows **mix** them, like the essay site in section 1.
 - Every loop needs **a goal and a limit**.
 - A tool-using agent is a **condition plus a loop**: `chat_node` ⇄ `ToolNode`, with `tools_condition` deciding when to stop.
 - You can **customize that loop**: force a first tool, return a result directly, fix the answer format, or trim the messages.
-- *Next:* [15](15-langgraph-persistence-and-human-approval.md) gives this chatbot a memory and an approval step. [18](18-langgraph-state-and-messages.md) goes deeper into the state.
+- *Next:* [13](13-langgraph-persistence-and-human-approval.md) gives this chatbot a memory and an approval step. [14](14-langgraph-state-and-messages.md) goes deeper into the state.
 
 ## Sources
 

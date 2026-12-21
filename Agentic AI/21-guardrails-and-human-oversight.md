@@ -2,7 +2,7 @@
 
 > **In one line:** Guardrails are safety checks around an agent. Use several layers of them, and let a human step in when the agent is stuck or the action is risky.
 
-*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (controlling autonomy) and [06 — Agent Tool Use](06-agent-tool-use.md) (read-only vs. write actions).
+*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (controlling autonomy) and [04 — Agent Tool Use](04-agent-tool-use.md) (read-only vs. write actions).
 
 ## Why it matters
 
@@ -99,7 +99,7 @@ The guide gives **two main triggers**:
 
 - **Analogy:** A trainee at a bank. They ask for help when stuck, and large transfers always need a manager's signature. As trust grows, they need fewer signatures.
 
-This matters most **early on**. It shows you where the agent fails, uncovers edge cases and feeds your evals ([note 08](08-agent-failure-modes-and-evaluation.md)). For the idea of pausing a graph for a human, see [note 10](10-langchain-vs-langgraph.md). For the code, see [note 15](15-langgraph-persistence-and-human-approval.md). [Note 16](16-customer-support-agent.md) pauses only for risky tools.
+This matters most **early on**. It shows you where the agent fails, uncovers edge cases and feeds your evals ([chapter 20](20-agent-failure-modes-and-evaluation.md)). For the idea of pausing a graph for a human, see [chapter 11](11-langchain-vs-langgraph.md). For the code, see [chapter 13](13-langgraph-persistence-and-human-approval.md). [Chapter 22](22-customer-support-agent.md) pauses only for risky tools.
 
 ### 7. Give each user access only to their own data
 
@@ -159,7 +159,7 @@ A handler can do three things: **label** new data with its owner, **filter** wha
 
 You tell the server about this file in its settings, `langgraph.json`. The video then replaces the toy token list with **Supabase**, a real login service. On the server, only the `authenticate` function changes.
 
-> **Tools need the same care.** A tool should take the user's ID from the login, never from the LLM. See [16](16-customer-support-agent.md).
+> **Tools need the same care.** A tool should take the user's ID from the login, never from the LLM. See [22](22-customer-support-agent.md).
 
 ## How it works
 

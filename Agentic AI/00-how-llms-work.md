@@ -150,7 +150,7 @@ while True:
 
 The basic principle (predict the next token) **hasn't changed since GPT-2**. What improved is **scaling** the networks and making attention work over **longer and longer sequences**.
 
-**Context length** is the **maximum number of tokens an LLM can process at once**: its maximum attention span. *(This is the "short-term memory" limit in [05](05-agent-memory.md).)*
+**Context length** is the **maximum number of tokens an LLM can process at once**: its maximum attention span. *(This is the "short-term memory" limit in [07](07-agent-memory.md).)*
 
 ### 6. Why prompting matters
 
@@ -253,6 +253,30 @@ You are a helpful AI assistant named SmolLM, trained by Hugging Face
 ```
 
 It loops over the messages and wraps each one in `<|im_start|>role … <|im_end|>`. It also adds a default system message if none was given.
+
+### 10. Structured output: replies that code can use
+
+**Make the router's answer reliable: structured output.** The code above hopes the LLM replies with exactly one word. It might reply "I think it's a refund." **Structured output** is an API feature that makes the model answer in a fixed format you define, called a **schema**.
+
+- **Analogy:** A form with tick boxes instead of a blank page.
+
+```python
+import enum
+from pydantic import BaseModel      # Pydantic: a Python library for defining data formats
+
+class Category(enum.Enum):          # enum: a fixed list of allowed values
+    WEATHER = "weather"
+    SCIENCE = "science"
+    UNKNOWN = "unknown"             # a safe choice when nothing fits
+
+class RoutingDecision(BaseModel):
+    category: Category
+    reasoning: str                  # why it chose this; useful when debugging
+```
+
+*(From Schmid's article.)* You pass `RoutingDecision` to the API as the response schema. Two ideas to copy:
+- **Include an `unknown` category**, so unclear questions aren't forced into the wrong one. His example then asks the user to try again.
+- **Ask for the reasoning**, so you can see why a query went the wrong way.
 
 ## Examples / hands-on
 

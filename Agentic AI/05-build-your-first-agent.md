@@ -2,7 +2,7 @@
 
 > **In one line:** An agent repeats **Think → Act → Observe** until the goal is met. In code, that means: the LLM writes an action as text, you **stop** generation, **parse** the action, **run** the tool and **append the result** as an observation. Then you repeat.
 
-*Before this note:* [00 — How LLMs Work](00-how-llms-work.md) (messages, system prompts), [04 — ReAct](04-agent-architecture-and-planning.md) and [06 — Tools as text](06-agent-tool-use.md). This is the **hands-on** note: you build an agent from scratch, then with a library.
+*Before this note:* [00 — How LLMs Work](00-how-llms-work.md) (messages, system prompts), [03 — ReAct](03-agent-loop.md) and [04 — Tools as text](04-agent-tool-use.md). This is the **hands-on** note: you build an agent from scratch, then with a library.
 
 ## Why it matters
 
@@ -14,65 +14,6 @@ Notes 01–08 explain agents in theory. Building one from scratch shows what eve
 After that, libraries such as `smolagents`, `LangGraph` and `LlamaIndex` are just doing this tedious work for you.
 
 ## Core concepts
-
-### 1. The Thought → Action → Observation cycle
-
-| Step | What happens | Who does it |
-|---|---|---|
-| **Thought** | Decide what the next step should be | The LLM |
-| **Action** | Call a tool with arguments | The LLM *writes* the call, the agent code *runs* it |
-| **Observation** | Reflect on the tool's response | The result is added to the prompt, and the LLM reads it |
-
-It works like a **`while` loop**: it keeps going **until the agent's objective is met**.
-
-```mermaid
-flowchart LR
-    Q([User query]) --> T[Thought<br/>LLM reasons]
-    T --> A[Action<br/>tool call]
-    A --> O[Observation<br/>tool result added to prompt]
-    O --> T
-    T -->|goal met| F([Final answer])
-```
-
-**The rules live in the system prompt.** In many frameworks, the system message defines:
-1. The **agent's behavior**.
-2. The **tools** it can use (described as text, see [06](06-agent-tool-use.md)).
-3. The **Thought-Action-Observation cycle** itself: the format the LLM must follow.
-
-### 2. Walkthrough: Alfred, the weather agent
-
-User: *"What's the current weather in New York?"* Alfred has a `get_weather` tool.
-
-1. **Thought:** *"The user needs current weather for New York. I have a tool that fetches weather data. First, I need to call the weather API."*
-2. **Action:** Alfred writes a JSON command:
-   ```json
-   {"action": "get_weather", "action_input": {"location": "New York"}}
-   ```
-3. **Observation:** the tool returns *"Current weather in New York: partly cloudy, 15°C, 60% humidity."* This is **added to the prompt** as real-world feedback.
-4. **Updated thought:** *"Now that I have the weather data, I can compile an answer."*
-5. **Final action:** *"Final answer: The current weather in New York is partly cloudy with a temperature of 15°C and 60% humidity."*
-
-What this shows:
-- **It's a loop.** If the observation had been an error or incomplete, Alfred would go round again and correct course.
-- **Tools go beyond static knowledge.** Alfred gets **real-time data**.
-- **Dynamic adaptation.** Each observation feeds the next thought.
-
-### 3. Thoughts: the agent's inner monologue
-
-**Thoughts** are the agent's internal reasoning and planning. The LLM analyzes what's in its prompt, **breaks problems into steps**, reflects and adjusts its plan.
-
-| Type of thought | Example |
-|---|---|
-| Planning | "I need to break this into three steps: 1) gather data, 2) analyze trends, 3) generate report" |
-| Analysis | "Based on the error message, the issue is the database connection parameters" |
-| Decision making | "Given the user's budget, I should recommend the mid-tier option" |
-| Problem solving | "To optimize this code, I should first profile it to find bottlenecks" |
-| Memory integration | "The user said they prefer Python, so I'll give Python examples" |
-| Self-reflection | "My last approach didn't work, I should try a different strategy" |
-| Goal setting | "First, I need to establish the acceptance criteria" |
-| Prioritization | "The security vulnerability comes before new features" |
-
-*(CoT vs. ReAct and "thinking" models are covered in [04](04-agent-architecture-and-planning.md).)*
 
 ### 4. Actions: how an agent acts
 
@@ -138,24 +79,7 @@ print(final_answer)
 | **Easier debugging** | Code syntax errors are clear and easy to spot |
 | **Direct integration** | Can call libraries and APIs directly for complex work |
 
-⚠️ **Security:** running code an LLM wrote can be dangerous, from **prompt injection** (malicious instructions hidden in inputs) to **harmful code**. Use frameworks with built-in safeguards (the course recommends `smolagents`) and **sandboxes** ([03](03-autonomous-agents-and-tool-design.md), [08](08-agent-failure-modes-and-evaluation.md)). Code agents also follow stop-and-parse: the code block has clear edges, and the final answer is printed.
-
-### 5. Observations: feedback from the environment
-
-**Observations** are how an agent **sees the results of its actions**. They are signals from the environment, a kind of **tool log**. In this phase the agent:
-- **Collects feedback:** did the action succeed?
-- **Appends results:** adds the information to its context (its **memory**, at the end of the prompt).
-- **Adapts:** uses the updated context for the next thought.
-
-| Type | Examples |
-|---|---|
-| System feedback | Error messages, success notices, status codes |
-| Data changes | Database updates, file changes, state changes |
-| Environmental data | Sensor readings, system metrics, resource usage |
-| Response analysis | API responses, query results, computation outputs |
-| Time-based events | Deadlines reached, scheduled tasks completed |
-
-**The framework's job after each action:** ① **parse** the action → ② **execute** it → ③ **append** the result as an *Observation*.
+⚠️ **Security:** running code an LLM wrote can be dangerous, from **prompt injection** (malicious instructions hidden in inputs) to **harmful code**. Use frameworks with built-in safeguards (the course recommends `smolagents`) and **sandboxes** ([03](03-agent-loop.md), [20](20-agent-failure-modes-and-evaluation.md)). Code agents also follow stop-and-parse: the code block has clear edges, and the final answer is printed.
 
 ## Examples / hands-on
 
@@ -263,7 +187,7 @@ That's one full cycle. A real agent **wraps steps 4–5 in a loop**: parse the J
 
 ### Lab 2: your first agent with `smolagents`
 
-**`smolagents`** is Hugging Face's lightweight agent library ([20](20-smolagents-and-llamaindex.md) covers it in depth). It focuses on **code agents** (`CodeAgent`): actions are code blocks, and observations are the results of running them. Under the hood it runs **the same think → act → observe cycle** as Lab 1.
+**`smolagents`** is Hugging Face's lightweight agent library ([19](19-smolagents-and-llamaindex.md) covers it in depth). It focuses on **code agents** (`CodeAgent`): actions are code blocks, and observations are the results of running them. Under the hood it runs **the same think → act → observe cycle** as Lab 1.
 
 **Setup:**
 1. **Duplicate** the template Space `agents-course/First_agent_template` (a **Space** is a hosted app on Hugging Face; duplicating it gives you your own copy).
@@ -329,7 +253,7 @@ GradioUI(agent).launch()           # simple web chat interface
 | `CodeAgent` | The agent: runs the think → code → observe loop |
 | `InferenceClientModel` | The LLM "brain", called through the serverless API |
 | `tools=[...]` | The tool inventory. **`final_answer` must stay**: it's how the agent ends the loop. |
-| `max_steps=6` | A **stopping condition** so it can't loop forever ([03](03-autonomous-agents-and-tool-design.md)) |
+| `max_steps=6` | A **stopping condition** so it can't loop forever ([03](03-agent-loop.md)) |
 | `prompts.yaml` | The **system prompt**, stored separately so it's easy to change and reuse |
 | `GradioUI` | A chat web page, so you can share your agent on a Space |
 

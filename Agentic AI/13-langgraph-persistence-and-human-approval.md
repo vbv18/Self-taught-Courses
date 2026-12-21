@@ -2,11 +2,11 @@
 
 > **In one line:** Save the graph's state after every step, and you get four abilities: remember a chat, pause for a human, go back in time, and recover after a crash. Add a second storage box, and the agent also remembers users across chats.
 
-*Before this note:* [14 — Control Flow in LangGraph](14-langgraph-control-flow.md) (you need the tool loop from Example 5). [05 — Agent Memory](05-agent-memory.md) and [12 — Guardrails](12-guardrails-and-human-oversight.md) explain the ideas behind it.
+*Before this note:* [12 — Control Flow in LangGraph](12-langgraph-control-flow.md) (you need the tool loop from Example 5). [07 — Agent Memory](07-agent-memory.md) and [21 — Guardrails](21-guardrails-and-human-oversight.md) explain the ideas behind it.
 
 ## Why it matters
 
-The chatbot in [14](14-langgraph-control-flow.md) forgets everything when `invoke` ends. It also runs any tool the LLM asks for, without checking with you. Both problems have the same fix: **persistence**, which means saving the state somewhere so it outlives one run.
+The chatbot in [12](12-langgraph-control-flow.md) forgets everything when `invoke` ends. It also runs any tool the LLM asks for, without checking with you. Both problems have the same fix: **persistence**, which means saving the state somewhere so it outlives one run.
 
 | You want to... | LangGraph feature | Section |
 |---|---|---|
@@ -20,7 +20,7 @@ The chatbot in [14](14-langgraph-control-flow.md) forgets everything when `invok
 
 ## Core concepts
 
-All examples use this small math agent. It's the tool loop from [14](14-langgraph-control-flow.md), wrapped in a function so you can reuse it. `MessagesState` is a ready-made state with one key, `messages`, that uses the `add_messages` reducer.
+All examples use this small math agent. It's the tool loop from [12](12-langgraph-control-flow.md), wrapped in a function so you can reuse it. `MessagesState` is a ready-made state with one key, `messages`, that uses the `add_messages` reducer.
 
 ```python
 from langchain_core.messages import HumanMessage
@@ -98,7 +98,7 @@ ask("Add 3 and 4", saved_chat)
 print(ask("Multiply that by 2", saved_chat))      # "that" = 7, even if you restart in between
 ```
 
-`check_same_thread=False` lets Python use the connection from several threads of the program. (Those are Python's threads, not chat threads.) To build a full chat app on top of this, see [21](21-chatbot-app-with-streaming-and-sqlite.md).
+`check_same_thread=False` lets Python use the connection from several threads of the program. (Those are Python's threads, not chat threads.) To build a full chat app on top of this, see [17](17-chatbot-app-with-streaming-and-sqlite.md).
 
 **For many users: Postgres.** SQLite is one file. **Postgres** is a database server that many programs can use at once. The easiest way to try it is **Docker**, a tool that runs a program in its own isolated box, so you don't have to install it. Describe the box in `docker-compose.yml`, then start it with `docker compose up -d`:
 
@@ -200,7 +200,7 @@ There are five common reasons to pause:
 | **Approve an action** | "May I buy 10 shares?" |
 | **Review and edit** | The agent drafts an email. You fix a sentence, then it's sent. |
 | **Clear up an unclear request** | "Book a flight to Paris." "Which date?" |
-| **Escalate** | The agent can't or shouldn't decide, so a person takes over ([12](12-guardrails-and-human-oversight.md)) |
+| **Escalate** | The agent can't or shouldn't decide, so a person takes over ([21](21-guardrails-and-human-oversight.md)) |
 | **Debug** | Stop before a step that goes wrong, and look at the state |
 
 The playlist shows three ways, from oldest to newest:
@@ -269,7 +269,7 @@ The course's version checks with `if`, so it handles only one pause per turn. Wi
 
 > **Important: on resume, the paused node runs again from its first line.** Anything the node did *before* the pause happens a second time.
 >
-> **Checked on LangGraph 1.3.3:** if the LLM asks for a safe tool and an interrupting tool **in the same turn**, `ToolNode` runs both, pauses, then runs the safe one **again** on resume. So put `interrupt()` first in a tool, and keep risky tools in their own node ([16](16-customer-support-agent.md) does this).
+> **Checked on LangGraph 1.3.3:** if the LLM asks for a safe tool and an interrupting tool **in the same turn**, `ToolNode` runs both, pauses, then runs the safe one **again** on resume. So put `interrupt()` first in a tool, and keep risky tools in their own node ([22](22-customer-support-agent.md) does this).
 
 #### Static: `interrupt_before` and `interrupt_after`
 
@@ -286,7 +286,7 @@ result = agent.invoke(None, config)                      # None = "no new input,
 print(result["messages"][-1].content)
 ```
 
-While it's paused you can also **edit the state**. The coding-contest agent in [07](07-agent-case-studies-and-challenges.md) uses this to let a person drop in a hint:
+While it's paused you can also **edit the state**. The coding-contest agent in [24](24-agent-case-studies-and-challenges.md) uses this to let a person drop in a hint:
 
 ```python
 agent.update_state(config, {"messages": [HumanMessage("Hint: check the edge cases.")]})
@@ -294,7 +294,7 @@ agent.update_state(config, {"messages": [HumanMessage("Hint: check the edge case
 
 > Add a hint like this only after the tools have run (`interrupt_after=["tools"]`). Many chat APIs reject a tool request that isn't followed by its result.
 
-To **replace** a message instead of adding one, send the new text with the old message's ID. `add_messages` then overwrites it ([18](18-langgraph-state-and-messages.md), section 4).
+To **replace** a message instead of adding one, send the new text with the old message's ID. `add_messages` then overwrites it ([14](14-langgraph-state-and-messages.md), section 4).
 
 You can also choose the pause for a single run, without compiling again: `agent.invoke(inputs, config, interrupt_before=["tools"])`.
 
@@ -480,7 +480,7 @@ with PostgresStore.from_conn_string(DB_URI) as store:
     memory_agent = graph.compile(checkpointer=InMemorySaver(), store=store)
 ```
 
-For a bigger version with a user profile, a to-do list and saved instructions, see [19](19-long-term-memory-agent.md).
+For a bigger version with a user profile, a to-do list and saved instructions, see [16](16-long-term-memory-agent.md).
 
 > Saving a wrong "fact" affects every future chat. The functional-API video therefore asks for approval (section 2) before each memory is written.
 
@@ -491,7 +491,7 @@ After many chats there are too many memories for one prompt. There are two ways 
 - **Too many** memories in the prompt: the useful one is buried, and the rest distract the LLM.
 - **Too few**: the one you needed is missing.
 
-**Semantic search** finds memories by **meaning**, using embeddings ([05](05-agent-memory.md), section 4). You then take the closest few.
+**Semantic search** finds memories by **meaning**, using embeddings ([07](07-agent-memory.md), section 4). You then take the closest few.
 
 **Analogy:** Ask a librarian for "something about feeling lonely". They don't look for the word "lonely" in titles. They know which books fit.
 
@@ -570,7 +570,7 @@ print(result[-1].content)
 
 A normal `while` loop, no nodes, no edges. On resume, `math_agent` starts from the top, but the first `call_llm` is **not** paid for again: its saved result is reused.
 
-| | Graph API ([14](14-langgraph-control-flow.md)) | Functional API |
+| | Graph API ([12](12-langgraph-control-flow.md)) | Functional API |
 |---|---|---|
 | You write | State, nodes, edges | Ordinary Python (`if`, `while`) |
 | You can draw it | Yes | No fixed graph to draw |
@@ -609,7 +609,7 @@ for piece, info in agent.stream(question, config, stream_mode="messages"):
 ```
 
 - Pass a **list** of modes, such as `["updates", "messages"]`, and you get `(mode, data)` pairs.
-- For a web page that shows the tokens as they arrive, see [21](21-chatbot-app-with-streaming-and-sqlite.md).
+- For a web page that shows the tokens as they arrive, see [17](17-chatbot-app-with-streaming-and-sqlite.md).
 - When the graph pauses for a human, the `"updates"` stream contains an `__interrupt__` entry. That's your signal to show the question.
 
 > **Older code** gets tokens with `astream_events`, which reports every event inside the graph. It still works, but `stream_mode="messages"` is simpler. The academy notebook says this mode only exists on LangGraph's server. In LangGraph 1.3.3 it works locally too.
@@ -623,7 +623,7 @@ for piece, info in agent.stream(question, config, stream_mode="messages"):
 - **Using `InMemorySaver` in production.** Every restart erases it.
 - **Approving by default.** Continue only on a clear "yes". A typo must never buy something.
 - **Sending the input again after a crash.** That starts a new run in the same thread. Use `invoke(None, config)` to carry on.
-- **Pausing at every step.** People stop reading and click "yes". Pause only for risky actions ([16](16-customer-support-agent.md)).
+- **Pausing at every step.** People stop reading and click "yes". Pause only for risky actions ([22](22-customer-support-agent.md)).
 - **Believing time travel undoes real actions.** It rewinds the *state*. A sent email stays sent, and a replay may send it again.
 
 ## Key takeaways

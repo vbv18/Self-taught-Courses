@@ -2,11 +2,11 @@
 
 > **In one line:** **smolagents** is a tiny library for agents that act by writing code. **LlamaIndex** is a big toolkit for agents that work with your documents. **LangGraph** gives you the most control over the steps.
 
-*Before this note:* [09 — Build Your First Agent](09-build-your-first-agent.md) (code agents and your first `CodeAgent`) and [10 — LangChain vs. LangGraph](10-langchain-vs-langgraph.md). For the LlamaIndex half, [05](05-agent-memory.md) explains embeddings and vector stores.
+*Before this note:* [05 — Build Your First Agent](05-build-your-first-agent.md) (code agents and your first `CodeAgent`) and [11 — LangChain vs. LangGraph](11-langchain-vs-langgraph.md). For the LlamaIndex half, [07](07-agent-memory.md) explains embeddings and vector stores.
 
 ## Why it matters
 
-You can build an agent with plain code ([09](09-build-your-first-agent.md), Lab 1). For a simple chain of prompts, that's often the best choice: no hidden layers, and you understand everything. A **framework** starts to pay off when the LLM calls functions, or when several agents work together. Then you need six things, and a framework brings them ready-made:
+You can build an agent with plain code ([05](05-build-your-first-agent.md), Lab 1). For a simple chain of prompts, that's often the best choice: no hidden layers, and you understand everything. A **framework** starts to pay off when the LLM calls functions, or when several agents work together. Then you need six things, and a framework brings them ready-made:
 
 1. An **LLM engine**: the connection to the model.
 2. A **list of tools**.
@@ -21,7 +21,7 @@ You can build an agent with plain code ([09](09-build-your-first-agent.md), Lab 
 
 **Analogy:** Getting dinner. smolagents is a campfire: light and quick to set up. LlamaIndex is a kitchen with a huge pantry. LangGraph is a restaurant line, where every plate takes a planned route.
 
-| | **smolagents** | **LlamaIndex** | **LangGraph** ([14](14-langgraph-control-flow.md)) |
+| | **smolagents** | **LlamaIndex** | **LangGraph** ([12](12-langgraph-control-flow.md)) |
 |---|---|---|---|
 | Made by | Hugging Face | LlamaIndex | LangChain |
 | Main idea | The agent writes **Python code** as its action | Agents **over your data** | A **graph** of steps you design |
@@ -46,7 +46,7 @@ A code agent sits at the free end, because it can call several tools in one step
 
 ### A1. Why write actions as code?
 
-[09](09-build-your-first-agent.md) introduced code agents. Here's the difference in practice. The task is "search for three things".
+[05](05-build-your-first-agent.md) introduced code agents. Here's the difference in practice. The task is "search for three things".
 
 With **JSON** actions, the agent takes three turns:
 
@@ -88,7 +88,7 @@ An error doesn't stop the agent. It's saved in the memory, and the LLM sees it i
 
 ### A3. Two ways to define a tool
 
-A tool needs a **name**, a **description**, **input types with descriptions** and an **output type**. Good ones matter as much here as anywhere ([11](11-writing-effective-tools.md)).
+A tool needs a **name**, a **description**, **input types with descriptions** and an **output type**. Good ones matter as much here as anywhere ([06](06-writing-effective-tools.md)).
 
 **The short way: `@tool`.** smolagents reads everything from the function. The `Args:` part is required.
 
@@ -138,7 +138,7 @@ print(ideas(query="superhero music"))
 | Another user on the Hugging Face Hub | `load_tool("user/tool-name", trust_remote_code=True)` |
 | A Space (hosted app) | `Tool.from_space(...)` |
 | LangChain | `Tool.from_langchain(...)` |
-| An MCP server ([06](06-agent-tool-use.md)) | `ToolCollection.from_mcp(...)` |
+| An MCP server ([04](04-agent-tool-use.md)) | `ToolCollection.from_mcp(...)` |
 
 > ⚠️ `trust_remote_code=True` runs **someone else's code on your computer**. Read it first. To share your own tool, use `my_tool.push_to_hub("you/my-tool")`.
 
@@ -158,7 +158,7 @@ print(agent.run("Plan a superhero party: menu and music."))
 
 By default the agent's code may import only a short list of safe modules, such as `math` and `datetime`. Everything else must be allowed by name. Add as few as possible: allowing `os`, for example, opens your files to it.
 
-> These limits help, but a program that runs on your own machine isn't fully locked away. For untrusted input, run the code in a sandbox ([13](13-designing-agentic-loops.md)). smolagents has an `executor_type` setting for this, with options such as `"docker"`.
+> These limits help, but a program that runs on your own machine isn't fully locked away. For untrusted input, run the code in a sandbox ([23](23-designing-agentic-loops.md)). smolagents has an `executor_type` setting for this, with options such as `"docker"`.
 
 **Other models:** `TransformersModel` (runs on your machine), `LiteLLMModel` (many providers), `OpenAIServerModel` (any service that copies OpenAI's API) and `AzureOpenAIServerModel`.
 
@@ -166,7 +166,7 @@ By default the agent's code may import only a short list of safe modules, such a
 
 The course's example asks one agent to find all Batman filming locations, compute travel times to them, find supercar factories and draw a map. One agent's memory quickly fills with web pages, which makes it slower and more expensive.
 
-The fix is the **manager pattern** from [02](02-workflow-patterns.md): give the web browsing to a second agent. Each has its **own memory**, so the manager sees only the helper's final report. That means better focus and fewer tokens.
+The fix is the **manager pattern** from [18](18-multi-agent-systems.md): give the web browsing to a second agent. Each has its **own memory**, so the manager sees only the helper's final report. That means better focus and fewer tokens.
 
 **Analogy:** You send a researcher to the library. You want their one-page summary, not every book they opened.
 
@@ -195,7 +195,7 @@ print(manager.run("Plan a superhero party: menu and music."))
 ```
 
 - Give the **manager** the stronger model. It does the thinking.
-- **`final_answer_checks`** work like the evaluator in [02](02-workflow-patterns.md). The course has a second LLM look at the finished map and reply PASS or FAIL.
+- **`final_answer_checks`** work like the evaluator in [08](08-workflow-patterns.md). The course has a second LLM look at the finished map and reply PASS or FAIL.
 
 > **Checked on smolagents 1.26.0:** a check function now receives **three** arguments: the answer, the memory and the agent. The course's version has two and fails with an error.
 
@@ -206,13 +206,13 @@ Some models understand images as well as text (**VLMs**, vision-language models)
 1. **At the start:** `agent.run("Who is in this picture?", images=[image])`.
 2. **While working:** a **step callback**, a function you pass in that runs after every step. It takes a screenshot of the browser and attaches it to the step (`step.observations_images`). The agent then sees the page as you would.
 
-Images use many tokens, so the callback also removes older screenshots. [07](07-agent-case-studies-and-challenges.md) shows the same idea in WebVoyager.
+Images use many tokens, so the callback also removes older screenshots. [24](24-agent-case-studies-and-challenges.md) shows the same idea in WebVoyager.
 
 > **A bug in the course's code:** `save_screenshot` loops over the old steps but checks the *current* step inside the loop, so old screenshots are never removed. Check the loop variable (`step_logs`) instead.
 
 ### A7. See what it did
 
-An agent that runs 15 steps is hard to debug from its answer alone. smolagents can send a **trace**, a record of every step, through the **OpenTelemetry** standard to tools such as Langfuse. See [08](08-agent-failure-modes-and-evaluation.md) for how traces are used.
+An agent that runs 15 steps is hard to debug from its answer alone. smolagents can send a **trace**, a record of every step, through the **OpenTelemetry** standard to tools such as Langfuse. See [20](20-agent-failure-modes-and-evaluation.md) for how traces are used.
 
 ---
 
@@ -228,7 +228,7 @@ pip install llama-index-llms-huggingface-api llama-index-embeddings-huggingface 
 
 ### B1. RAG in five stages
 
-**RAG** means finding relevant text first, then answering from it ([17](17-self-correcting-rag.md)).
+**RAG** means finding relevant text first, then answering from it ([15](15-self-correcting-rag.md)).
 
 **Analogy:** Setting up a library. Buy the books (load), write catalog cards (index), put everything on shelves (store), answer visitors' questions (query), and ask whether the answers were any good (evaluate).
 
@@ -284,7 +284,7 @@ You can turn the index into three things:
 | `compact` (default) | Like `refine`, but joins nodes first | Fewer |
 | `tree_summarize` | Summarize groups, then summarize the summaries | Good for detailed answers |
 
-**Three questions for evaluation:** Is the answer supported by the documents (**faithfulness**)? Does it fit the question (**relevancy**)? Is it right (**correctness**)? The evaluators use an LLM to judge, so treat their scores with care ([08](08-agent-failure-modes-and-evaluation.md)).
+**Three questions for evaluation:** Is the answer supported by the documents (**faithfulness**)? Does it fit the question (**relevancy**)? Is it right (**correctness**)? The evaluators use an LLM to judge, so treat their scores with care ([20](20-agent-failure-modes-and-evaluation.md)).
 
 ### B2. Tools and agents
 
@@ -320,12 +320,12 @@ async def main():
     print(await agent.run("What's my name?", ctx=ctx))         # knows it, because of ctx
 ```
 
-- **Without `ctx`, every run starts from zero.** It plays the role of `thread_id` in [15](15-langgraph-persistence-and-human-approval.md).
+- **Without `ctx`, every run starts from zero.** It plays the role of `thread_id` in [13](13-langgraph-persistence-and-human-approval.md).
 - LlamaIndex is **async**: `await` means "wait for this, and let other work continue meanwhile". In a notebook you can `await` directly. In a script, call `asyncio.run(main())`.
 
-This is **agentic RAG**: the agent decides *whether* to search, and may use another tool instead ([17](17-self-correcting-rag.md)).
+This is **agentic RAG**: the agent decides *whether* to search, and may use another tool instead ([15](15-self-correcting-rag.md)).
 
-**Several agents:** pass a list to `AgentWorkflow(agents=[...], root_agent="calculator")`. The root agent gets the message first. One agent is active at a time, and it can **hand off** to another, based on their names and descriptions. That's the swarm pattern from [02](02-workflow-patterns.md).
+**Several agents:** pass a list to `AgentWorkflow(agents=[...], root_agent="calculator")`. The root agent gets the message first. One agent is active at a time, and it can **hand off** to another, based on their names and descriptions. That's the swarm pattern from [18](18-multi-agent-systems.md).
 
 ### B3. Workflows: steps that react to events
 
@@ -377,9 +377,9 @@ Every workflow begins with `StartEvent` and ends with `StopEvent`. `timeout` sto
 
 ## A bigger picture: the same email sorter in LangGraph
 
-The course's LangGraph chapter builds a mail assistant: read the email → is it spam? → if yes, file it away; if no, draft a reply → tell the user. You have all the parts for this from [14](14-langgraph-control-flow.md): two LLM calls, one conditional edge, no loop.
+The course's LangGraph chapter builds a mail assistant: read the email → is it spam? → if yes, file it away; if no, draft a reply → tell the user. You have all the parts for this from [12](12-langgraph-control-flow.md): two LLM calls, one conditional edge, no loop.
 
-One thing to improve: the course finds the category by searching for the word "spam" in the LLM's text. The LLM could write "this doesn't look like spam" and confuse it, so the code needs extra checks. **Structured output** ([02](02-workflow-patterns.md)) with a true/false field is safer.
+One thing to improve: the course finds the category by searching for the word "spam" in the LLM's text. The LLM could write "this doesn't look like spam" and confuse it, so the code needs extra checks. **Structured output** ([00](00-how-llms-work.md)) with a true/false field is safer.
 
 ### Try it yourself
 

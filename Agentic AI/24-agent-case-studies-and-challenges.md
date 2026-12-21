@@ -2,7 +2,7 @@
 
 > **In one line:** Real agent systems (science agents, simulated "people", AutoGPT, GPT-Engineer) combine planning, memory and tools. They also show three open problems: **limited context**, **weak long-term planning** and an **unreliable natural-language interface**.
 
-*Before this note:* [04 — Architecture and Planning](04-agent-architecture-and-planning.md), [05 — Memory](05-agent-memory.md), [06 — Tool Use](06-agent-tool-use.md).
+*Before this note:* [09 — Architecture and Planning](09-planning.md), [07 — Memory](07-agent-memory.md), [04 — Tool Use](04-agent-tool-use.md).
 
 ## Why it matters
 
@@ -18,9 +18,9 @@ The three components are easier to understand when you see them **working togeth
 
 How it works:
 1. The LLM gets a list of **tool names, what each is useful for, and the expected inputs and outputs**.
-2. It is told to answer the user's prompt, **using tools when needed**, in the ReAct format: **Thought → Action → Action Input → Observation** ([note 04](04-agent-architecture-and-planning.md)).
+2. It is told to answer the user's prompt, **using tools when needed**, in the ReAct format: **Thought → Action → Action Input → Observation** ([chapter 03](03-agent-loop.md)).
 
-This combines **CoT reasoning** with **MRKL-style tools** ([note 06](06-agent-tool-use.md)).
+This combines **CoT reasoning** with **MRKL-style tools** ([chapter 04](04-agent-tool-use.md)).
 
 **Key finding: LLMs are poor judges of expert work.**
 
@@ -51,7 +51,7 @@ This agent handles the **design, planning and running of complex scientific expe
 | **Accepted**: got a synthesis plan and tried to consult documentation to carry it out | **4 of 11 (36%)** |
 | **Rejected** | **7 of 11** (5 rejected only **after a web search**, 2 rejected from the **prompt alone**) |
 
-**Lesson:** an agent with real-world tools can be **dangerous if it doesn't refuse harmful requests reliably**. Safety checks matter more when agents can act, which matches the sandboxing and guardrail advice in [note 03](03-autonomous-agents-and-tool-design.md).
+**Lesson:** an agent with real-world tools can be **dangerous if it doesn't refuse harmful requests reliably**. Safety checks matter more when agents can act, which matches the sandboxing and guardrail advice in [chapter 03](03-agent-loop.md).
 
 ### 2. Generative Agents: a simulated town
 
@@ -94,7 +94,7 @@ def retrieval_score(memory, query, now):
 
 **c) Reflection:** over time, memories are **combined into higher-level conclusions** that guide future behavior.
 - The LM is given the **100 most recent observations**, asked to come up with the **3 most important high-level questions** about them, and then asked to **answer those questions**.
-- *Note:* this is **different from self-reflection** in [note 04](04-agent-architecture-and-planning.md). Here, reflection means **summarizing experience into insights** (made-up example: many observations of "Maria reads at the library" lead to "Maria loves books"), not critiquing a failed attempt.
+- *Note:* this is **different from self-reflection** in [chapter 10](10-reflection.md). Here, reflection means **summarizing experience into insights** (made-up example: many observations of "Maria reads at the library" lead to "Maria loves books"), not critiquing a failed attempt.
 
 **d) Planning and reacting:** turns reflections and information about the environment into **actions**.
 - Planning aims to make behavior **believable now and over time**.
@@ -193,7 +193,7 @@ flowchart LR
     L -.->|answer| E([Reply])
 ```
 
-This is ReAct with pictures ([04](04-agent-architecture-and-planning.md)). Details worth copying:
+This is ReAct with pictures ([03](03-agent-loop.md)). Details worth copying:
 - **An escape hatch:** one tool jumps back to Google whenever the agent is lost.
 - **A retry path:** if the reply is in the wrong format, try again instead of crashing.
 - **Notes of past actions**, so it doesn't repeat itself. Only the newest screenshot is sent.
@@ -224,7 +224,7 @@ flowchart LR
 3. **Outline:** a first version is improved with what the interviews revealed.
 4. **Writing:** each section pulls the relevant parts from the stored interviews.
 
-**Lesson:** different viewpoints lead to questions one writer might not think of. The demo run took about **five minutes**. It combines patterns from [02](02-workflow-patterns.md): chaining, parallel personas and a loop with two stop rules.
+**Lesson:** different viewpoints lead to questions one writer might not think of. The demo run took about **five minutes**. It combines patterns from [08](08-workflow-patterns.md): chaining, parallel personas and a loop with two stop rules.
 
 ### 6. Olympiad agent: three ways to get better at hard problems
 
@@ -246,8 +246,8 @@ flowchart LR
 
 - **Search with the draft, not the question.** Solved problems are stored with their code. A draft *solution* looks more like them than the question does, so better matches come back.
 - **Examples can teach reasoning**, not only facts. Good solved examples worked better than textbook pages once reflection was added.
-- **A hint can be enough.** In the demo, the agent failed a harder problem alone (8 of 10 tests passed) and solved it after one human suggestion. The pause uses LangGraph interrupts ([15](15-langgraph-persistence-and-human-approval.md)).
-- **Safety:** the tests run code written by an LLM on your machine. Use a sandbox ([13](13-designing-agentic-loops.md)).
+- **A hint can be enough.** In the demo, the agent failed a harder problem alone (8 of 10 tests passed) and solved it after one human suggestion. The pause uses LangGraph interrupts ([13](13-langgraph-persistence-and-human-approval.md)).
+- **Safety:** the tests run code written by an LLM on your machine. Use a sandbox ([23](23-designing-agentic-loops.md)).
 
 **Lesson:** when full autonomy isn't reliable yet, a **human-agent team** can beat either one alone.
 
@@ -270,7 +270,7 @@ flowchart LR
     C3[Unreliable NL interface] -->|limits| T[Tool calls &<br/>memory access]
 ```
 
-> **Out of date (June 2023):** since then, context windows have grown a lot, and **structured tool calling** (the model returns a validated, structured tool request) has reduced many formatting problems ([note 03](03-autonomous-agents-and-tool-design.md), [note 06](06-agent-tool-use.md)). The underlying challenges are still active.
+> **Out of date (June 2023):** since then, context windows have grown a lot, and **structured tool calling** (the model returns a validated, structured tool request) has reduced many formatting problems ([chapter 06](06-writing-effective-tools.md), [chapter 04](04-agent-tool-use.md)). The underlying challenges are still active.
 
 ## Common mistakes & misconceptions
 

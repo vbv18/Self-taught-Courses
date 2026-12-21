@@ -2,7 +2,7 @@
 
 > **In one line:** Tool use lets an LLM do what it can't do alone (math, live data, running code, calling other AI models) by **choosing a tool, filling in its arguments and using the result**. Research has done this through routing, fine-tuning, function calling and LLM-led planning.
 
-*Before this note:* [04 — Agent Architecture and Planning](04-agent-architecture-and-planning.md). For **how to design** tools well (clear names, formats, poka-yoke), see [03 — Autonomous Agents and Tool Design](03-autonomous-agents-and-tool-design.md), then [11 — Writing Effective Tools](11-writing-effective-tools.md) for the details.
+*Before this note:* [02 — Agent Architecture and Planning](02-agent-architecture.md). For **how to design** tools well (clear names, formats, poka-yoke), see [06 — Autonomous Agents and Tool Design](06-writing-effective-tools.md), then [06 — Writing Effective Tools](06-writing-effective-tools.md) for the details.
 
 ## Why it matters
 
@@ -14,7 +14,7 @@ This note covers the **main approaches to giving LLMs tools**, from early resear
 
 ## Core concepts
 
-### 1. What tools do, and the main kinds
+### What tools do, and the main kinds
 
 A system doesn't *need* tools to be an agent. But on its own, a model can usually do **only one kind of action**: an LLM writes text, an image generator makes images. Tools make an agent **far more capable**.
 
@@ -22,7 +22,7 @@ Tools do two jobs:
 - **Perceive the environment** → **read-only actions** (look things up).
 - **Act on the environment** → **write actions** (change things).
 
-The set of tools an agent has is its **tool inventory**. More tools mean more abilities, but also make it **harder for the model to understand and use them all well** (see section 7).
+The set of tools an agent has is its **tool inventory**. More tools mean more abilities, but also make it **harder for the model to understand and use them all well** (see [Tool selection](#tool-selection-choosing-the-tool-inventory)).
 
 - **Analogy:** A new employee's access badge. Read-only access lets them look at the files. Write access lets them change or delete things, so you think harder before giving it.
 
@@ -34,7 +34,7 @@ Chip Huyen sorts tools into **three categories**:
 | **Capability extension** | Makes up for the model's built-in weaknesses | Calculator, calendar, timezone/unit converter, translator, **code interpreter**, text-to-image model, image captioner, transcription, OCR |
 | **Write actions** | Change things in the world | Edit or delete a database table, reply to an email, start a bank transfer |
 
-**OpenAI's guide sorts tools in a similar way:** **data** tools (get information), **action** tools (change something) and **orchestration** tools, where **another agent is used as a tool**, such as a refund agent or a research agent ([02](02-workflow-patterns.md), multi-agent pattern). Two more tips from it:
+**OpenAI's guide sorts tools in a similar way:** **data** tools (get information), **action** tools (change something) and **orchestration** tools, where **another agent is used as a tool**, such as a refund agent or a research agent ([18](18-multi-agent-systems.md), multi-agent pattern). Two more tips from it:
 - **No API?** Some older systems have none. A **computer-use model** can operate them through the screen, as a person would.
 - **Define each tool once and reuse it.** Well-documented, tested tools can be shared by many agents, which avoids duplicates.
 
@@ -69,14 +69,14 @@ But giving AI the power to change things is risky. *"Just as you shouldn't give 
 
 > **Sidebar: agents and security.** AI can cause harm without a physical body: manipulating markets, stealing copyrighted work, violating privacy, reinforcing bias, spreading misinformation. These risks are real and must be taken seriously. But Huyen argues this doesn't mean AI should *never* act in the real world. With good enough security, we may trust autonomous AI as we trust machines in other fields. And humans fail too.
 
-### 2. MRKL: a router plus expert modules
+### MRKL: a router plus expert modules
 
 **MRKL** ("Modular Reasoning, Knowledge and Language") is a **neuro-symbolic** design. It mixes **neural** parts (deep-learning models) with **symbolic** parts (exact, rule-based programs).
 
 - It has a set of **"expert" modules**, such as a calculator, a currency converter or a weather API.
 - A general-purpose LLM acts as a **router**: it sends each question to the best expert.
 
-- **Analogy:** A hospital front desk (the LLM) that sends you to the right specialist (the expert modules), like the routing pattern in [note 02](02-workflow-patterns.md).
+- **Analogy:** A hospital front desk (the LLM) that sends you to the right specialist (the expert modules), like the routing pattern in [chapter 08](08-workflow-patterns.md).
 
 ```mermaid
 flowchart LR
@@ -91,19 +91,7 @@ flowchart LR
 
 **Takeaway:** a tool can be perfectly reliable, but the agent still has to **know *when* to use it and *how*** (which arguments to pass). That depends on the LLM's ability.
 
-### 3. TALM and Toolformer: teaching a model to call APIs by fine-tuning
-
-**TALM** (Tool Augmented Language Models) and **Toolformer** **fine-tune** a language model so it learns to call external **tool APIs** on its own.
-
-- **How the training data is built:** the system tries **inserting API calls** into normal text. A call is **kept in the training data only if it improves the model's output** (for example, it makes the next words easier to predict correctly).
-- **Analogy:** A student who tries using a calculator on each homework problem and keeps the habit only where it actually helped them get the answer right.
-
-```text
-Made-up illustration:  The Eiffel Tower is 330 meters tall, about [Calculator(330 * 3.28) → 1082] 1082 feet.
-           ^ kept in training data, because the API result helped produce the right number
-```
-
-### 4. ChatGPT plugins and function calling: tool use in products
+### ChatGPT plugins and function calling: tool use in products
 
 These were practical examples of LLMs with tools:
 - **ChatGPT plugins:** tools provided by **other developers**.
@@ -120,7 +108,7 @@ tools = [{"name": "get_weather",
 # Your code runs get_weather("Tokyo") and returns the result to the model.
 ```
 
-This is the same mechanism as the **tool use block** in [note 03](03-autonomous-agents-and-tool-design.md).
+This is the same mechanism as the **tool use block** in [chapter 03](03-agent-loop.md).
 
 #### Under the hood: tools are just text in the prompt (Hugging Face course)
 
@@ -245,16 +233,16 @@ else:
 
 > **Bug in the article:** Schmid's code has one star, `*function_call.args`. That passes the argument's *name* (`"location"`) instead of its value (`"London"`). His placeholder function ignores its input, so the mistake doesn't show. Use `**`.
 
-**Tip:** always have the system **report the parameter values it uses for each function call**, and **check them**. Wrong values are a common, quiet failure (see [08](08-agent-failure-modes-and-evaluation.md)).
+**Tip:** always have the system **report the parameter values it uses for each function call**, and **check them**. Wrong values are a common, quiet failure (see [20](20-agent-failure-modes-and-evaluation.md)).
 
-> **Out of date:** the article is from June 2023. **ChatGPT plugins have since been retired** (2024). **Function calling / tool use** is now a standard feature across major LLM APIs, and open standards such as **MCP** ([note 01](01-workflows-vs-agents.md)) now connect models to third-party tools.
+> **Out of date:** the article is from June 2023. **ChatGPT plugins have since been retired** (2024). **Function calling / tool use** is now a standard feature across major LLM APIs, and open standards such as **MCP** ([chapter 01](01-workflows-vs-agents.md)) now connect models to third-party tools.
 
-### 5. HuggingGPT: an LLM that manages other AI models
+### HuggingGPT: an LLM that manages other AI models
 
 **HuggingGPT** uses **ChatGPT as a task planner**. It picks AI models from the **HuggingFace** platform (a large public library of AI models) based on their descriptions, runs them and summarizes the results.
 
 - **Analogy:** A film producer who doesn't do the camera work, sound or effects themselves. They break the film into jobs, hire specialists, gather their work and present the final cut.
-- This is the **orchestrator-workers** pattern from [note 02](02-workflow-patterns.md), with AI models as the workers.
+- This is the **orchestrator-workers** pattern from [chapter 08](08-workflow-patterns.md), with AI models as the workers.
 
 ```mermaid
 flowchart LR
@@ -285,7 +273,7 @@ flowchart LR
 - **Long context:** it needs a **long context window** to handle complicated task content.
 - **Stability:** both the LLM's outputs and the external model services can be unreliable.
 
-### 6. API-Bank: measuring how well LLMs use tools
+### API-Bank: measuring how well LLMs use tools
 
 **API-Bank** is a **benchmark** (a standard test) for tool-augmented LLMs. It contains:
 - **53** commonly used API tools: search engines, a calculator, a calendar, smart-home control, health-data management and more.
@@ -309,7 +297,7 @@ At each step, the LLM is tested on three decisions:
 
 - **Analogy:** a driving test. Level 1: drive a car with the controls explained. Level 2: find the right car in a garage and work out its controls. Level 3: plan and drive a multi-stop road trip.
 
-### 7. Tool selection: choosing the tool inventory
+### Tool selection: choosing the tool inventory
 
 Which tools to give an agent depends on the **environment**, the **task** and **the AI model** powering it. There is **no foolproof guide**. Research uses very different inventory sizes:
 
@@ -374,7 +362,7 @@ flowchart LR
 - **Ignoring cost and speed.** Orchestrating many models (HuggingGPT) means many calls. It is slow and needs a long context.
 - **Testing only Level 1.** Real users ask Level-3 questions that need retrieval *and* planning.
 - **"More tools = better agent."** Extra tools make choosing harder and take up context. Use ablation studies to cut tools that don't help.
-- **Giving write access too easily.** Read-only tools are low risk. Write actions (deleting data, sending money) need trust, security and often human approval. See [12](12-guardrails-and-human-oversight.md) for rating each tool's risk.
+- **Giving write access too easily.** Read-only tools are low risk. Write actions (deleting data, sending money) need trust, security and often human approval. See [21](21-guardrails-and-human-oversight.md) for rating each tool's risk.
 - **Assuming valid function names mean correct calls.** APIs may guarantee real function names, but not correct parameter values. Log and check them.
 
 ## Key takeaways

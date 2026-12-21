@@ -2,7 +2,7 @@
 
 > **In one line:** A tool is used by a model that reads, guesses and sometimes gets things wrong, so its name, inputs, description, results and error messages must all tell the agent clearly what to do next.
 
-*Before this note:* [03 — Autonomous Agents and Tool Design](03-autonomous-agents-and-tool-design.md) (why tool definitions are prompts), [06 — Agent Tool Use](06-agent-tool-use.md) (how function calling works) and [08 — Failure Modes and Evaluation](08-agent-failure-modes-and-evaluation.md).
+*Before this note:* [03 — Autonomous Agents and Tool Design](03-agent-loop.md) (why tool definitions are prompts), [04 — Agent Tool Use](04-agent-tool-use.md) (how function calling works) and [20 — Failure Modes and Evaluation](20-agent-failure-modes-and-evaluation.md).
 
 ## Why it matters
 
@@ -12,7 +12,62 @@ Better text alone can bring big gains. Anthropic says Claude Sonnet 3.5 reached 
 
 ## Core concepts
 
-### 1. A tool is a new kind of contract
+## Designing tools: the agent-computer interface (ACI)
+
+### What a tool is, technically
+
+A **tool** lets the model talk to outside services and APIs. You describe each tool's structure (name, description, parameters) in the API request. When the model wants to use a tool, its response contains a **tool use block**: a structured request like "call `search_orders` with `customer_id=42`". Your code runs it and sends the result back.
+
+**Key idea:** tool definitions are prompts too. Give them **as much prompt-engineering care as your main prompt.**
+
+### ACI vs. HCI
+
+- **HCI (Human-Computer Interface):** how humans use software (buttons, menus). Companies spend a lot of effort on it.
+- **ACI (Agent-Computer Interface):** how an *agent* uses tools. The article says to put the **same effort** into ACI.
+- **Analogy:** You wouldn't give a new employee a machine with unlabeled buttons. Don't give your agent tools with unclear names either.
+
+### Rule 1: choose formats that are easy for the model
+
+The same action can often be written in several formats, and some are much harder for an LLM:
+
+| Harder for the model | Why | Easier alternative |
+|---|---|---|
+| File edit as a **diff** | The model must count changed lines for the header *before* writing the new code | Rewrite the whole file |
+| Code **inside JSON** | Newlines and quotes need extra **escaping** (`\n`, `\"`) | Code inside Markdown code blocks |
+
+**Tips from the article:**
+
+- Give the model **enough tokens to "think"** before it commits to an answer. (A **token** is a small chunk of text, about a word or part of a word. More room to think means less chance of writing itself into a corner.)
+- Keep formats **close to text that occurs naturally on the internet**, because that is what the model has seen most.
+- Avoid **formatting "overhead"**, like counting thousands of lines or escaping code strings.
+
+> **Why formats matter so much:** Lilian Weng lists the **unreliable natural-language interface** as a core agent challenge. Models make formatting errors, so much early agent code (such as AutoGPT) was just parsing output. See [chapter 24](24-agent-case-studies-and-challenges.md).
+
+### Rule 2: make tools obvious
+
+- **Put yourself in the model's shoes.** Is it obvious how to use this tool from its description and parameters alone? If you'd have to think hard, so will the model.
+- A good tool definition often includes **example usage**, **edge cases**, **input format requirements** and **clear boundaries from other tools**.
+- **Rename parameters and rewrite descriptions** to make them clearer. Write them like a great **docstring** (code documentation) for a **junior developer**. This matters most when many tools look similar.
+
+```python
+# Unclear
+{"name": "proc", "description": "Processes data", "parameters": {"p": "string"}}
+
+# Clear
+{"name": "read_file",
+ "description": "Return the full text of one file. Use list_dir first if you "
+                "don't know the path. Does not work on folders.",
+ "parameters": {"absolute_path": "Absolute path, e.g. /repo/src/app.py"}}
+```
+
+### Rule 3: test, then poka-yoke
+
+- **Test how the model uses your tools.** Run many example inputs (the article suggests Anthropic's **Playground**, a tool for trying out prompts, [Playground | Claude Platform](https://platform.claude.com/workspaces/default/messages/playground)), look at the mistakes and improve the tools.
+- **Poka-yoke your tools.** *Poka-yoke* is a Japanese term for "mistake-proofing". Design things so errors are hard to make, like a USB plug that only fits one way. For tools, change the arguments so that mistakes become **hard or impossible**.
+
+**Real example from the article (SWE-bench agent):** the team spent **more time improving tools than the overall prompt**. The model kept making mistakes with **relative file paths** (like `src/app.py`) after it had moved out of the root directory. The fix was to make the tool **require absolute paths** (like `/repo/src/app.py`). After that, the model used it **flawlessly**.
+
+### A tool is a new kind of contract
 
 - **Deterministic** system: the same input always gives the same output. Normal code works this way.
 - **Non-deterministic** system: the same input can lead to different behavior. Agents work this way.
@@ -28,7 +83,7 @@ So don't write tools the way you'd write an API for other developers. **Design t
 - **Analogy:** A vending machine's internal wiring can assume exact signals. Its front panel can't, because people press odd buttons. A tool is the front panel.
 - **Good news:** Anthropic finds that tools that are easy for agents to use are also surprisingly easy for humans to understand.
 
-### 2. The five places you talk to the agent
+### The five places you talk to the agent
 
 This is a map for the rest of the note:
 
@@ -40,7 +95,7 @@ This is a map for the rest of the note:
 | **Response** | After a successful call | What did I learn, and what can I do next? |
 | **Error message** | After a failed call | What went wrong, and how do I fix it? |
 
-### 3. First, choose the right tools
+### First, choose the right tools
 
 Good names can't rescue a bad set of tools. **More tools don't always give better results.** A common mistake is to **wrap every existing API endpoint** as a tool. (An *endpoint* is one operation a service offers, such as "list users".)
 
@@ -56,11 +111,11 @@ Build **a few thoughtful tools for high-impact workflows**, then add more. One t
 | `read_logs` | `search_logs` | Returns only relevant lines, plus some surrounding context |
 | `get_customer_by_id` + `list_transactions` + `list_notes` | `get_customer_context` | Gathers recent, relevant customer information at once |
 
-Each tool still needs **one clear, distinct purpose**. Too many tools, or overlapping ones, distract the agent. **Overlap can matter more than the count:** OpenAI's guide reports that some agents handle **more than 15** clear, distinct tools, while others struggle with **fewer than 10** that overlap. To test whether a tool earns its place, use an ablation study ([note 06](06-agent-tool-use.md), section 7).
+Each tool still needs **one clear, distinct purpose**. Too many tools, or overlapping ones, distract the agent. **Overlap can matter more than the count:** OpenAI's guide reports that some agents handle **more than 15** clear, distinct tools, while others struggle with **fewer than 10** that overlap. To test whether a tool earns its place, use an ablation study ([chapter 04](04-agent-tool-use.md), "Tool selection").
 
-### 4. Tool names: use namespaces
+### Tool names: use namespaces
 
-An agent may see **hundreds of tools** from dozens of **MCP servers** (programs that offer tools through the Model Context Protocol, a shared standard; see [note 06](06-agent-tool-use.md)). Suppose two servers both offer a tool called `search`. Which one should it use?
+An agent may see **hundreds of tools** from dozens of **MCP servers** (programs that offer tools through the Model Context Protocol, a shared standard; see [chapter 04](04-agent-tool-use.md)). Suppose two servers both offer a tool called `search`. Which one should it use?
 
 **Namespacing** means grouping related tools under a common label in the name.
 
@@ -75,7 +130,7 @@ An agent may see **hundreds of tools** from dozens of **MCP servers** (programs 
 
 **Match names to how people divide up the work.** Then you need fewer tools, fewer descriptions fill the context, and the agent has fewer chances to go wrong.
 
-### 5. Input schemas: make correct calls easy
+### Input schemas: make correct calls easy
 
 An **input schema** is the formal list of a tool's parameters: their names, types, and which are required.
 
@@ -85,7 +140,7 @@ An **input schema** is the formal list of a tool's parameters: their names, type
 
 **Rule 2: enforce the rules with a strict data model.** The article says to describe expected inputs clearly *and* enforce them. A **strict data model** rejects input that doesn't match. In practice that means types, required fields and **enums** (a fixed list of allowed values).
 
-**Rule 3: choose sensible defaults**, especially for parameters that control how much data comes back (section 8).
+**Rule 3: choose sensible defaults**, especially for parameters that control how much data comes back (see "Large responses" below).
 
 *Made-up example:*
 
@@ -115,7 +170,7 @@ An **input schema** is the formal list of a tool's parameters: their names, type
 }
 ```
 
-### 6. Tool descriptions: write for a new hire
+### Tool descriptions: write for a new hire
 
 The article calls this **one of the most effective ways to improve tools**. Descriptions are loaded into the agent's context, so they steer its behavior.
 
@@ -146,7 +201,7 @@ The article calls this **one of the most effective ways to improve tools**. Desc
 
 **For MCP servers:** you can also add **tool annotations**. These are labels that show which tools make **destructive changes** or need **open-world access** (they reach outside systems).
 
-### 7. Responses: return meaning, not raw data
+### Responses: return meaning, not raw data
 
 Return only **high-signal** information: things that help the agent decide what to do next.
 
@@ -187,7 +242,7 @@ Text: Found a critical bug in the login flow.
 
 **XML, JSON or Markdown?** The structure affects results too, and **no single format always wins**. LLMs tend to do better with formats that resemble their training data. Test on your own tasks.
 
-### 8. Large responses: limit them, then guide the agent
+### Large responses: limit them, then guide the agent
 
 Useful information can still be too much. For any tool that could return a lot, combine these, with **sensible defaults**:
 
@@ -219,7 +274,7 @@ The results are truncated. Showing first 3 results:
 
 It gives the **total**, admits the **cut**, adds a **summary** and shows **exact calls** to try next. You can also tell the agent directly to prefer **many small, targeted searches** over one broad one.
 
-### 9. Error messages: teach the fix
+### Error messages: teach the fix
 
 For an agent, an error message is **an instruction for its next attempt**. Make it **specific and actionable**, not an opaque code or a **traceback** (the raw list of code lines that led to a crash).
 
@@ -292,7 +347,7 @@ Weak tasks **give away the answer**: the exact email, the exact log filter. Stro
 
 Give each task a **verifiable outcome**. The check can be an exact text match or an LLM judge. Don't fail correct answers over formatting or wording. You can also list the tools you *expect* to be used, but allow for **other valid paths**.
 
-**3. Run it in code.** Use a simple agent loop for each task ([note 03](03-autonomous-agents-and-tool-design.md), section 3). Ask the agent to write its **reasoning and feedback before** each tool call. This can trigger **chain-of-thought** (step-by-step reasoning, [note 04](04-agent-architecture-and-planning.md)) and shows you *why* it chose a tool. With Claude, **interleaved thinking** (thinking between tool calls) does something similar.
+**3. Run it in code.** Use a simple agent loop for each task ([chapter 03](03-agent-loop.md)). Ask the agent to write its **reasoning and feedback before** each tool call. This can trigger **chain-of-thought** (step-by-step reasoning, [chapter 09](09-planning.md)) and shows you *why* it chose a tool. With Claude, **interleaved thinking** (thinking between tool calls) does something similar.
 
 **4. Read the results.** Besides accuracy, track run time, number of tool calls, tokens used and tool errors. Then look for the cause:
 
@@ -344,7 +399,7 @@ TOOL = {
 
 def user_id_error(user_id: str) -> str:
     """Return the message the agent reads when user_id is wrong."""
-    # TODO(human): return a helpful message using the 4-part pattern from section 9
+    # TODO(human): return a helpful message using the 4-part pattern from "Error messages"
     return "Error 422"
 
 def asana_users_get(user_id: str, response_format: str = "concise") -> str:
@@ -386,7 +441,7 @@ def calculator(first_num: float, second_num: float, operation: str) -> dict:
 
 **What it does well:** clear parameter names, a docstring that lists the options, and errors **returned as data** instead of a crash. **What can be clearer:** `operation: str` accepts *any* text, so only the docstring stops the agent from sending `"multiply"` or `"*"`.
 
-**A stricter version** *(our change, using Rule 2 from section 5)*:
+**A stricter version** *(our change, using Rule 2 from "Input schemas")*:
 
 ```python
 from typing import Literal
@@ -414,7 +469,7 @@ print(calculator.args_schema.model_json_schema())    # see exactly what the agen
 
 **Prebuilt or custom?** Check for a ready-made tool first, such as LangChain's `DuckDuckGoSearchRun` for web search. Write your own for your own needs.
 
-**Where this fits in a graph:** [note 14](14-langgraph-control-flow.md), Example 5, connects these tools to a chatbot.
+**Where this fits in a graph:** [chapter 12](12-langgraph-control-flow.md), Example 5, connects these tools to a chatbot.
 
 ### Checklist before you ship a tool
 

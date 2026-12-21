@@ -2,11 +2,11 @@
 
 > **In one line:** The state is everything your graph knows. Decide what goes in it, who may see it, how updates combine, and what to throw away when a chat gets long.
 
-*Before this note:* [14 — Control Flow in LangGraph](14-langgraph-control-flow.md) (state, partial updates, reducers) and section 1 of [15](15-langgraph-persistence-and-human-approval.md) (checkpointer and threads).
+*Before this note:* [12 — Control Flow in LangGraph](12-langgraph-control-flow.md) (state, partial updates, reducers) and section 1 of [13](13-langgraph-persistence-and-human-approval.md) (checkpointer and threads).
 
 ## Why it matters
 
-In [14](14-langgraph-control-flow.md) the state was one `TypedDict` that every node could read and write. That's enough for small graphs. Bigger ones run into new questions:
+In [12](12-langgraph-control-flow.md) the state was one `TypedDict` that every node could read and write. That's enough for small graphs. Bigger ones run into new questions:
 
 | Problem | Tool for it | Section |
 |---|---|---|
@@ -107,7 +107,7 @@ print(app.invoke({"question": "Say bye", "notes": "sneaky"}))      # {'answer': 
 
 ### 3. Your own reducers
 
-A **reducer** decides how a new value combines with the old one ([14](14-langgraph-control-flow.md), section 4). `operator.add` covers joining lists. When it doesn't fit, write your own function. It takes the old value and the new value, and returns the combined one.
+A **reducer** decides how a new value combines with the old one ([12](12-langgraph-control-flow.md), section 4). `operator.add` covers joining lists. When it doesn't fit, write your own function. It takes the old value and the new value, and returns the combined one.
 
 Two reasons you might need one:
 
@@ -169,7 +169,7 @@ Every LLM call sends the whole history again. Longer chats cost more, take longe
 |---|---|---|---|
 | **Delete** (`RemoveMessage`) | What's left | What's left | You really don't need the old messages |
 | **Filter**, for example `messages[-1:]` | The part you pick | Everything | You still want the full log |
-| **Trim** (`trim_messages`, see [14](14-langgraph-control-flow.md)) | The last N tokens | Everything | You have a fixed token budget |
+| **Trim** (`trim_messages`, see [12](12-langgraph-control-flow.md)) | The last N tokens | Everything | You have a fixed token budget |
 | **Summarize** | A summary + the latest messages | The same | Old details still matter |
 
 Every model has a **context window**, the most text it can read at once. If the history outgrows it, the call **fails**. So a bot that runs for weeks needs one of these methods.
@@ -210,7 +210,7 @@ Deleting some at once, instead of one per turn, means the cleanup has work to do
 
 ### 6. Subgraph state: what crosses the border
 
-A **subgraph** is a graph used as a node inside another graph ([10](10-langchain-vs-langgraph.md) explains why you'd want one). Each has its own state. They communicate through **keys with the same name**: the parent's value goes in, and the subgraph's result comes out.
+A **subgraph** is a graph used as a node inside another graph ([11](11-langchain-vs-langgraph.md) explains why you'd want one). Each has its own state. They communicate through **keys with the same name**: the parent's value goes in, and the subgraph's result comes out.
 
 **Analogy:** You hire a contractor. You share one folder of documents. What they write in their own notebook stays with them.
 
@@ -261,7 +261,7 @@ print(result["failures"], "|", result["report"])      # 1 failed | 3 questions
 
 ### 7. Map-reduce with `Send`: tasks you can't count in advance
 
-The parallel graphs in [14](14-langgraph-control-flow.md) had a fixed number of branches, drawn by you. Sometimes the LLM decides how many there are. This is the **orchestrator-workers** pattern from [02](02-workflow-patterns.md), also called **map-reduce**:
+The parallel graphs in [12](12-langgraph-control-flow.md) had a fixed number of branches, drawn by you. Sometimes the LLM decides how many there are. This is the **orchestrator-workers** pattern from [08](08-workflow-patterns.md), also called **map-reduce**:
 
 - **Map:** split a job into small tasks and do them in parallel.
 - **Reduce:** combine the results into one.
@@ -395,7 +395,7 @@ Three details to notice:
 
 1. The summary **grows**: each time, the LLM gets the old summary and extends it.
 2. The summary request itself is never saved to the state.
-3. To survive a restart, swap `InMemorySaver` for a database checkpointer ([15](15-langgraph-persistence-and-human-approval.md), section 1).
+3. To survive a restart, swap `InMemorySaver` for a database checkpointer ([13](13-langgraph-persistence-and-human-approval.md), section 1).
 
 > ⚠️ **Don't reset the summary by accident.** The CampusX notebook calls `invoke({"messages": [...], "summary": ""}, config)` on every turn, because its nodes read `state["summary"]` and the key must exist. But `summary` has no reducer, so the empty text **replaces** the saved summary. I tested this: the chat node never sees a summary at all, and the deleted messages are simply lost. Send only the new message, and read the key with `state.get("summary")`, as above.
 
@@ -418,12 +418,12 @@ flowchart TD
 ```
 
 1. The LLM invents several **analysts**, each with a role and a point of view (structured output).
-2. A **human** checks the team and can ask for changes ([15](15-langgraph-persistence-and-human-approval.md), section 2).
+2. A **human** checks the team and can ask for changes ([13](13-langgraph-persistence-and-human-approval.md), section 2).
 3. Each analyst **interviews** an "expert" that answers from web and Wikipedia searches. Every interview is a **subgraph** with its own messages, started with **`Send`**, so they all run at once.
 4. Each interview returns one section. A **reducer** collects them.
 5. Report, introduction and conclusion are written in parallel, then joined.
 
-It's the same idea as STORM in [07](07-agent-case-studies-and-challenges.md): several points of view give a richer report than one question.
+It's the same idea as STORM in [24](24-agent-case-studies-and-challenges.md): several points of view give a richer report than one question.
 
 ### Try it yourself
 
@@ -438,7 +438,7 @@ It's the same idea as STORM in [07](07-agent-case-studies-and-challenges.md): se
 - **Sending empty values for keys you don't want to change.** In `invoke`, they overwrite what the checkpointer saved.
 - **Returning everything from a subgraph.** Give it an `output_schema`, or parallel subgraphs will clash.
 - **Forgetting the reducer in map-reduce.** Every `Send` writes the same key in the same step.
-- **Drawing two edges into a node and expecting it to wait.** That works only if the branches are equally long. See the note on uneven branches in [14](14-langgraph-control-flow.md), Example 2.
+- **Drawing two edges into a node and expecting it to wait.** That works only if the branches are equally long. See the note on uneven branches in [12](12-langgraph-control-flow.md), Example 2.
 - **Trusting an index chosen by an LLM.** It may be out of range. Check it.
 
 ## Key takeaways

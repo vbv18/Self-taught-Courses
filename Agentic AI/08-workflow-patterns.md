@@ -11,7 +11,7 @@ These five patterns cover most of what teams use in production. If you know them
 - Build it in a few lines of code, with no heavy framework.
 - Combine patterns when one isn't enough.
 
-They are ordered roughly from **simplest and most fixed** to **most flexible**. After the five, a [further section](#going-further-the-multi-agent-pattern) covers the **multi-agent pattern**, where several agents share the work.
+They are ordered roughly from **simplest and most fixed** to **most flexible**. After the five, [chapter 18](18-multi-agent-systems.md) covers the **multi-agent pattern**, where several agents share the work.
 
 ## Core concepts: the patterns at a glance
 
@@ -96,28 +96,6 @@ handlers = {
 }
 reply = handlers.get(route, handlers["general"])(ticket)
 ```
-
-**Make the router's answer reliable: structured output.** The code above hopes the LLM replies with exactly one word. It might reply "I think it's a refund." **Structured output** is an API feature that makes the model answer in a fixed format you define, called a **schema**.
-
-- **Analogy:** A form with tick boxes instead of a blank page.
-
-```python
-import enum
-from pydantic import BaseModel      # Pydantic: a Python library for defining data formats
-
-class Category(enum.Enum):          # enum: a fixed list of allowed values
-    WEATHER = "weather"
-    SCIENCE = "science"
-    UNKNOWN = "unknown"             # a safe choice when nothing fits
-
-class RoutingDecision(BaseModel):
-    category: Category
-    reasoning: str                  # why it chose this; useful when debugging
-```
-
-*(From Schmid's article.)* You pass `RoutingDecision` to the API as the response schema. Two ideas to copy:
-- **Include an `unknown` category**, so unclear questions aren't forced into the wrong one. His example then asks the user to try again.
-- **Ask for the reasoning**, so you can see why a query went the wrong way.
 
 > **Routing as a handoff:** Schmid also calls this pattern *handoff*, because the chosen handler **takes over** the task and finishes it.
 
@@ -206,7 +184,7 @@ flowchart LR
 | Who defines the subtasks? | **You**, in code, ahead of time | **The orchestrator LLM**, for each input |
 | Number of subtasks | Fixed | Varies with the task |
 
-To run a changing number of workers at once in LangGraph, see `Send` in [18](18-langgraph-state-and-messages.md), section 7.
+To run a changing number of workers at once in LangGraph, see `Send` in [14](14-langgraph-state-and-messages.md), section 7.
 
 **Examples from the article:**
 - Coding products that make complex changes to **several files** at once.
@@ -226,7 +204,7 @@ final = llm("Combine these results into one answer:\n" + "\n---\n".join(results)
 ```
 
 **Also called the planning pattern.** Schmid uses this name because the orchestrator writes a **plan** first. He adds three details:
-- **Workers can be agents.** In his diagram each worker runs its own **ReAct** loop (think → act → observe, see [04](04-agent-architecture-and-planning.md)), often with tools. Workers can run in parallel when their subtasks don't depend on each other.
+- **Workers can be agents.** In his diagram each worker runs its own **ReAct** loop (think → act → observe, see [03](03-agent-loop.md)), often with tools. Workers can run in parallel when their subtasks don't depend on each other.
 - **The last step can also reflect.** It asks "has the goal been reached?" and can trigger **re-planning** if not.
 - **A structured plan** is easier for code to follow. Each step names the type of worker it needs:
 
@@ -281,7 +259,7 @@ for _ in range(3):   # stopping condition: at most 3 rounds
                 f"Original: {text}\nDraft: {draft}")
 ```
 
-**Also called the reflection pattern.** Schmid uses this name for the same loop. He notes the evaluator can be a **second LLM** or the **same LLM with a different prompt**. For more on self-reflection, see [04](04-agent-architecture-and-planning.md), section 6.
+**Also called the reflection pattern.** Schmid uses this name for the same loop. He notes the evaluator can be a **second LLM** or the **same LLM with a different prompt**. For more on self-reflection, see [10](10-reflection.md).
 
 **Two practical tips from his example:**
 - Have the evaluator return a **structured verdict**, such as `PASS` or `FAIL` plus `feedback` and `reasoning`. It's safer than searching for a word in free text: the check above would also match "I can't ACCEPT this".
@@ -294,144 +272,17 @@ for _ in range(3):   # stopping condition: at most 3 rounds
 
 ---
 
-## Going further: the multi-agent pattern
-
-*This section comes from Philipp Schmid's article, with additions from OpenAI's guide where noted.*
-
-**What it is:** Several separate agents, each with its **own role, knowledge or tools**, work together on one goal. Roles might be Project Manager, Coder, Tester and Critic. Each agent is at least partly **autonomous**: it makes its own decisions within its role.
-
-- **Analogy:** A film crew. The director, camera operator and editor each have their own job, and the film needs all of them.
-
-The main design question is **who is in control?** There are two common answers:
-
-**a) Coordinator (manager):** one central agent assigns tasks, collects the results and gives the final answer. The specialists report back to it.
-
-```mermaid
-flowchart TD
-    U([User query]) --> PM[Coordinator agent<br/>e.g. project manager]
-    PM -->|assign task 1| S1[Specialist agent 1]
-    S1 -->|result 1| PM
-    PM -->|assign task 2| S2[Specialist agent 2]
-    S2 -->|result 2| PM
-    PM --> Out([Final output])
-```
-
-**b) Swarm (handoffs):** there is no manager. The active agent talks to the user directly. When a request falls outside its job, it makes a **handoff**: it passes control to a better-suited agent, which then talks to the user itself.
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant A as Agent 1
-    participant B as Agent 2
-    U->>A: Request task 1
-    A-->>U: Task 1 completed
-    U->>A: Request task 2
-    Note over A: Not my job: use handoff
-    A->>B: Handoff: user needs task 2
-    B-->>U: Propose solution 2
-    U->>B: Confirm
-    B-->>U: Task 2 completed
-```
-
-| | Coordinator | Swarm |
-|---|---|---|
-| Who holds control? | Always the manager | Whichever agent is active |
-| Who talks to the user? | The manager | The active agent |
-| Everyday picture | A project manager and their team | A phone call transferred between departments |
-
-**Use cases from the article:**
-- Building complex software with agents for planning, coding, testing and deployment.
-- Debates or brainstorming between different AI **personas** (assigned characters or viewpoints).
-- Simulations where agents play different people or groups.
-- Writing content together.
-
-**Example: a handoff.** A user asks the **Hotel Agent** for a restaurant table. The Hotel Agent handles only hotels, so it fills in a `handoff` field, and the code starts the Restaurant Agent. *(Based on the article's example. The loop and its limit are added here.)*
-
-```python
-PROMPTS = {
-    "Hotel Agent": "You ONLY handle hotel bookings. For anything about restaurants, "
-                   "set 'handoff' to 'Restaurant Agent'. Otherwise leave it empty.",
-    "Restaurant Agent": "You handle restaurant recommendations and bookings. "
-                        "Leave 'handoff' empty.",
-}
-
-def handle(request, agent="Hotel Agent", max_handoffs=3):
-    for _ in range(max_handoffs + 1):            # stops agents passing it around forever
-        # run_agent = one LLM call that returns {"handoff": ..., "message": ...}
-        reply = run_agent(agent, PROMPTS[agent], request)
-        if not reply["handoff"]:
-            return reply["message"]              # this agent handled the request
-        agent = reply["handoff"]                 # pass control to the next agent
-    return "Sorry, no agent could handle this request."
-
-handle("Book a table at an Italian restaurant for 2 people tonight")
-# Hotel Agent -> handoff -> Restaurant Agent -> answers the user
-```
-
-**What OpenAI's guide adds.** It describes the same two designs as **manager** and **decentralized**:
-
-- **Manager = agents as tools.** The manager calls each specialist **like a normal tool** and gets a result back. Choose it when **one agent should keep control and be the only one talking to the user**. The guide's example is a translation manager:
-
-```python
-manager_agent = Agent(                        # OpenAI Agents SDK, shortened
-    name="manager_agent",
-    instructions="You are a translation agent. You use the tools given to you to translate.",
-    tools=[
-        spanish_agent.as_tool(tool_name="translate_to_spanish",
-                              tool_description="Translate the user's message to Spanish"),
-        french_agent.as_tool(tool_name="translate_to_french",
-                             tool_description="Translate the user's message to French"),
-    ],
-)
-```
-
-- **Decentralized = handoffs.** A handoff is a **one-way transfer**. The new agent takes over at once and also receives the **latest conversation state**, so the user doesn't have to repeat everything. Choose it when specialists should **fully take over**. A common form is **triage**: a first agent reads the request and sends it to Technical Support, Sales or Orders. You can give the second agent a handoff **back** to the first.
-
-```python
-triage_agent = Agent(                         # shortened
-    name="Triage Agent",
-    instructions="Assess customer queries and direct them to the correct specialized agent.",
-    handoffs=[technical_support_agent, sales_assistant_agent, order_management_agent],
-)
-```
-
-- **Both are graphs.** Agents are the **nodes** (points). The **edges** (connections) are tool calls in the manager design and handoffs in the decentralized one.
-
-**What LangChain's video adds: how much do agents see of each other's work?** It builds three versions. Each agent is a node, and the edges are how they communicate.
-
-| Version | What agents share | Who decides who's next? | Demo |
-|---|---|---|---|
-| **Collaboration** | **Everything.** One shared message list, including every tool call. | A simple rule: a tool request → run it. "FINAL ANSWER" → stop. Anything else → the other agent's turn. | A researcher finds the UK's GDP and a chart maker draws it |
-| **Supervisor** | **Only final answers.** Each agent works in a private scratchpad (its own working notes). | A supervisor LLM picks the next worker, or `FINISH` | A supervisor with a researcher and a coder |
-| **Hierarchical teams** | Only each **team's** final answer | A top supervisor over team supervisors | A research team plus a writing team |
-
-- **Analogy:** Collaboration is two people editing one document. A supervisor is a manager who only reads finished reports. Hierarchical teams are a company with departments.
-- **The trade-off:** sharing everything lets agents build on each other's steps, but the list gets long. Sharing only results keeps it short, but hides details. In the demo, the supervisor never saw the coder's tool calls.
-- **Label the messages.** In a shared list, add each agent's name to its messages, so the next agent knows who said what.
-- **Why split at all?** Each agent gets a short prompt, a few tools and even its own model. The video says this can help even if the total set of tools stays the same.
-- **Watch the cost.** The hierarchical demo took about **400 seconds** for one short report.
-
-For a full build with specialists that talk to the user, see [16](16-customer-support-agent.md).
-
-**How it differs from the patterns above:**
-- **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
-- **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
-
-> **Don't start here.** Try one agent with good tools first. [Note 01](01-workflows-vs-agents.md) lists the limits that justify several agents.
-
-For real projects, the article recommends looking at **LangGraph Multi-Agent Swarm** or **CrewAI**.
-
 ---
 
 ## Combining and customizing the patterns
 
 These patterns are **not strict rules**. They are common shapes that you can adjust and **combine**. For example, a router could send hard tickets into a prompt chain, or an orchestrator's workers could each run an evaluator-optimizer loop. A multi-agent system might use routing inside it to assign tasks.
 
-> **Schmid's grouping:** he sorts seven patterns into two groups. **Workflow patterns:** prompt chaining, routing, parallelization. **Agentic patterns:** reflection (= evaluator-optimizer), tool use ([06](06-agent-tool-use.md)), planning (= orchestrator-workers) and multi-agent. Anthropic counts evaluator-optimizer and orchestrator-workers as *workflows*. The patterns are the same; only the labels differ.
+> **Schmid's grouping:** he sorts seven patterns into two groups. **Workflow patterns:** prompt chaining, routing, parallelization. **Agentic patterns:** reflection (= evaluator-optimizer), tool use ([04](04-agent-tool-use.md)), planning (= orchestrator-workers) and multi-agent. Anthropic counts evaluator-optimizer and orchestrator-workers as *workflows*. The patterns are the same; only the labels differ.
 
-> **Same ideas, other names:** Chip Huyen describes these building blocks as **control flows** in a plan ([04](04-agent-architecture-and-planning.md)): **sequential** (like prompt chaining), **parallel** (like parallelization), **if statement** (she notes Anthropic calls this *routing*) and **for loop** (repeat until a condition holds, like the evaluator-optimizer loop). The difference in agents is that **the model decides** the flow at run time.
+> **Same ideas, other names:** Chip Huyen describes these building blocks as **control flows** in a plan ([09](09-planning.md)): **sequential** (like prompt chaining), **parallel** (like parallelization), **if statement** (she notes Anthropic calls this *routing*) and **for loop** (repeat until a condition holds, like the evaluator-optimizer loop). The difference in agents is that **the model decides** the flow at run time.
 
-> **Build them:** [14](14-langgraph-control-flow.md) codes prompt chaining, routing, parallelization and evaluator-optimizer as LangGraph graphs.
+> **Build them:** [12](12-langgraph-control-flow.md) codes prompt chaining, routing, parallelization and evaluator-optimizer as LangGraph graphs.
 
 The rule from the article: **measure performance and iterate.** Add complexity only when it **clearly improves outcomes**. Schmid agrees: define metrics, measure, find the bottlenecks and failure points, improve, and **don't over-engineer**.
 

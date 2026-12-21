@@ -2,7 +2,7 @@
 
 > **In one line:** **LangChain** gives you the parts for LLM apps (models, prompts, retrievers, tools) and joins them in **straight-line chains**. **LangGraph** arranges those parts into a **graph** with branches, loops, shared state, pauses and crash recovery, which is what complex workflows and agents need.
 
-*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (especially the hiring example and the six traits) and [04 — Agent Architecture](04-agent-architecture-and-planning.md) (the **orchestrator**). It also helps to have built something small, such as in [09 — Build Your First Agent](09-build-your-first-agent.md).
+*Before this note:* [01 — Workflows vs. Agents](01-workflows-vs-agents.md) (especially the hiring example and the six traits) and [02 — Agent Architecture](02-agent-architecture.md) (the **orchestrator**). It also helps to have built something small, such as in [05 — Build Your First Agent](05-build-your-first-agent.md).
 
 ## Why it matters
 
@@ -46,7 +46,7 @@ jd = jd_chain.invoke({"request": "Remote backend engineer, 2-4 years of experien
 1. **Simple conversational workflows:** a chatbot (prompt → LLM → show the reply, in a loop) or a text summarizer.
 2. **Multi-step (linear) workflows:** topic → LLM writes a detailed report → a second prompt asks for a summary → LLM → output parser.
 3. **RAG apps:** question → retriever fetches the matching text (the **context**) from your company documents → LLM answers. For example, "What's our leave policy?" or "How long is the notice period?"
-4. **Simple tool-using agents:** give the LLM a weather-API tool. Asked "What's the weather in Gurgaon?", the LLM calls the tool and formats the answer. (See [06](06-agent-tool-use.md) for how tool calling works.)
+4. **Simple tool-using agents:** give the LLM a weather-API tool. Asked "What's the weather in Gurgaon?", the LLM calls the tool and formats the answer. (See [04](04-agent-tool-use.md) for how tool calling works.)
 
 ### 2. The test case: an automated-hiring **workflow**
 
@@ -145,7 +145,7 @@ app.invoke({"request": "Remote backend engineer, 2-4 years of experience"})
 
 The video's point: **zero glue code**. You don't write the while loop or the if-else. LangGraph runs the loops, branches and jumps for you.
 
-> *About this code:* the video shows the same structure on screen (`hiring_request`, `create_jd`, `check_approval`, `post_jd` nodes and one conditional edge). The code above is a runnable-style sketch of it. To build graphs like this yourself, go to [14](14-langgraph-control-flow.md).
+> *About this code:* the video shows the same structure on screen (`hiring_request`, `create_jd`, `check_approval`, `post_jd` nodes and one conditional edge). The code above is a runnable-style sketch of it. To build graphs like this yourself, go to [12](12-langgraph-control-flow.md).
 
 ### 4. Challenge 2: state handling → stateful graphs
 
@@ -212,7 +212,7 @@ LangGraph's recovery works because, after **every node**, it saves a **checkpoin
 
 Challenges 3, 4 and 5 share **one mechanism**: **stateful execution plus checkpoints**.
 
-To build this in Python, see [15](15-langgraph-persistence-and-human-approval.md).
+To build this in Python, see [13](13-langgraph-persistence-and-human-approval.md).
 
 ### 8. Feature: nested workflows (subgraphs)
 
@@ -329,13 +329,13 @@ print(app.invoke({"messages": [{"role": "user", "content": "hi!"}]})["messages"]
 
 | Capability | In short | Build it |
 |---|---|---|
-| Fixed + LLM steps in one graph | You write some steps, the LLM decides others | [14](14-langgraph-control-flow.md) |
-| Persistence | Save the state, resume after a failure or pause | [15](15-langgraph-persistence-and-human-approval.md) |
-| Human-in-the-loop | Pause, inspect or edit, continue | [15](15-langgraph-persistence-and-human-approval.md), [16](16-customer-support-agent.md) |
-| Memory | Within one chat, and across chats | [15](15-langgraph-persistence-and-human-approval.md), [19](19-long-term-memory-agent.md) |
-| Streaming | Show tokens and progress live | [15](15-langgraph-persistence-and-human-approval.md), section 7 |
+| Fixed + LLM steps in one graph | You write some steps, the LLM decides others | [12](12-langgraph-control-flow.md) |
+| Persistence | Save the state, resume after a failure or pause | [13](13-langgraph-persistence-and-human-approval.md) |
+| Human-in-the-loop | Pause, inspect or edit, continue | [13](13-langgraph-persistence-and-human-approval.md), [22](22-customer-support-agent.md) |
+| Memory | Within one chat, and across chats | [13](13-langgraph-persistence-and-human-approval.md), [16](16-long-term-memory-agent.md) |
+| Streaming | Show tokens and progress live | [13](13-langgraph-persistence-and-human-approval.md), section 7 |
 
-To compare LangGraph with frameworks from other companies, see [20](20-smolagents-and-llamaindex.md).
+To compare LangGraph with frameworks from other companies, see [19](19-smolagents-and-llamaindex.md).
 
 ## Another view: graph-first vs. code-first
 

@@ -2,11 +2,11 @@
 
 > **In one line:** A to-do assistant that remembers who you are, what you have to do and how you like things done, and that decides for itself when to save something.
 
-*Before this note:* [15 — Persistence](15-langgraph-persistence-and-human-approval.md), sections 1 and 4 (threads and the store). The memory types come from [05 — Agent Memory](05-agent-memory.md).
+*Before this note:* [13 — Persistence](13-langgraph-persistence-and-human-approval.md), sections 1 and 4 (threads and the store). The memory types come from [07 — Agent Memory](07-agent-memory.md).
 
 ## Why it matters
 
-[15](15-langgraph-persistence-and-human-approval.md) showed how to save a fact: give the LLM a `save_memory` tool and write one sentence to the store. Real assistants need more:
+[13](13-langgraph-persistence-and-human-approval.md) showed how to save a fact: give the LLM a `save_memory` tool and write one sentence to the store. Real assistants need more:
 
 - Different **kinds** of memory. Your name, your to-dos and "always be brief" shouldn't sit in one pile.
 - **Updates** that don't damage what's already saved.
@@ -18,7 +18,7 @@
 
 ### 1. What to remember
 
-| Kind of memory ([05](05-agent-memory.md)) | Simple meaning | In this project |
+| Kind of memory ([07](07-agent-memory.md)) | Simple meaning | In this project |
 |---|---|---|
 | **Semantic** | Facts | Your profile, and your to-dos |
 | **Procedural** | How to do things | Your instructions: "include local shops in my to-dos" |
@@ -187,7 +187,7 @@ flowchart LR
     A -.->|nothing to save| E([END])
 ```
 
-It's the tool loop from [14](14-langgraph-control-flow.md), with three custom nodes in place of one `ToolNode`.
+It's the tool loop from [12](12-langgraph-control-flow.md), with three custom nodes in place of one `ToolNode`.
 
 ## Examples / hands-on
 
@@ -322,11 +322,11 @@ print(answer["messages"][-1].content)                    # it knows about the sw
 Four choices worth copying:
 
 1. **The tool is tiny.** The assistant picks only the *kind* of memory. A separate, focused LLM call does the detailed extraction.
-2. **`user_id` comes from the config**, never from the LLM ([15](15-langgraph-persistence-and-human-approval.md)).
+2. **`user_id` comes from the config**, never from the LLM ([13](13-langgraph-persistence-and-human-approval.md)).
 3. **The tool message lists what changed**, so the assistant can tell you truthfully.
 4. **The last message is left out** when extracting. It's a tool request with no answer yet, which many chat APIs reject.
 
-> ⚠️ **A trap in the course's code.** It calls `store.search(namespace)` without a limit. Checked on LangGraph 1.3.3: that returns **at most 10** items. From the 11th to-do on, some go missing with no error. That's why `load` sets `limit=1000`. With very many items, use semantic search ([15](15-langgraph-persistence-and-human-approval.md), section 5).
+> ⚠️ **A trap in the course's code.** It calls `store.search(namespace)` without a limit. Checked on LangGraph 1.3.3: that returns **at most 10** items. From the 11th to-do on, some go missing with no error. That's why `load` sets `limit=1000`. With very many items, use semantic search ([13](13-langgraph-persistence-and-human-approval.md), section 5).
 
 ### Step 5. One graph, several assistants
 
@@ -361,7 +361,7 @@ Rollback deletes the *record*. If the first run already sent an email, it stays 
 
 1. Add `time_to_complete` (in minutes) to `ToDo`, then ask: "I have 30 minutes, what can I do?"
 2. Build step 5: read `todo_category` from the config and add it to the to-do namespace.
-3. Ask for approval before instructions are changed ([15](15-langgraph-persistence-and-human-approval.md), section 2). Why are they riskier than a to-do?
+3. Ask for approval before instructions are changed ([13](13-langgraph-persistence-and-human-approval.md), section 2). Why are they riskier than a to-do?
 
 ## Common mistakes & misconceptions
 
@@ -370,7 +370,7 @@ Rollback deletes the *record*. If the first run already sent an email, it stays 
 - **Not answering the tool request.** Every tool call needs a matching tool message.
 - **Relying on the default search limit.** You see only 10 items.
 - **Saving everything.** More memories make a longer prompt and more noise.
-- **Letting anyone write instructions.** They go straight into the system prompt. Text copied from an email could become a permanent command ([12](12-guardrails-and-human-oversight.md)).
+- **Letting anyone write instructions.** They go straight into the system prompt. Text copied from an email could become a permanent command ([21](21-guardrails-and-human-oversight.md)).
 
 ## Key takeaways
 

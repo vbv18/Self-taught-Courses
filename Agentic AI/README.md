@@ -10,28 +10,28 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 |---|---|---|
 | 0 | [00-how-llms-work.md](00-how-llms-work.md) | Prerequisite: generative vs. traditional AI and where GenAI is used; what an LLM is, Transformers and attention, tokens, special tokens, next-token prediction, decoding, training, messages and chat templates |
 | 1 | [01-workflows-vs-agents.md](01-workflows-vs-agents.md) | What an agent is (Alfred, brain/body), GenAI → agentic AI in four stages (LLM → RAG → tools → agent), the six traits of agentic AI and how to control autonomy, workflows vs. agents, autonomy/agency levels, the augmented LLM, when you actually need an agent, and frameworks |
-| 2 | [02-workflow-patterns.md](02-workflow-patterns.md) | The five core patterns: prompt chaining, routing, parallelization, orchestrator-workers (planning) and evaluator-optimizer (reflection), plus structured output and the multi-agent pattern (coordinator vs. swarm; shared vs. private work) |
-| 3 | [03-autonomous-agents-and-tool-design.md](03-autonomous-agents-and-tool-design.md) | Autonomous agents (the tools-in-a-loop design), when to use them, real-world uses, and designing tools (ACI) |
-| 4 | [04-agent-architecture-and-planning.md](04-agent-architecture-and-planning.md) | Agent components (brain + planning, memory, tools; model/tools/memory/loop; brain/orchestrator/tools/memory/supervisor), environment + actions, the planning process (candidate plans → evaluate → select), reasoning while planning and executing, adaptability, whether LLMs can plan, plan generation, granularity, control flows, CoT/ToT/LLM+P, plan-and-execute/ReWOO/LLMCompiler, ReAct, Reflexion, LATS, CoH, AD |
-| 5 | [05-agent-memory.md](05-agent-memory.md) | Human memory types mapped to agents, context awareness (what an agent must remember), embeddings, vector stores, MIPS and ANN algorithms (LSH, ANNOY, HNSW, FAISS, ScaNN), and agents that manage their own memory (MemGPT) |
-| 6 | [06-agent-tool-use.md](06-agent-tool-use.md) | Kinds of tools (read/write, knowledge, capability, write actions), MRKL, Toolformer, function calling, HuggingGPT, API-Bank, choosing tools and skill libraries |
-| 7 | [07-agent-case-studies-and-challenges.md](07-agent-case-studies-and-challenges.md) | ChemCrow, the Boiko et al. science agent and its risks, Generative Agents, AutoGPT, GPT-Engineer, WebVoyager (browsing by sight), STORM (article writing), the Olympiad coding agent, and three open challenges |
-| 8 | [08-agent-failure-modes-and-evaluation.md](08-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
-| 9 | [09-build-your-first-agent.md](09-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
-| 10 | [10-langchain-vs-langgraph.md](10-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which; and how LangGraph, LangChain, Deep Agents and LangSmith fit together today |
-| 11 | [11-writing-effective-tools.md](11-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; `@tool` interfaces in Python; the prototype → evaluate → improve loop |
-| 12 | [12-guardrails-and-human-oversight.md](12-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, when to bring in a human, and keeping each user's data private (authentication and authorization) |
-| 13 | [13-designing-agentic-loops.md](13-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
-| 14 | [14-langgraph-control-flow.md](14-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; a tool-using chatbot (`ToolNode`, `tools_condition`); and four ways to customize its loop |
-| 15 | [15-langgraph-persistence-and-human-approval.md](15-langgraph-persistence-and-human-approval.md) | Hands-on: saving state with checkpointers (memory, SQLite, Postgres) and threads, recovering from a crash, pausing for human approval and feedback, replay and time travel, long-term memory with a store and semantic search, the functional API, and streaming |
-| 16 | [16-customer-support-agent.md](16-customer-support-agent.md) | Project: a travel-support agent in four versions, from one loop to approval for risky tools to specialist workflows |
-| 17 | [17-self-correcting-rag.md](17-self-correcting-rag.md) | Project: corrective RAG, which grades its documents and searches the web when they aren't good enough; plus agentic RAG, where search is a tool |
-| 18 | [18-langgraph-state-and-messages.md](18-langgraph-state-and-messages.md) | LangGraph state in depth: schemas (`TypedDict`, dataclass, Pydantic), private/input/output state, custom reducers, editing, trimming, deleting and summarizing messages, subgraph state, and map-reduce with `Send` |
-| 19 | [19-long-term-memory-agent.md](19-long-term-memory-agent.md) | Project: a to-do assistant that decides when to save a profile, tasks and instructions; a simpler bot that checks every message and avoids duplicates; profile vs. collection, Trustcall, assistants and double-texting |
-| 20 | [20-smolagents-and-llamaindex.md](20-smolagents-and-llamaindex.md) | smolagents (code agents, tools, managed agents, vision) and LlamaIndex (RAG in five stages, agents, event-driven workflows), compared with LangGraph |
-| 21 | [21-chatbot-app-with-streaming-and-sqlite.md](21-chatbot-app-with-streaming-and-sqlite.md) | Project: a Streamlit chat page for a LangGraph bot, with streamed answers, several conversations and chats that survive a restart |
+| 2 | [08-workflow-patterns.md](08-workflow-patterns.md) | The five core patterns: prompt chaining, routing, parallelization, orchestrator-workers (planning) and evaluator-optimizer (reflection), plus structured output and the multi-agent pattern (coordinator vs. swarm; shared vs. private work) |
+| 3 | [03-agent-loop.md](03-agent-loop.md) | Autonomous agents (the tools-in-a-loop design), when to use them, real-world uses, and designing tools (ACI) |
+| 4 | [09-planning.md](09-planning.md) | Agent components (brain + planning, memory, tools; model/tools/memory/loop; brain/orchestrator/tools/memory/supervisor), environment + actions, the planning process (candidate plans → evaluate → select), reasoning while planning and executing, adaptability, whether LLMs can plan, plan generation, granularity, control flows, CoT/ToT/LLM+P, plan-and-execute/ReWOO/LLMCompiler, ReAct, Reflexion, LATS, CoH, AD |
+| 5 | [07-agent-memory.md](07-agent-memory.md) | Human memory types mapped to agents, context awareness (what an agent must remember), embeddings, vector stores, MIPS and ANN algorithms (LSH, ANNOY, HNSW, FAISS, ScaNN), and agents that manage their own memory (MemGPT) |
+| 6 | [04-agent-tool-use.md](04-agent-tool-use.md) | Kinds of tools (read/write, knowledge, capability, write actions), MRKL, Toolformer, function calling, HuggingGPT, API-Bank, choosing tools and skill libraries |
+| 7 | [24-agent-case-studies-and-challenges.md](24-agent-case-studies-and-challenges.md) | ChemCrow, the Boiko et al. science agent and its risks, Generative Agents, AutoGPT, GPT-Engineer, WebVoyager (browsing by sight), STORM (article writing), the Olympiad coding agent, and three open challenges |
+| 8 | [20-agent-failure-modes-and-evaluation.md](20-agent-failure-modes-and-evaluation.md) | Planning, tool and efficiency failures, planning metrics, and production evaluation: ADLC, online/offline evals, LLM-as-judge, trajectory evals |
+| 9 | [05-build-your-first-agent.md](05-build-your-first-agent.md) | Hands-on: the Thought → Action → Observation loop, JSON vs. code agents, stop-and-parse, an agent from scratch, and a first `smolagents` agent |
+| 10 | [11-langchain-vs-langgraph.md](11-langchain-vs-langgraph.md) | Why LangGraph exists: LangChain recap, an automated-hiring workflow, and six problems with building it in LangChain (control flow, state, event-driven execution, fault tolerance, HITL, observability) plus subgraphs; when to use which; and how LangGraph, LangChain, Deep Agents and LangSmith fit together today |
+| 11 | [06-writing-effective-tools.md](06-writing-effective-tools.md) | Crafting tool names, schemas, descriptions, responses and error messages so agents use them reliably; choosing the right tools; `@tool` interfaces in Python; the prototype → evaluate → improve loop |
+| 12 | [21-guardrails-and-human-oversight.md](21-guardrails-and-human-oversight.md) | Jailbreaks and prompt injection, seven types of guardrails, layering them, rating tool risk, tripwires, when to bring in a human, and keeping each user's data private (authentication and authorization) |
+| 13 | [23-designing-agentic-loops.md](23-designing-agentic-loops.md) | Using coding agents well: clear goals, YOLO mode and its risks, sandboxes, shell tools and `AGENTS.md`, limited credentials, and which problems suit a loop |
+| 14 | [12-langgraph-control-flow.md](12-langgraph-control-flow.md) | Hands-on LangGraph in Python: state, partial updates and reducers; building sequential, parallel, conditional and iterative graphs; a tool-using chatbot (`ToolNode`, `tools_condition`); and four ways to customize its loop |
+| 15 | [13-langgraph-persistence-and-human-approval.md](13-langgraph-persistence-and-human-approval.md) | Hands-on: saving state with checkpointers (memory, SQLite, Postgres) and threads, recovering from a crash, pausing for human approval and feedback, replay and time travel, long-term memory with a store and semantic search, the functional API, and streaming |
+| 16 | [22-customer-support-agent.md](22-customer-support-agent.md) | Project: a travel-support agent in four versions, from one loop to approval for risky tools to specialist workflows |
+| 17 | [15-self-correcting-rag.md](15-self-correcting-rag.md) | Project: corrective RAG, which grades its documents and searches the web when they aren't good enough; plus agentic RAG, where search is a tool |
+| 18 | [14-langgraph-state-and-messages.md](14-langgraph-state-and-messages.md) | LangGraph state in depth: schemas (`TypedDict`, dataclass, Pydantic), private/input/output state, custom reducers, editing, trimming, deleting and summarizing messages, subgraph state, and map-reduce with `Send` |
+| 19 | [16-long-term-memory-agent.md](16-long-term-memory-agent.md) | Project: a to-do assistant that decides when to save a profile, tasks and instructions; a simpler bot that checks every message and avoids duplicates; profile vs. collection, Trustcall, assistants and double-texting |
+| 20 | [19-smolagents-and-llamaindex.md](19-smolagents-and-llamaindex.md) | smolagents (code agents, tools, managed agents, vision) and LlamaIndex (RAG in five stages, agents, event-driven workflows), compared with LangGraph |
+| 21 | [17-chatbot-app-with-streaming-and-sqlite.md](17-chatbot-app-with-streaming-and-sqlite.md) | Project: a Streamlit chat page for a LangGraph bot, with streamed answers, several conversations and chats that survive a restart |
 
-> **Tip:** if you prefer learning by doing, you can do [09](09-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [11](11-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [08](08-agent-failure-modes-and-evaluation.md). [14](14-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [11](11-writing-effective-tools.md). [17](17-self-correcting-rag.md) needs only [05](05-agent-memory.md) and [14](14-langgraph-control-flow.md). For LangGraph's state, memory, checkpointing and human approval, read [14](14-langgraph-control-flow.md) → [15](15-langgraph-persistence-and-human-approval.md) → [18](18-langgraph-state-and-messages.md) → [19](19-long-term-memory-agent.md). [20](20-smolagents-and-llamaindex.md) needs only [09](09-build-your-first-agent.md) and [10](10-langchain-vs-langgraph.md). [21](21-chatbot-app-with-streaming-and-sqlite.md) needs only [15](15-langgraph-persistence-and-human-approval.md), so it's a good first project right after it.
+> **Tip:** if you prefer learning by doing, you can do [05](05-build-your-first-agent.md) right after [01](01-workflows-vs-agents.md) and come back to 02–08 for the theory. [06](06-writing-effective-tools.md) doesn't need 09 or 10, so you can read it right after [20](20-agent-failure-modes-and-evaluation.md). [12](12-langgraph-control-flow.md) doesn't need 12 or 13, so you can go there straight after [06](06-writing-effective-tools.md). [15](15-self-correcting-rag.md) needs only [07](07-agent-memory.md) and [12](12-langgraph-control-flow.md). For LangGraph's state, memory, checkpointing and human approval, read [12](12-langgraph-control-flow.md) → [13](13-langgraph-persistence-and-human-approval.md) → [14](14-langgraph-state-and-messages.md) → [16](16-long-term-memory-agent.md). [19](19-smolagents-and-llamaindex.md) needs only [05](05-build-your-first-agent.md) and [11](11-langchain-vs-langgraph.md). [17](17-chatbot-app-with-streaming-and-sqlite.md) needs only [13](13-langgraph-persistence-and-human-approval.md), so it's a good first project right after it.
 
 ## Concept index
 
@@ -56,151 +56,151 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 | Latency/cost vs. performance trade-off | [01](01-workflows-vs-agents.md) |
 | In-context examples | [01](01-workflows-vs-agents.md) |
 | Frameworks (Claude Agent SDK, Strands, Rivet, Vellum), abstraction layers | [01](01-workflows-vs-agents.md) |
-| Prompt chaining, gate | [02](02-workflow-patterns.md) |
-| Routing, separation of concerns | [02](02-workflow-patterns.md) |
-| Parallelization: sectioning, voting | [02](02-workflow-patterns.md) |
-| Guardrails, evals, false positives/negatives | [02](02-workflow-patterns.md) |
-| Orchestrator-workers, synthesizer | [02](02-workflow-patterns.md) |
-| Evaluator-optimizer | [02](02-workflow-patterns.md) |
-| Combining patterns | [02](02-workflow-patterns.md) |
-| Structured output, schema, Pydantic, `unknown` category | [02](02-workflow-patterns.md) |
-| Reflection pattern (= evaluator-optimizer), planning pattern (= orchestrator-workers) | [02](02-workflow-patterns.md) |
-| Multi-agent pattern: coordinator/manager, swarm, handoff | [02](02-workflow-patterns.md) |
-| Query decomposition for RAG, map-reduce | [02](02-workflow-patterns.md) |
+| Prompt chaining, gate | [08](08-workflow-patterns.md) |
+| Routing, separation of concerns | [08](08-workflow-patterns.md) |
+| Parallelization: sectioning, voting | [08](08-workflow-patterns.md) |
+| Guardrails, evals, false positives/negatives | [08](08-workflow-patterns.md) |
+| Orchestrator-workers, synthesizer | [08](08-workflow-patterns.md) |
+| Evaluator-optimizer | [08](08-workflow-patterns.md) |
+| Combining patterns | [08](08-workflow-patterns.md) |
+| Structured output, schema, Pydantic, `unknown` category | [08](08-workflow-patterns.md) |
+| Reflection pattern (= evaluator-optimizer), planning pattern (= orchestrator-workers) | [08](08-workflow-patterns.md) |
+| Multi-agent pattern: coordinator/manager, swarm, handoff | [08](08-workflow-patterns.md) |
+| Query decomposition for RAG, map-reduce | [08](08-workflow-patterns.md) |
 | Error logging, exception handling, retries in agents | [01](01-workflows-vs-agents.md) |
-| Autonomous agent, agent loop | [03](03-autonomous-agents-and-tool-design.md) |
-| Ground truth, checkpoints, stopping conditions | [03](03-autonomous-agents-and-tool-design.md) |
-| Compounding errors, sandboxing | [03](03-autonomous-agents-and-tool-design.md), [04](04-agent-architecture-and-planning.md) |
-| SWE-bench, computer use | [03](03-autonomous-agents-and-tool-design.md) |
-| Tool use block | [03](03-autonomous-agents-and-tool-design.md) |
-| ACI (agent-computer interface) vs. HCI | [03](03-autonomous-agents-and-tool-design.md) |
-| Poka-yoke, absolute vs. relative paths | [03](03-autonomous-agents-and-tool-design.md) |
-| Core principles: simplicity, transparency, ACI | [03](03-autonomous-agents-and-tool-design.md) |
-| Agent components: planning, memory, tool use; model/tools/memory/loop | [04](04-agent-architecture-and-planning.md) |
-| Environment + actions (classic AI agent definition), SWE-agent | [04](04-agent-architecture-and-planning.md) |
-| Task (goal + constraints), plan | [04](04-agent-architecture-and-planning.md) |
-| Decoupling planning from execution, plan validation, intent classifier | [04](04-agent-architecture-and-planning.md) |
-| Human-in-the-loop in planning | [04](04-agent-architecture-and-planning.md) |
-| Can LLMs plan? Autoregressive models, search, backtracking, world model | [04](04-agent-architecture-and-planning.md) |
-| Foundation-model vs. RL planners | [04](04-agent-architecture-and-planning.md) |
-| Plan generation prompt, hallucinated parameters | [04](04-agent-architecture-and-planning.md) |
-| Planning granularity, hierarchical planning, natural-language plans + translator | [04](04-agent-architecture-and-planning.md) |
-| Control flows: sequential, parallel, if, for loop | [04](04-agent-architecture-and-planning.md) |
-| Task decomposition | [04](04-agent-architecture-and-planning.md) |
-| Chain of Thought (CoT), Tree of Thoughts (ToT), BFS/DFS | [04](04-agent-architecture-and-planning.md) |
-| LLM+P, PDDL, classical planner | [04](04-agent-architecture-and-planning.md) |
-| Self-reflection, reflection vs. error correction, ReAct (Thought/Action/Observation) | [04](04-agent-architecture-and-planning.md) |
-| Reflexion (evaluator + self-reflection), binary reward, trajectory, hallucination loop | [04](04-agent-architecture-and-planning.md) |
-| Chain of Hindsight, fine-tuning | [04](04-agent-architecture-and-planning.md) |
-| Algorithm Distillation, in-context RL, reinforcement learning | [04](04-agent-architecture-and-planning.md) |
-| Sensory / short-term / long-term memory (episodic, semantic, procedural) | [05](05-agent-memory.md) |
-| In-context learning, context window | [05](05-agent-memory.md) |
-| Embedding, vector store, inner product, MIPS | [05](05-agent-memory.md) |
-| ANN: LSH, ANNOY, HNSW, FAISS, ScaNN, recall@10 | [05](05-agent-memory.md) |
-| Read-only vs. write actions, tool inventory | [06](06-agent-tool-use.md) |
-| Knowledge augmentation, capability extension, web browsing, model staleness | [06](06-agent-tool-use.md) |
-| Code interpreter, code injection, multimodal via tools, Chameleon | [06](06-agent-tool-use.md) |
-| MRKL, neuro-symbolic | [06](06-agent-tool-use.md) |
-| TALM, Toolformer | [06](06-agent-tool-use.md) |
-| Function calling (required / none / auto), ChatGPT plugins | [06](06-agent-tool-use.md) |
-| HuggingGPT (4 stages) | [06](06-agent-tool-use.md) |
-| API-Bank (Levels 1–3) | [06](06-agent-tool-use.md) |
-| Tool selection, ablation study, Gorilla, tool transitions, Voyager skill library | [06](06-agent-tool-use.md) |
-| ChemCrow, LLM-as-judge limits | [07](07-agent-case-studies-and-challenges.md) |
-| Agent misuse risk (Boiko et al.) | [07](07-agent-case-studies-and-challenges.md) |
-| Generative Agents: memory stream, recency/importance/relevance, reflection, emergent behavior | [07](07-agent-case-studies-and-challenges.md) |
-| AutoGPT system prompt, GPT-Engineer | [07](07-agent-case-studies-and-challenges.md) |
-| Open challenges: finite context, long-term planning, natural-language interface reliability | [07](07-agent-case-studies-and-challenges.md) |
-| Planning failures: invalid tool, invalid params, wrong values, goal failure, reflection errors | [08](08-agent-failure-modes-and-evaluation.md) |
-| Tool failures: wrong output, translation errors, missing tools | [08](08-agent-failure-modes-and-evaluation.md) |
-| Efficiency metrics, baselines | [08](08-agent-failure-modes-and-evaluation.md) |
-| Trace, Agent Development Lifecycle (ADLC) | [08](08-agent-failure-modes-and-evaluation.md) |
-| Online vs. offline evals, golden dataset, data flywheel | [08](08-agent-failure-modes-and-evaluation.md) |
-| LLM-as-a-judge calibration | [08](08-agent-failure-modes-and-evaluation.md) |
-| Trajectory evals | [08](08-agent-failure-modes-and-evaluation.md) |
-| Production infrastructure: observability, sandboxes, access controls | [08](08-agent-failure-modes-and-evaluation.md) |
-| CoT vs. ReAct, reasoning models (`<think>`) | [04](04-agent-architecture-and-planning.md) |
-| Tools as text in the system prompt, `@tool` decorator, MCP | [06](06-agent-tool-use.md) |
-| Thought → Action → Observation cycle, thought types | [09](09-build-your-first-agent.md) |
-| JSON agents, code agents, function-calling agents | [09](09-build-your-first-agent.md) |
-| Stop-and-parse, hallucinated observations, `stop=["Observation:"]` | [09](09-build-your-first-agent.md) |
-| Observation types | [09](09-build-your-first-agent.md) |
-| smolagents `CodeAgent`, `final_answer`, `max_steps`, Hugging Face Spaces | [09](09-build-your-first-agent.md) |
+| Autonomous agent, agent loop | [03](03-agent-loop.md) |
+| Ground truth, checkpoints, stopping conditions | [03](03-agent-loop.md) |
+| Compounding errors, sandboxing | [03](03-agent-loop.md), [09](09-planning.md) |
+| SWE-bench, computer use | [03](03-agent-loop.md) |
+| Tool use block | [03](03-agent-loop.md) |
+| ACI (agent-computer interface) vs. HCI | [03](03-agent-loop.md) |
+| Poka-yoke, absolute vs. relative paths | [03](03-agent-loop.md) |
+| Core principles: simplicity, transparency, ACI | [03](03-agent-loop.md) |
+| Agent components: planning, memory, tool use; model/tools/memory/loop | [09](09-planning.md) |
+| Environment + actions (classic AI agent definition), SWE-agent | [09](09-planning.md) |
+| Task (goal + constraints), plan | [09](09-planning.md) |
+| Decoupling planning from execution, plan validation, intent classifier | [09](09-planning.md) |
+| Human-in-the-loop in planning | [09](09-planning.md) |
+| Can LLMs plan? Autoregressive models, search, backtracking, world model | [09](09-planning.md) |
+| Foundation-model vs. RL planners | [09](09-planning.md) |
+| Plan generation prompt, hallucinated parameters | [09](09-planning.md) |
+| Planning granularity, hierarchical planning, natural-language plans + translator | [09](09-planning.md) |
+| Control flows: sequential, parallel, if, for loop | [09](09-planning.md) |
+| Task decomposition | [09](09-planning.md) |
+| Chain of Thought (CoT), Tree of Thoughts (ToT), BFS/DFS | [09](09-planning.md) |
+| LLM+P, PDDL, classical planner | [09](09-planning.md) |
+| Self-reflection, reflection vs. error correction, ReAct (Thought/Action/Observation) | [09](09-planning.md) |
+| Reflexion (evaluator + self-reflection), binary reward, trajectory, hallucination loop | [09](09-planning.md) |
+| Chain of Hindsight, fine-tuning | [09](09-planning.md) |
+| Algorithm Distillation, in-context RL, reinforcement learning | [09](09-planning.md) |
+| Sensory / short-term / long-term memory (episodic, semantic, procedural) | [07](07-agent-memory.md) |
+| In-context learning, context window | [07](07-agent-memory.md) |
+| Embedding, vector store, inner product, MIPS | [07](07-agent-memory.md) |
+| ANN: LSH, ANNOY, HNSW, FAISS, ScaNN, recall@10 | [07](07-agent-memory.md) |
+| Read-only vs. write actions, tool inventory | [04](04-agent-tool-use.md) |
+| Knowledge augmentation, capability extension, web browsing, model staleness | [04](04-agent-tool-use.md) |
+| Code interpreter, code injection, multimodal via tools, Chameleon | [04](04-agent-tool-use.md) |
+| MRKL, neuro-symbolic | [04](04-agent-tool-use.md) |
+| TALM, Toolformer | [04](04-agent-tool-use.md) |
+| Function calling (required / none / auto), ChatGPT plugins | [04](04-agent-tool-use.md) |
+| HuggingGPT (4 stages) | [04](04-agent-tool-use.md) |
+| API-Bank (Levels 1–3) | [04](04-agent-tool-use.md) |
+| Tool selection, ablation study, Gorilla, tool transitions, Voyager skill library | [04](04-agent-tool-use.md) |
+| ChemCrow, LLM-as-judge limits | [24](24-agent-case-studies-and-challenges.md) |
+| Agent misuse risk (Boiko et al.) | [24](24-agent-case-studies-and-challenges.md) |
+| Generative Agents: memory stream, recency/importance/relevance, reflection, emergent behavior | [24](24-agent-case-studies-and-challenges.md) |
+| AutoGPT system prompt, GPT-Engineer | [24](24-agent-case-studies-and-challenges.md) |
+| Open challenges: finite context, long-term planning, natural-language interface reliability | [24](24-agent-case-studies-and-challenges.md) |
+| Planning failures: invalid tool, invalid params, wrong values, goal failure, reflection errors | [20](20-agent-failure-modes-and-evaluation.md) |
+| Tool failures: wrong output, translation errors, missing tools | [20](20-agent-failure-modes-and-evaluation.md) |
+| Efficiency metrics, baselines | [20](20-agent-failure-modes-and-evaluation.md) |
+| Trace, Agent Development Lifecycle (ADLC) | [20](20-agent-failure-modes-and-evaluation.md) |
+| Online vs. offline evals, golden dataset, data flywheel | [20](20-agent-failure-modes-and-evaluation.md) |
+| LLM-as-a-judge calibration | [20](20-agent-failure-modes-and-evaluation.md) |
+| Trajectory evals | [20](20-agent-failure-modes-and-evaluation.md) |
+| Production infrastructure: observability, sandboxes, access controls | [20](20-agent-failure-modes-and-evaluation.md) |
+| CoT vs. ReAct, reasoning models (`<think>`) | [09](09-planning.md) |
+| Tools as text in the system prompt, `@tool` decorator, MCP | [04](04-agent-tool-use.md) |
+| Thought → Action → Observation cycle, thought types | [05](05-build-your-first-agent.md) |
+| JSON agents, code agents, function-calling agents | [05](05-build-your-first-agent.md) |
+| Stop-and-parse, hallucinated observations, `stop=["Observation:"]` | [05](05-build-your-first-agent.md) |
+| Observation types | [05](05-build-your-first-agent.md) |
+| smolagents `CodeAgent`, `final_answer`, `max_steps`, Hugging Face Spaces | [05](05-build-your-first-agent.md) |
 | Generative AI, modality, traditional AI (classification, regression) vs. GenAI (learning the data distribution) | [00](00-how-llms-work.md) |
 | Reactive vs. proactive, GenAI vs. agentic AI, LLM → RAG → tool-augmented → agentic chatbot | [01](01-workflows-vs-agents.md) |
 | Six traits: autonomy, goal-oriented, planning, reasoning, adaptability, context awareness | [01](01-workflows-vs-agents.md) |
 | Controlling autonomy: permission scope, HITL, override controls, guardrails; goals with constraints | [01](01-workflows-vs-agents.md) |
-| Five components: brain, orchestrator, tools, memory, supervisor | [04](04-agent-architecture-and-planning.md) |
-| Planning as search (candidate plans, evaluation criteria), reasoning in planning/execution, adaptability triggers | [04](04-agent-architecture-and-planning.md) |
-| Context awareness, short- vs. long-term memory (CampusX view), state tracking | [05](05-agent-memory.md) |
-| LangChain building blocks (models, prompts, retrievers, chains), glue code | [10](10-langchain-vs-langgraph.md) |
-| LangGraph: nodes, edges, conditional edges, `StateGraph`, state (`TypedDict`/Pydantic), stateless vs. stateful | [10](10-langchain-vs-langgraph.md) |
-| Event-driven execution, checkpointer, fault tolerance (retry, recovery), HITL as first-class | [10](10-langchain-vs-langgraph.md) |
-| Subgraphs (nested workflows), multi-agent systems, observability, LangSmith | [10](10-langchain-vs-langgraph.md) |
-| Deterministic vs. non-deterministic contract, agent affordances | [11](11-writing-effective-tools.md) |
-| Tool consolidation (task-based tools vs. wrapping API endpoints) | [11](11-writing-effective-tools.md) |
-| Namespacing tools, prefix vs. suffix | [11](11-writing-effective-tools.md) |
-| Input schema, strict data model, enum, unambiguous parameter names | [11](11-writing-effective-tools.md) |
-| Writing tool descriptions ("new hire" rule), MCP tool annotations | [11](11-writing-effective-tools.md) |
-| High-signal responses, UUIDs vs. names, `response_format` (concise/detailed) | [11](11-writing-effective-tools.md) |
-| Pagination, range selection, filtering, truncation with guidance | [11](11-writing-effective-tools.md) |
-| Actionable error messages (4-part pattern) | [11](11-writing-effective-tools.md) |
-| Tool evals: strong vs. weak tasks, held-out test set, overfitting, transcript analysis | [11](11-writing-effective-tools.md) |
-| Guardrail types: relevance, safety, PII, moderation, tool safeguards, rules, output validation | [12](12-guardrails-and-human-oversight.md) |
-| Jailbreak, prompt injection, layered defense | [12](12-guardrails-and-human-oversight.md) |
-| Tool risk rating, human intervention triggers, escalation | [12](12-guardrails-and-human-oversight.md) |
-| Optimistic execution, tripwire | [12](12-guardrails-and-human-oversight.md) |
-| Designing agentic loops, brute force, success criteria | [13](13-designing-agentic-loops.md) |
-| YOLO mode, exfiltration, containers, GitHub Codespaces | [13](13-designing-agentic-loops.md) |
-| `AGENTS.md`, shell commands vs. MCP | [13](13-designing-agentic-loops.md) |
-| Scoped credentials, staging, budget limits | [13](13-designing-agentic-loops.md) |
+| Five components: brain, orchestrator, tools, memory, supervisor | [09](09-planning.md) |
+| Planning as search (candidate plans, evaluation criteria), reasoning in planning/execution, adaptability triggers | [09](09-planning.md) |
+| Context awareness, short- vs. long-term memory (CampusX view), state tracking | [07](07-agent-memory.md) |
+| LangChain building blocks (models, prompts, retrievers, chains), glue code | [11](11-langchain-vs-langgraph.md) |
+| LangGraph: nodes, edges, conditional edges, `StateGraph`, state (`TypedDict`/Pydantic), stateless vs. stateful | [11](11-langchain-vs-langgraph.md) |
+| Event-driven execution, checkpointer, fault tolerance (retry, recovery), HITL as first-class | [11](11-langchain-vs-langgraph.md) |
+| Subgraphs (nested workflows), multi-agent systems, observability, LangSmith | [11](11-langchain-vs-langgraph.md) |
+| Deterministic vs. non-deterministic contract, agent affordances | [06](06-writing-effective-tools.md) |
+| Tool consolidation (task-based tools vs. wrapping API endpoints) | [06](06-writing-effective-tools.md) |
+| Namespacing tools, prefix vs. suffix | [06](06-writing-effective-tools.md) |
+| Input schema, strict data model, enum, unambiguous parameter names | [06](06-writing-effective-tools.md) |
+| Writing tool descriptions ("new hire" rule), MCP tool annotations | [06](06-writing-effective-tools.md) |
+| High-signal responses, UUIDs vs. names, `response_format` (concise/detailed) | [06](06-writing-effective-tools.md) |
+| Pagination, range selection, filtering, truncation with guidance | [06](06-writing-effective-tools.md) |
+| Actionable error messages (4-part pattern) | [06](06-writing-effective-tools.md) |
+| Tool evals: strong vs. weak tasks, held-out test set, overfitting, transcript analysis | [06](06-writing-effective-tools.md) |
+| Guardrail types: relevance, safety, PII, moderation, tool safeguards, rules, output validation | [21](21-guardrails-and-human-oversight.md) |
+| Jailbreak, prompt injection, layered defense | [21](21-guardrails-and-human-oversight.md) |
+| Tool risk rating, human intervention triggers, escalation | [21](21-guardrails-and-human-oversight.md) |
+| Optimistic execution, tripwire | [21](21-guardrails-and-human-oversight.md) |
+| Designing agentic loops, brute force, success criteria | [23](23-designing-agentic-loops.md) |
+| YOLO mode, exfiltration, containers, GitHub Codespaces | [23](23-designing-agentic-loops.md) |
+| `AGENTS.md`, shell commands vs. MCP | [23](23-designing-agentic-loops.md) |
+| Scoped credentials, staging, budget limits | [23](23-designing-agentic-loops.md) |
 | Signs a task suits an agent, when to split one agent into several | [01](01-workflows-vs-agents.md) |
-| Agents as tools (manager), decentralized handoffs, triage | [02](02-workflow-patterns.md) |
-| Run, exit conditions | [03](03-autonomous-agents-and-tool-design.md) |
-| Writing agent instructions, prompt templates, choosing a model | [04](04-agent-architecture-and-planning.md) |
-| Data / action / orchestration tools | [06](06-agent-tool-use.md) |
-| Declarative (graph-first) vs. code-first frameworks | [10](10-langchain-vs-langgraph.md) |
-| Building a graph: `add_node`, `add_edge`, `START`/`END`, `compile`, `invoke` | [14](14-langgraph-control-flow.md) |
-| Partial state updates, reducers (`Annotated`, `operator.add`, `add_messages`), `InvalidUpdateError` | [14](14-langgraph-control-flow.md) |
-| LangGraph execution model: message passing, supersteps, Pregel | [14](14-langgraph-control-flow.md) |
-| Control flows in code: sequential, parallel (fan-out/fan-in), conditional (router function, path map), iterative (loop + limit) | [14](14-langgraph-control-flow.md) |
-| `ToolNode`, `tools_condition`, `bind_tools`, the tool loop | [14](14-langgraph-control-flow.md) |
-| Docstring and type hints as the tool interface, `Literal` for fixed options | [11](11-writing-effective-tools.md) |
-| Plan-and-execute, re-planner, ReWOO, LLMCompiler, DAG, joiner | [04](04-agent-architecture-and-planning.md) |
-| Grounded vs. basic reflection, LATS, tree search, exploration vs. exploitation | [04](04-agent-architecture-and-planning.md) |
-| Multi-agent: collaboration (shared messages), supervisor, hierarchical teams | [02](02-workflow-patterns.md) |
-| MemGPT, core vs. recall memories | [05](05-agent-memory.md) |
-| WebVoyager, set-of-mark prompting | [07](07-agent-case-studies-and-challenges.md) |
-| STORM, personas, research by interview | [07](07-agent-case-studies-and-challenges.md) |
-| USA Computing Olympiad benchmark, retrieving solved examples (episodic memory) | [07](07-agent-case-studies-and-challenges.md) |
-| Authentication vs. authorization, tokens, `Auth` handlers | [12](12-guardrails-and-human-oversight.md) |
-| Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [14](14-langgraph-control-flow.md) |
-| Checkpointer, checkpoint, thread, `thread_id`, `MessagesState` | [15](15-langgraph-persistence-and-human-approval.md) |
-| `interrupt()`, `Command(resume=...)`, `interrupt_before` / `interrupt_after`, `update_state` | [15](15-langgraph-persistence-and-human-approval.md) |
-| Time travel, forking, `get_state_history` | [15](15-langgraph-persistence-and-human-approval.md) |
-| Store, namespace, semantic search over memories | [15](15-langgraph-persistence-and-human-approval.md) |
-| Functional API: `@entrypoint`, `@task`, `previous` | [15](15-langgraph-persistence-and-human-approval.md) |
-| Safe vs. sensitive tools, refusing a tool call, enforcing policy in code | [16](16-customer-support-agent.md) |
-| Specialist workflows, dialog stack, `CompleteOrEscalate` | [16](16-customer-support-agent.md) |
-| RAG, active RAG, CRAG, document grading, flow engineering, state machine | [17](17-self-correcting-rag.md) |
-| Agentic RAG: query reformulation, decomposition, expansion, reranking, multi-step retrieval | [17](17-self-correcting-rag.md) |
-| SQLite checkpointer (`SqliteSaver`), replay vs. fork, `as_node`, human-feedback node, `NodeInterrupt` (deprecated) | [15](15-langgraph-persistence-and-human-approval.md) |
-| Streaming: `stream_mode` (`updates`, `values`, `messages`), tokens | [15](15-langgraph-persistence-and-human-approval.md) |
-| State schema, channel, dataclass, Pydantic validation, private state, `input_schema` / `output_schema` | [18](18-langgraph-state-and-messages.md) |
-| Custom reducer, `RemoveMessage`, filtering messages, running summary | [18](18-langgraph-state-and-messages.md) |
-| Subgraph state, map-reduce in code, `Send` | [18](18-langgraph-state-and-messages.md) |
-| Waiting for uneven parallel branches (`add_edge([...], ...)`) | [14](14-langgraph-control-flow.md) |
-| Saving in the hot path, profile vs. collection, Trustcall, JSON Patch, procedural memory in code | [19](19-long-term-memory-agent.md) |
-| Configuration, assistants, Agent Server, double-texting (reject, enqueue, interrupt, rollback) | [19](19-long-term-memory-agent.md) |
-| Agent harness vs. framework vs. runtime, Deep Agents, LangSmith Engine, LangSmith Fleet | [10](10-langchain-vs-langgraph.md) |
-| Choosing a framework, freedom vs. control | [20](20-smolagents-and-llamaindex.md) |
-| smolagents in depth: `ToolCallingAgent`, `Tool` class, `managed_agents`, `final_answer_checks`, step callbacks, BM25 | [20](20-smolagents-and-llamaindex.md) |
-| LlamaIndex: node, `QueryEngine`, response modes, `AgentWorkflow`, `Context`, events and `@step`, LlamaHub, LlamaParse | [20](20-smolagents-and-llamaindex.md) |
-| `StateSnapshot`, crash recovery with `invoke(None, config)`, `PostgresSaver`, `PostgresStore`, Docker | [15](15-langgraph-persistence-and-human-approval.md) |
-| HITL reasons (reliability, accountability) and patterns, fail-open vs. clear "yes", several pauses per turn | [15](15-langgraph-persistence-and-human-approval.md) |
-| Stored vs. sent messages, cleanup node, resetting the summary by accident | [18](18-langgraph-state-and-messages.md) |
-| "Always save" memory node, avoiding duplicate memories (`is_new`) | [19](19-long-term-memory-agent.md) |
-| Streamlit, `st.session_state`, `st.write_stream`, frontend vs. backend, listing threads | [21](21-chatbot-app-with-streaming-and-sqlite.md) |
+| Agents as tools (manager), decentralized handoffs, triage | [08](08-workflow-patterns.md) |
+| Run, exit conditions | [03](03-agent-loop.md) |
+| Writing agent instructions, prompt templates, choosing a model | [09](09-planning.md) |
+| Data / action / orchestration tools | [04](04-agent-tool-use.md) |
+| Declarative (graph-first) vs. code-first frameworks | [11](11-langchain-vs-langgraph.md) |
+| Building a graph: `add_node`, `add_edge`, `START`/`END`, `compile`, `invoke` | [12](12-langgraph-control-flow.md) |
+| Partial state updates, reducers (`Annotated`, `operator.add`, `add_messages`), `InvalidUpdateError` | [12](12-langgraph-control-flow.md) |
+| LangGraph execution model: message passing, supersteps, Pregel | [12](12-langgraph-control-flow.md) |
+| Control flows in code: sequential, parallel (fan-out/fan-in), conditional (router function, path map), iterative (loop + limit) | [12](12-langgraph-control-flow.md) |
+| `ToolNode`, `tools_condition`, `bind_tools`, the tool loop | [12](12-langgraph-control-flow.md) |
+| Docstring and type hints as the tool interface, `Literal` for fixed options | [06](06-writing-effective-tools.md) |
+| Plan-and-execute, re-planner, ReWOO, LLMCompiler, DAG, joiner | [09](09-planning.md) |
+| Grounded vs. basic reflection, LATS, tree search, exploration vs. exploitation | [09](09-planning.md) |
+| Multi-agent: collaboration (shared messages), supervisor, hierarchical teams | [08](08-workflow-patterns.md) |
+| MemGPT, core vs. recall memories | [07](07-agent-memory.md) |
+| WebVoyager, set-of-mark prompting | [24](24-agent-case-studies-and-challenges.md) |
+| STORM, personas, research by interview | [24](24-agent-case-studies-and-challenges.md) |
+| USA Computing Olympiad benchmark, retrieving solved examples (episodic memory) | [24](24-agent-case-studies-and-challenges.md) |
+| Authentication vs. authorization, tokens, `Auth` handlers | [21](21-guardrails-and-human-oversight.md) |
+| Customizing the tool loop: force a tool, return directly, fixed format, `trim_messages`; `AgentExecutor` | [12](12-langgraph-control-flow.md) |
+| Checkpointer, checkpoint, thread, `thread_id`, `MessagesState` | [13](13-langgraph-persistence-and-human-approval.md) |
+| `interrupt()`, `Command(resume=...)`, `interrupt_before` / `interrupt_after`, `update_state` | [13](13-langgraph-persistence-and-human-approval.md) |
+| Time travel, forking, `get_state_history` | [13](13-langgraph-persistence-and-human-approval.md) |
+| Store, namespace, semantic search over memories | [13](13-langgraph-persistence-and-human-approval.md) |
+| Functional API: `@entrypoint`, `@task`, `previous` | [13](13-langgraph-persistence-and-human-approval.md) |
+| Safe vs. sensitive tools, refusing a tool call, enforcing policy in code | [22](22-customer-support-agent.md) |
+| Specialist workflows, dialog stack, `CompleteOrEscalate` | [22](22-customer-support-agent.md) |
+| RAG, active RAG, CRAG, document grading, flow engineering, state machine | [15](15-self-correcting-rag.md) |
+| Agentic RAG: query reformulation, decomposition, expansion, reranking, multi-step retrieval | [15](15-self-correcting-rag.md) |
+| SQLite checkpointer (`SqliteSaver`), replay vs. fork, `as_node`, human-feedback node, `NodeInterrupt` (deprecated) | [13](13-langgraph-persistence-and-human-approval.md) |
+| Streaming: `stream_mode` (`updates`, `values`, `messages`), tokens | [13](13-langgraph-persistence-and-human-approval.md) |
+| State schema, channel, dataclass, Pydantic validation, private state, `input_schema` / `output_schema` | [14](14-langgraph-state-and-messages.md) |
+| Custom reducer, `RemoveMessage`, filtering messages, running summary | [14](14-langgraph-state-and-messages.md) |
+| Subgraph state, map-reduce in code, `Send` | [14](14-langgraph-state-and-messages.md) |
+| Waiting for uneven parallel branches (`add_edge([...], ...)`) | [12](12-langgraph-control-flow.md) |
+| Saving in the hot path, profile vs. collection, Trustcall, JSON Patch, procedural memory in code | [16](16-long-term-memory-agent.md) |
+| Configuration, assistants, Agent Server, double-texting (reject, enqueue, interrupt, rollback) | [16](16-long-term-memory-agent.md) |
+| Agent harness vs. framework vs. runtime, Deep Agents, LangSmith Engine, LangSmith Fleet | [11](11-langchain-vs-langgraph.md) |
+| Choosing a framework, freedom vs. control | [19](19-smolagents-and-llamaindex.md) |
+| smolagents in depth: `ToolCallingAgent`, `Tool` class, `managed_agents`, `final_answer_checks`, step callbacks, BM25 | [19](19-smolagents-and-llamaindex.md) |
+| LlamaIndex: node, `QueryEngine`, response modes, `AgentWorkflow`, `Context`, events and `@step`, LlamaHub, LlamaParse | [19](19-smolagents-and-llamaindex.md) |
+| `StateSnapshot`, crash recovery with `invoke(None, config)`, `PostgresSaver`, `PostgresStore`, Docker | [13](13-langgraph-persistence-and-human-approval.md) |
+| HITL reasons (reliability, accountability) and patterns, fail-open vs. clear "yes", several pauses per turn | [13](13-langgraph-persistence-and-human-approval.md) |
+| Stored vs. sent messages, cleanup node, resetting the summary by accident | [14](14-langgraph-state-and-messages.md) |
+| "Always save" memory node, avoiding duplicate memories (`is_new`) | [16](16-long-term-memory-agent.md) |
+| Streamlit, `st.session_state`, `st.write_stream`, frontend vs. backend, listing threads | [17](17-chatbot-app-with-streaming-and-sqlite.md) |
 
 ## Resources log
 
@@ -262,16 +262,16 @@ Agentic AI is about building systems where large language models (LLMs) do multi
 
 ## What to learn next
 
-- **Finish the hands-on lab:** turn the one-cycle agent in [09](09-build-your-first-agent.md) into a full loop (parse JSON → look up the tool → run it → repeat until `Final Answer:`), and add your own tools to the `smolagents` template.
+- **Finish the hands-on lab:** turn the one-cycle agent in [05](05-build-your-first-agent.md) into a full loop (parse JSON → look up the tool → run it → repeat until `Final Answer:`), and add your own tools to the `smolagents` template.
 - **Continue the Hugging Face Agents Course:** Bonus Unit 1 covers fine-tuning an LLM for function calling, and Bonus Unit 2 covers observability and evaluation.
-- **Try the frameworks with your own files:** run the LlamaIndex code in [20](20-smolagents-and-llamaindex.md) (it wasn't run for these notes), then build the same small agent in smolagents.
-- **Practice tool design:** finish the error-message exercise in [11](11-writing-effective-tools.md), add a tool of your own to the chatbot in [14](14-langgraph-control-flow.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
-- **Continue the CampusX playlist:** persistence, streaming, SQLite, HITL, and short- and long-term memory are now covered from their code ([15](15-langgraph-persistence-and-human-approval.md), [18](18-langgraph-state-and-messages.md), [19](19-long-term-memory-agent.md), [21](21-chatbot-app-with-streaming-and-sqlite.md)). Next are LangSmith, MCP, RAG and subgraphs. **LangSmith and MCP** will be the newest parts.
-- **Practice the four control flows:** do the exercises at the end of [14](14-langgraph-control-flow.md) (roadmap Days 3–4). Then turn the joke example in [18](18-langgraph-state-and-messages.md) into an **orchestrator-workers** agent ([02](02-workflow-patterns.md)) for a task of your own.
-- **Memory in practice:** run the to-do assistant in [19](19-long-term-memory-agent.md) with a real model and a database-backed store, and add the separate work and home lists.
-- **RAG in practice** (roadmap Days 8–9): replace the stand-ins in [17](17-self-correcting-rag.md) with a real vector database and web search. Then study **Self-RAG**, which the video names but doesn't explain.
+- **Try the frameworks with your own files:** run the LlamaIndex code in [19](19-smolagents-and-llamaindex.md) (it wasn't run for these notes), then build the same small agent in smolagents.
+- **Practice tool design:** finish the error-message exercise in [06](06-writing-effective-tools.md), add a tool of your own to the chatbot in [12](12-langgraph-control-flow.md), then run Anthropic's [tool evaluation cookbook](https://platform.claude.com/cookbook/tool-evaluation-tool-evaluation) on your own tools.
+- **Continue the CampusX playlist:** persistence, streaming, SQLite, HITL, and short- and long-term memory are now covered from their code ([13](13-langgraph-persistence-and-human-approval.md), [14](14-langgraph-state-and-messages.md), [16](16-long-term-memory-agent.md), [17](17-chatbot-app-with-streaming-and-sqlite.md)). Next are LangSmith, MCP, RAG and subgraphs. **LangSmith and MCP** will be the newest parts.
+- **Practice the four control flows:** do the exercises at the end of [12](12-langgraph-control-flow.md) (roadmap Days 3–4). Then turn the joke example in [14](14-langgraph-state-and-messages.md) into an **orchestrator-workers** agent ([08](08-workflow-patterns.md)) for a task of your own.
+- **Memory in practice:** run the to-do assistant in [16](16-long-term-memory-agent.md) with a real model and a database-backed store, and add the separate work and home lists.
+- **RAG in practice** (roadmap Days 8–9): replace the stand-ins in [15](15-self-correcting-rag.md) with a real vector database and web search. Then study **Self-RAG**, which the video names but doesn't explain.
 - **MCP** in depth (roadmap Days 10–11). It was only mentioned briefly here.
-- **Multi-agent architectures in depth:** [02](02-workflow-patterns.md) introduces the main designs and [16](16-customer-support-agent.md) builds one. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).
-- **Practice a safe loop:** run a coding agent in a container on a small problem with tests ([13](13-designing-agentic-loops.md)), and add a risk rating to each tool you build ([12](12-guardrails-and-human-oversight.md)).
-- **Hands-on evals:** build a small offline eval set and a calibrated LLM judge ([08](08-agent-failure-modes-and-evaluation.md)). Observability tooling is on roadmap Day 13.
-- **Updates since 2023:** context engineering (roadmap Day 13) covers how the "finite context" challenge from [07](07-agent-case-studies-and-challenges.md) is handled now.
+- **Multi-agent architectures in depth:** [08](08-workflow-patterns.md) introduces the main designs and [22](22-customer-support-agent.md) builds one. Next, study sub-agents, routers and handoffs, and when to use each (LangChain's *Choosing the right multi-agent architecture*; roadmap Day 12).
+- **Practice a safe loop:** run a coding agent in a container on a small problem with tests ([23](23-designing-agentic-loops.md)), and add a risk rating to each tool you build ([21](21-guardrails-and-human-oversight.md)).
+- **Hands-on evals:** build a small offline eval set and a calibrated LLM judge ([20](20-agent-failure-modes-and-evaluation.md)). Observability tooling is on roadmap Day 13.
+- **Updates since 2023:** context engineering (roadmap Day 13) covers how the "finite context" challenge from [24](24-agent-case-studies-and-challenges.md) is handled now.

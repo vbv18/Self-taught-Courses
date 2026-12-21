@@ -2,7 +2,7 @@
 
 > **In one line:** Basic RAG trusts whatever it finds. Corrective RAG grades each document first, and searches the web when the documents aren't good enough.
 
-*Before this note:* [05 — Agent Memory](05-agent-memory.md) (embeddings and vector stores) and [14 — Control Flow in LangGraph](14-langgraph-control-flow.md) (conditional edges).
+*Before this note:* [07 — Agent Memory](07-agent-memory.md) (embeddings and vector stores) and [12 — Control Flow in LangGraph](12-langgraph-control-flow.md) (conditional edges).
 
 ## Why it matters
 
@@ -96,7 +96,7 @@ def search_web(query: str) -> list[str]:                    # stand-in for Tavil
     return [f"(web result for: {query})"]
 ```
 
-**The grader** returns a fixed yes/no, so plain Python can act on it ([structured output](02-workflow-patterns.md)):
+**The grader** returns a fixed yes/no, so plain Python can act on it ([structured output](00-how-llms-work.md)):
 
 ```python
 class Grade(BaseModel):
@@ -164,7 +164,7 @@ print(result["answer"])
 ### Try it yourself
 
 1. Change `decide` to follow the **paper's** rule: search the web only if **no** document is relevant.
-2. Add a check after `generate`: does the answer really follow from the documents? If not, try again. (Remember the limit from [14](14-langgraph-control-flow.md).)
+2. Add a check after `generate`: does the answer really follow from the documents? If not, try again. (Remember the limit from [12](12-langgraph-control-flow.md).)
 
 ## Going further: agentic RAG
 
@@ -186,9 +186,9 @@ Basic RAG has two limits. It searches only **once**, and it looks for text that 
 | **Source integration** | Combines several places | Your own files + the web |
 | **Result validation** | Checks the results before using them | What corrective RAG does above |
 
-Two ways to search work well together: by **meaning** (embeddings, [05](05-agent-memory.md)) and by **matching words** (for example **BM25**). Word matching is good at names and codes, such as "invoice 4711".
+Two ways to search work well together: by **meaning** (embeddings, [07](07-agent-memory.md)) and by **matching words** (for example **BM25**). Word matching is good at names and codes, such as "invoice 4711".
 
-More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works. To build it, wrap your search as a tool: in LangGraph ([14](14-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([20](20-smolagents-and-llamaindex.md)).
+More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works. To build it, wrap your search as a tool: in LangGraph ([12](12-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([19](19-smolagents-and-llamaindex.md)).
 
 ## Common mistakes & misconceptions
 

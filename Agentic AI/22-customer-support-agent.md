@@ -2,7 +2,7 @@
 
 > **In one line:** Start with one simple agent. Then fix its real problems one at a time: ask the user before it acts, ask only when the action is risky, and split the work among specialists when one prompt can't hold it all.
 
-*Before this note:* [14 — Control Flow](14-langgraph-control-flow.md) (the tool loop), [15 — Persistence](15-langgraph-persistence-and-human-approval.md) (interrupts and threads) and [12 — Guardrails](12-guardrails-and-human-oversight.md) (tool risk). The specialist design is the **coordinator** pattern from [02](02-workflow-patterns.md).
+*Before this note:* [12 — Control Flow](12-langgraph-control-flow.md) (the tool loop), [13 — Persistence](13-langgraph-persistence-and-human-approval.md) (interrupts and threads) and [21 — Guardrails](21-guardrails-and-human-oversight.md) (tool risk). The specialist design is the **coordinator** pattern from [18](18-multi-agent-systems.md).
 
 ## Why it matters
 
@@ -29,12 +29,12 @@ A support bot that only answers questions is fairly easy. It gets hard when the 
 
 ### Version 1: one loop
 
-This is the tool loop from [14](14-langgraph-control-flow.md) with around 16 tools: search and change flights, hotels, cars and trips. In the demo it mostly worked, but it changed bookings **without asking**, and sometimes went off track.
+This is the tool loop from [12](12-langgraph-control-flow.md) with around 16 tools: search and change flights, hotels, cars and trips. In the demo it mostly worked, but it changed bookings **without asking**, and sometimes went off track.
 
 ### Version 2: confirm everything
 
 Two changes:
-- **Pause before the tool node**, using `interrupt_before` ([15](15-langgraph-persistence-and-human-approval.md)).
+- **Pause before the tool node**, using `interrupt_before` ([13](13-langgraph-persistence-and-human-approval.md)).
 - **Load the user's details first.** A `fetch_user_info` node runs before the LLM. The bot already knows the booking and doesn't waste a step looking it up.
 
 It's safe but tiring. The user must approve even a policy lookup.
@@ -340,7 +340,7 @@ print(BOOKINGS["passenger-1"]["flight"])                           # LX200
 - **Load policies on entry.** When the flight specialist starts, put the flight rules in its prompt. It then knows "under 3 hours = no change" *before* it tries.
 - **Cheaper routing.** A small classifier can choose the specialist instead of an LLM.
 - **Make certain steps automatic.** In the demo, the car specialist forgot to call the exit tool after booking. A fixed edge would fix that.
-- **Evaluate each specialist separately** ([08](08-agent-failure-modes-and-evaluation.md)). You can improve hotels without breaking flights.
+- **Evaluate each specialist separately** ([20](20-agent-failure-modes-and-evaluation.md)). You can improve hotels without breaking flights.
 - **Handle empty replies.** Weaker models sometimes return nothing. The tutorial asks again when that happens.
 
 ## Common mistakes & misconceptions

@@ -75,7 +75,7 @@ It's called an agent because it has **agency**: the ability to **act on its envi
 | **Body** (capabilities and tools) | **Everything the agent is equipped to do**. Its possible actions depend on its equipment. | Humans can't "fly" (no wings) but can "walk", "run", "jump" and "grab" |
 
 - The brain is usually an **LLM** (text in, text out). It can also be a **VLM (Vision Language Model)**, an LLM that also understands images.
-- **LLMs can only produce text.** So how does ChatGPT make images? Its developers added **tools** (such as an image generator) that the LLM can call. See [06](06-agent-tool-use.md).
+- **LLMs can only produce text.** So how does ChatGPT make images? Its developers added **tools** (such as an image generator) that the LLM can call. See [04](04-agent-tool-use.md).
 - **Actions ≠ tools.** An action (such as "make coffee") may use **several tools**.
 
 **Everyday agents:**
@@ -83,7 +83,7 @@ It's called an agent because it has **agency**: the ability to **act on its envi
 - **Customer-service chatbots:** answer questions, guide troubleshooting, open tickets in internal databases, even complete transactions.
 - **Video-game NPCs** (non-player characters): instead of following rigid **behavior trees** (pre-scripted decision rules), they respond to context and adapt to the player.
 
-> **Other definitions of "agent":** Chip Huyen uses the broader, classic AI definition: *anything that perceives its environment and acts on it*. By that definition, ChatGPT and even a RAG system count as agents, and she notes that "most agents are multi-agent". She says her framing matches Anthropic's in concept but uses different terms. So when you read "agent", check which definition the author means. See [04](04-agent-architecture-and-planning.md).
+> **Other definitions of "agent":** Chip Huyen uses the broader, classic AI definition: *anything that perceives its environment and acts on it*. By that definition, ChatGPT and even a RAG system count as agents, and she notes that "most agents are multi-agent". She says her framing matches Anthropic's in concept but uses different terms. So when you read "agent", check which definition the author means. See [02](02-agent-architecture.md).
 
 ### 3. From generative AI to agentic AI: one problem, four solutions
 
@@ -131,7 +131,7 @@ But when only one person applied, *you* had to notice it and ask what to do. Tha
 
 ✅ It is **proactive, context-aware and adaptable**. All the problems are solved. The recruiter now just **monitors and approves**, and the system does the heavy lifting.
 
-> **Accuracy note:** An LLM only runs when something calls it. So "the agent keeps monitoring" really means the **software around the model** (the orchestrator, see [04](04-agent-architecture-and-planning.md)) re-runs it, for example on a schedule or when a new application arrives. [10](10-langchain-vs-langgraph.md) shows how a framework like LangGraph pauses and resumes such long-running work.
+> **Accuracy note:** An LLM only runs when something calls it. So "the agent keeps monitoring" really means the **software around the model** (the orchestrator, see [02](02-agent-architecture.md)) re-runs it, for example on a schedule or when a new application arrives. [11](11-langchain-vs-langgraph.md) shows how a framework like LangGraph pauses and resumes such long-running work.
 
 **Generative AI vs. agentic AI, side by side:**
 
@@ -155,10 +155,10 @@ How can you tell whether a chatbot or app is agentic? CampusX gives **six traits
 |---|---|---|---|
 | **1. Autonomy** | The ability to make decisions and take actions on its own to reach a goal, **without step-by-step human instructions** | Given only the goal, it plans and runs every step itself | Below |
 | **2. Goal-oriented** | It works with a **persistent objective** and keeps steering its actions toward it, instead of answering isolated prompts | Everything it does serves "hire a backend engineer" | Below |
-| **3. Planning** | Breaking a high-level goal into a **structured sequence of sub-goals and actions**, and picking the best path | JD → post → monitor → screen → interview → offer → onboard | [04](04-agent-architecture-and-planning.md) |
-| **4. Reasoning** | The thinking process by which it **interprets information, draws conclusions and makes decisions**, while planning and while executing | "Interview 2 or 3 candidates?", "Search the web or ask the human?" | [04](04-agent-architecture-and-planning.md) |
-| **5. Adaptability** | Changing its plans, strategies and actions when **unexpected conditions** come up, while staying aligned with the goal | Too few applicants → broaden the JD and promote the post | [04](04-agent-architecture-and-planning.md) |
-| **6. Context awareness** | Understanding, keeping and using relevant information (the task so far, past chats, user preferences, environment cues) across a **multi-step process** | Four days later it still knows which JD it posted and how many applied | [05](05-agent-memory.md) |
+| **3. Planning** | Breaking a high-level goal into a **structured sequence of sub-goals and actions**, and picking the best path | JD → post → monitor → screen → interview → offer → onboard | [09](09-planning.md) |
+| **4. Reasoning** | The thinking process by which it **interprets information, draws conclusions and makes decisions**, while planning and while executing | "Interview 2 or 3 candidates?", "Search the web or ask the human?" | [09](09-planning.md) |
+| **5. Adaptability** | Changing its plans, strategies and actions when **unexpected conditions** come up, while staying aligned with the goal | Too few applicants → broaden the JD and promote the post | [09](09-planning.md) |
+| **6. Context awareness** | Understanding, keeping and using relevant information (the task so far, past chats, user preferences, environment cues) across a **multi-step process** | Four days later it still knows which JD it posted and how many applied | [07](07-agent-memory.md) |
 
 **Autonomy shows up in many places, not just one:**
 - **Execution:** it runs the plan's steps one after another by itself.
@@ -226,10 +226,10 @@ LangChain's definition turns the workflow/agent split into **a matter of degree*
 | 5 | **State machine** | 🤖 | 🤖 *with cycles* | 👩‍💻 | Agent-executed |
 | 6 | **Autonomous** | 🤖 | 🤖 | 🤖 | Agent-executed |
 
-- **Chain:** several LLM calls in a fixed order (like *prompt chaining* in [02](02-workflow-patterns.md)).
-- **Router:** the LLM picks which path to take, but never loops back (like *routing* in [02](02-workflow-patterns.md)).
+- **Chain:** several LLM calls in a fixed order (like *prompt chaining* in [08](08-workflow-patterns.md)).
+- **Router:** the LLM picks which path to take, but never loops back (like *routing* in [08](08-workflow-patterns.md)).
 - **State machine:** a set of steps ("states") where the LLM picks the next one and **can loop back** ("cycles"). This is where it becomes an agent loop.
-- **Autonomous:** the LLM even decides **what steps/tools exist**. It builds and remembers its own tools. The article names **Voyager** (an agent that learned Minecraft skills and reused them in later runs) as the clearest example. See [06](06-agent-tool-use.md).
+- **Autonomous:** the LLM even decides **what steps/tools exist**. It builds and remembers its own tools. The article names **Voyager** (an agent that learned Minecraft skills and reused them in later runs) as the clearest example. See [04](04-agent-tool-use.md).
 
 **A similar scale from Hugging Face** (taken from the `smolagents` library's guide). It's shown as code patterns, which makes the difference very concrete:
 
@@ -243,7 +243,7 @@ LangChain's definition turns the workflow/agent split into **a matter of degree*
 
 Both scales say the same thing: **the more decisions the LLM makes, the more agentic the system is.**
 
-**Why the spectrum helps:** instead of arguing whether something is "really" an agent, you ask *what level am I building?* The **more control you give the model, the stronger your supporting tools need to be**: observability (seeing what the agent did), evals, memory, permissions and safe execution. See [08](08-agent-failure-modes-and-evaluation.md).
+**Why the spectrum helps:** instead of arguing whether something is "really" an agent, you ask *what level am I building?* The **more control you give the model, the stronger your supporting tools need to be**: observability (seeing what the agent did), evals, memory, permissions and safe execution. See [20](20-agent-failure-modes-and-evaluation.md).
 
 **In practice, it's usually a blend.** LangChain agrees with Anthropic's framing: both are "agentic systems", and the only question is **how much control flow is fixed in code vs. decided by the model at run time**.
 - Choosing an agent when a workflow would do adds **non-determinism** (results that vary from run to run) that you don't need.
@@ -280,7 +280,7 @@ The article gives two pieces of advice:
 
 > From here on, every "LLM call" in these notes means an augmented LLM call.
 
-> **Going deeper:** Lilian Weng's classic breakdown splits an agent into an LLM "brain" plus **planning**, **memory** and **tool use**. See [04](04-agent-architecture-and-planning.md), [05](05-agent-memory.md) and [06](06-agent-tool-use.md).
+> **Going deeper:** Lilian Weng's classic breakdown splits an agent into an LLM "brain" plus **planning**, **memory** and **tool use**. See [02](02-agent-architecture.md), [07](07-agent-memory.md) and [04](04-agent-tool-use.md).
 
 ## How it works: deciding what to build
 
@@ -335,7 +335,7 @@ A deterministic workflow, a retrieval system or a single-call LLM app **will bea
 
    OpenAI's guide agrees: get the most out of a **single agent first**. It adds two warning signs:
    - **Complex logic:** the prompt is full of if-then-else branches and is hard to extend.
-   - **Tool overload:** the agent keeps picking the wrong tool, even after you improve the tools' names and descriptions ([11](11-writing-effective-tools.md)).
+   - **Tool overload:** the agent keeps picking the wrong tool, even after you improve the tools' names and descriptions ([06](06-writing-effective-tools.md)).
 4. **Consider retrieval before reasoning.** A good retrieval pipeline beats a mediocre agent on most knowledge tasks.
 5. **Don't outsource judgment you can't evaluate.** "If you wouldn't recognize a correct answer, neither will the agent."
 
@@ -350,7 +350,7 @@ A **framework** is a ready-made library that handles common plumbing for you. Th
 - **Rivet**: a drag-and-drop visual builder for LLM workflows
 - **Vellum**: a visual tool for building and testing complex workflows
 
-These notes cover three others: **LangGraph** ([10](10-langchain-vs-langgraph.md), [14](14-langgraph-control-flow.md)), and **smolagents** and **LlamaIndex** ([20](20-smolagents-and-llamaindex.md), which also compares all three).
+These notes cover three others: **LangGraph** ([11](11-langchain-vs-langgraph.md), [12](12-langgraph-control-flow.md)), and **smolagents** and **LlamaIndex** ([19](19-smolagents-and-llamaindex.md), which also compares all three).
 
 | Pros | Cons |
 |---|---|
