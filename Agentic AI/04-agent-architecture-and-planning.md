@@ -8,6 +8,7 @@
 ## Why it matters
 
 Note 01 described the *augmented LLM* (LLM + retrieval + tools + memory). Lilian Weng's article gives the classic, more detailed map of what's inside an autonomous agent. Knowing the three parts helps you:
+
 - Read research papers and agent frameworks, which mostly use this vocabulary.
 - Find which part is failing when an agent goes wrong: bad plan, lost memory or broken tool call?
 
@@ -69,6 +70,7 @@ weather_agent = Agent(                        # OpenAI Agents SDK
 ```
 
 **Choosing the model** (OpenAI's guide). Not every step needs the smartest model. Sorting requests by type is easy. Deciding on a refund is hard.
+
 1. Set up **evals** to measure performance ([08](08-agent-failure-modes-and-evaluation.md)).
 2. Build the first version with the **most capable model** everywhere, to reach your accuracy target.
 3. **Swap in smaller models** where results stay good enough. This saves money and time.
@@ -100,15 +102,16 @@ Chip Huyen goes back to the classic AI textbook *Artificial Intelligence: A Mode
 | **Actions** | What it can do there. **Tools expand this set.** | Search the web, run Python, generate images |
 
 The two limit each other:
+
 - The **environment decides which tools make sense**. In chess, the only possible actions are legal chess moves.
 - The **tools limit which environments the agent can work in**. A robot that can only swim is stuck in water.
-
 - **Analogy:** A plumber's environment is pipes and buildings. Their actions depend on their toolbox: without a wrench, they can't do much.
 - **Technical example:** **SWE-agent** (a coding agent built on GPT-4). Its environment is a **computer with a terminal and file system**. Its actions are **navigate the repo, search files, view files and edit lines**.
 
 By this broad definition, many everyday AI apps are agents. **ChatGPT** is an agent (web search, Python, image generation). A **RAG system** (Retrieval-Augmented Generation: the model looks things up before answering) is an agent too, with retrievers and SQL executors as its tools.
 
 **Walkthrough: a simple agent with three actions** (response generation, SQL query generation, SQL query execution). Task: *"Project the sales revenue for Fruity Fedora over the next three months."*
+
 1. **Reason:** to predict future sales, I first need the last five years of sales.
 2. Generate an SQL query for those numbers, then **execute** it.
 3. **Reason about the output:** the numbers aren't enough (some values are missing). I also need past marketing campaigns.
@@ -117,6 +120,7 @@ By this broad definition, many everyday AI apps are agents. **ChatGPT** is an ag
 6. **Reason:** the task is done.
 
 **Why agents need stronger models than simple apps:**
+
 - **Compound mistakes:** each step can go wrong, and the errors multiply. At **95% accuracy per step**, 10 steps succeed only about **60%** of the time, and 100 steps only about **0.6%**.
 - **Higher stakes:** with tools, agents can do more impactful things, so failures can be more serious.
 
@@ -136,6 +140,7 @@ A **task** has a **goal** and **constraints**. For example: *"Plan a two-week tr
 A **plan** is a roadmap of the steps needed to finish a task. Good planning means **understanding the task, considering different options and choosing the most promising one**.
 
 **Not all correct plans are equally good.** Query: *"How many companies without revenue have raised at least $1 billion?"*
+
 - Option 1: find all companies without revenue, then filter by amount raised.
 - Option 2: find all companies that raised ≥ $1 billion, then filter by revenue. ✅ **More efficient**, because there are far fewer companies that raised $1B than companies without revenue.
 
@@ -170,6 +175,7 @@ flowchart LR
 #### Understand the intent first
 
 An **intent classifier** figures out what the user is really trying to do. This can be a separate prompt or a trained classification model, and it can count as another agent in the system. Knowing the intent helps pick the right tools:
+
 - A billing question → a tool that retrieves recent payments.
 - "How do I reset my password?" → documentation retrieval.
 
@@ -178,6 +184,7 @@ An **intent classifier** figures out what the user is really trying to do. This 
 #### Humans in the loop
 
 Humans can help at **any stage**:
+
 - A human expert can **provide, validate or partly execute** a plan. For example, they can give a high-level plan for the agent to expand.
 - For **risky operations** (updating a database, merging code), the system can **ask for explicit human approval** first, or leave those steps to humans. To do this, you must **define how much automation is allowed for each action**.
 
@@ -214,6 +221,7 @@ CampusX describes the same idea in three steps. Its framing: an agent works in *
 #### Reasoning: needed while planning *and* while executing
 
 **Reasoning** is the thinking process by which an agent **interprets information, draws conclusions and makes decisions**.
+
 - **Analogy (from the video):** your phone gets stolen. You **interpret** what happened ("my phone is gone"). You **draw a conclusion** ("the thief could misuse my number"). You **make a decision** ("call the carrier and block the SIM"). An agent does the same with feedback from its environment.
 
 | Stage | Where reasoning is needed | Hiring example |
@@ -241,7 +249,7 @@ Here **environment** means the world the agent operates in (see section 2). For 
 
 A **foundation model** is a large, general-purpose model (such as an LLM) that many apps are built on. Whether these models can really plan is **an open question**.
 
-- **The skeptics:** many researchers say models built on **autoregressive** language models cannot plan. *Autoregressive* means they generate text one token at a time, each based on the tokens before. Yann LeCun (Meta's Chief AI Scientist) said in 2023 that autoregressive LLMs can't plan.
+- **The skeptics:** many researchers say models built on **autoregressive** language models cannot plan. *Autoregressive* means they generate text one token at a time, each based on the tokens before. Yann LeCun (Former Chief AI Scientist @Meta) said in 2023 that autoregressive LLMs can't plan.
 - **Huyen's view:** there is a lot of anecdotal evidence that LLMs plan poorly. But it's unclear whether we just **don't use them the right way**, or whether they **fundamentally can't**.
 
 **Planning is a search problem.** You search among paths to the goal, predict each path's outcome (**reward**), and pick the most promising one. Sometimes no path exists. Search often needs **backtracking**: you take action A, find yourself in a bad state, go back and try action B.
@@ -268,6 +276,7 @@ Huyen expects FM agents and RL agents to **merge** in the long run, since nothin
 ### 5. Planning, part A: task decomposition
 
 **Task decomposition** means breaking a big task into smaller steps. Some terms first:
+
 - **Prompting technique:** a way of wording the prompt to get better behavior, without changing the model.
 - **Reasoning step / "thought":** a piece of the model's working-out, written as text.
 
@@ -288,6 +297,7 @@ Model:   Start with 23. After selling 9: 23 - 9 = 14.
 #### Tree of Thoughts (ToT)
 
 ToT extends CoT. At each step it explores **several possible next thoughts**, which forms a **tree** of reasoning paths. It then searches the tree:
+
 - **BFS (breadth-first search):** look at all options one level at a time.
 - **DFS (depth-first search):** follow one path deep, and back up if it fails.
 
@@ -372,6 +382,7 @@ fetch_top_products(start_date="2030-09-07", end_date="2030-09-13", num_products=
 Often there isn't enough information. For *"What's the average price of best-selling products?"*: how many products? Last week, last month or all time? So **models often have to guess, and guesses can be wrong**. Both the actions and the parameters can be **hallucinated**: the model may call a function that doesn't exist, or a real function with wrong parameters.
 
 **Tips for better planning:**
+
 - Write a better **system prompt with more examples**.
 - Give **better descriptions of tools and their parameters**.
 - **Simplify the functions themselves**, for example by splitting one complex function into two simpler ones.
@@ -390,6 +401,7 @@ Often there isn't enough information. For *"What's the average price of best-sel
 **Hierarchical planning** gets around this trade-off. First make a high-level plan (quarter by quarter). Then, for each part, use the same or another planner to make a detailed plan (month by month).
 
 **Function names vs. natural language in plans:**
+
 - Plans with **exact function names** (`get_time()`) are very detailed, but **fragile**. If a tool is renamed (`get_time` → `get_current_time`), you must update the prompt and examples, and re-fine-tune the model if you trained one. It also makes the planner harder to **reuse** across apps with different tools.
 - Plans in **more natural language** hold up when tools change:
 
@@ -494,6 +506,7 @@ print(results[3])    # 4.9: steps 1 and 2 ran in parallel, then step 3
 This sketch works in rounds. The real design is faster: it starts each step the moment its inputs exist, while the planner is still writing. Afterwards a **joiner** (an LLM) decides whether to answer or re-plan.
 
 **Lessons from the demos:**
+
 - Plan-and-execute hit its step limit, because the re-planner kept researching extra details. Ask for an efficient plan **and** set a limit.
 - ReWOO answered "Italy" instead of a town. Good design doesn't fix a weak model or poor search results.
 - **Too many tools distract the model.** Remove the ones you rarely need.
@@ -505,12 +518,14 @@ This sketch works in rounds. The real design is faster: it starts each step the 
 **Reflection vs. error correction:** two mechanisms that work together. **Reflection** produces insights that **uncover errors**. **Error correction** fixes them.
 
 **Where reflection helps:**
+
 1. **After receiving the query:** is this request even feasible?
 2. **After generating the plan:** does the plan make sense?
 3. **After each execution step:** are we on the right track?
 4. **After the whole plan has run:** is the task actually done?
 
 **Who does the reflecting?**
+
 - The **same agent**, using **self-critique prompts** ("check your work").
 - A **separate component**, such as a **specialized scorer**: a model that gives each outcome a concrete score.
 - Another **agent** in a multi-agent setup: one agent plans and acts, another evaluates after each step or every few steps.
@@ -529,7 +544,6 @@ Observation: ...
 - **Thought:** the model reasons about what to do.
 - **Action:** it calls a tool or acts in the environment.
 - **Observation:** the result comes back and is added to the prompt.
-
 - **Analogy:** A detective who thinks ("the butler had a motive"), acts ("check the butler's alibi") and observes ("the alibi holds"), then thinks again.
 - **Worked example:**
 
@@ -569,12 +583,14 @@ To build a working ReAct loop yourself, with a real stop-and-parse step, see [09
 #### Reflexion: learn from failed attempts
 
 **Reflexion** gives the agent **dynamic memory** and **self-reflection** so it improves over several attempts ("trials"). Some terms:
+
 - **Reinforcement learning (RL):** learning by trial and error from a **reward**, a score saying how well it did.
 - **Binary reward:** the score is only "success" or "failure".
 - **Trajectory:** the full record of one attempt (all thoughts, actions and observations).
 - **Heuristic:** a simple rule of thumb for making a decision.
 
 How it works:
+
 1. The agent acts in the ReAct style.
 2. After each action, a **heuristic** checks whether the attempt is going badly. If so, the agent may **stop and reset** to start a new trial.
 3. The heuristic looks for two failure types:
@@ -598,6 +614,7 @@ flowchart LR
 **Reflexion's two modules (as described by Huyen):** reflection is split into an **evaluator** that judges the outcome and a **self-reflection module** that works out what went wrong. The authors use **"trajectory"** to mean a plan. After each evaluation and reflection, the agent proposes a **new trajectory**.
 
 **Example (coding):**
+
 1. The **evaluator** finds the generated code **fails ⅓ of the test cases**.
 2. The **self-reflection module** concludes: "It failed because it didn't handle arrays where **all numbers are negative**."
 3. The **actor** writes new code that handles all-negative arrays.
@@ -625,6 +642,7 @@ LangChain's reflection video builds three versions. The main lesson: **reflectio
 **1. Basic reflection** is the evaluator-optimizer loop ([02](02-workflow-patterns.md)), coded in [14](14-langgraph-control-flow.md), Example 4. In the demo, the "teacher" asked for citations, so the essay added some. They were probably **made up**, because nothing in the loop could check them.
 
 **2. Reflexion for research.** Instead of running tests, this version looks things up:
+
 1. **Draft** an answer, plus a critique (what is **missing**, what is **unnecessary**) and a few **search queries**.
 2. **Run** the searches in parallel.
 3. **Revise** using the critique and results, with numbered **citations**.
@@ -670,6 +688,7 @@ LATS is like Tree of Thoughts (section 5), but its branches are **real actions w
 #### The cost of reflection
 
 Compared to plan generation, reflection is **fairly easy to build** and can give **surprisingly good improvements**. The downside is **latency and cost**:
+
 - Thoughts, observations and sometimes actions **use many tokens**, which raises cost and makes users wait longer, especially for tasks with many steps.
 - To make models follow the format, both ReAct and Reflexion put **many examples in their prompts**. That adds input-token cost and **uses up context space** that other information could have used.
 
@@ -684,7 +703,6 @@ So far, everything has been done through prompting. CoH **trains** (fine-tunes) 
   - **Regularization:** the model also keeps practicing on its original pre-training data, so it doesn't forget general skills.
   - **Masking 0–5% of past tokens at random**, so the model doesn't just copy the earlier answers.
 - Training data came from WebGPT comparisons, summarization from human feedback, and a human-preference dataset.
-
 - **Analogy:** A student shown three graded drafts of an essay (C, then B, then A, each with the teacher's comments) learns what makes the next one an A+.
 
 ```text
@@ -707,7 +725,6 @@ AD applies the CoH idea to **reinforcement learning**. An **episode** is one ful
   - **RL²:** a stronger method used as an upper bound, because it needs **online RL** (learning while interacting live).
 
   AD got **close to RL²** while using only **offline RL** (learning from recorded data). It also **learned much faster** than the other baselines.
-
 - **Analogy:** CoH is like studying one essay's drafts. AD is like watching a whole season of a beginner's games to learn *how a player improves*, then improving the same way yourself.
 
 ## How it works: planning methods compared

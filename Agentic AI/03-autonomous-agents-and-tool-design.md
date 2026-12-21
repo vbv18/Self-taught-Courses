@@ -13,6 +13,7 @@ Workflows need you to know the steps in advance. Some problems don't allow that.
 ### 1. What an autonomous agent is
 
 The article says agents are now showing up in **production** because LLMs have improved at four things:
+
 1. Understanding complex inputs
 2. Reasoning and planning
 3. Using tools reliably
@@ -51,6 +52,7 @@ for step in range(MAX_STEPS):                  # stopping condition
 ```
 
 **When does the loop end?** OpenAI's guide calls one full loop a **run**. It lists common **exit conditions**:
+
 - The agent calls a special **final-output tool**, or returns a required **structured output**.
 - It replies **without calling any tool**, such as a direct message to the user.
 - An **error** occurs.
@@ -78,6 +80,7 @@ flowchart TD
 *(The article has a diagram titled "High-level flow of a coding agent". This version is rebuilt from the article's text: clarify with the human, act, check results against tests, repeat. It is not a copy of the image.)*
 
 Anthropic's own examples:
+
 - A **coding agent that solves SWE-bench tasks**. **SWE-bench** is a benchmark (a standard test set) of real GitHub issues. Solving them means editing many files based only on a task description.
 - The **"computer use" reference implementation**, where Claude uses a computer (screen, mouse, keyboard) to complete tasks.
 
@@ -97,6 +100,7 @@ Anthropic's own examples:
 ### Where agents work best in practice
 
 Agents add the most value for tasks that:
+
 - combine **conversation and action**,
 - have **clear success criteria**,
 - allow **feedback loops**, and
@@ -136,6 +140,7 @@ The same action can often be written in several formats, and some are much harde
 | Code **inside JSON** | Newlines and quotes need extra **escaping** (`\n`, `\"`) | Code inside Markdown code blocks |
 
 **Tips from the article:**
+
 - Give the model **enough tokens to "think"** before it commits to an answer. (A **token** is a small chunk of text, about a word or part of a word. More room to think means less chance of writing itself into a corner.)
 - Keep formats **close to text that occurs naturally on the internet**, because that is what the model has seen most.
 - Avoid **formatting "overhead"**, like counting thousands of lines or escaping code strings.
@@ -161,7 +166,7 @@ The same action can often be written in several formats, and some are much harde
 
 ### Rule 3: test, then poka-yoke
 
-- **Test how the model uses your tools.** Run many example inputs (the article suggests Anthropic's **Workbench**, a tool for trying out prompts), look at the mistakes and improve the tools.
+- **Test how the model uses your tools.** Run many example inputs (the article suggests Anthropic's **Playground**, a tool for trying out prompts, [Playground | Claude Platform](https://platform.claude.com/workspaces/default/messages/playground)), look at the mistakes and improve the tools.
 - **Poka-yoke your tools.** *Poka-yoke* is a Japanese term for "mistake-proofing". Design things so errors are hard to make, like a USB plug that only fits one way. For tools, change the arguments so that mistakes become **hard or impossible**.
 
 **Real example from the article (SWE-bench agent):** the team spent **more time improving tools than the overall prompt**. The model kept making mistakes with **relative file paths** (like `src/app.py`) after it had moved out of the root directory. The fix was to make the tool **require absolute paths** (like `/repo/src/app.py`). After that, the model used it **flawlessly**.
