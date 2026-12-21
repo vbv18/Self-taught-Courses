@@ -6,7 +6,7 @@
 
 ## Why it matters
 
-A support bot that only answers questions is fairly easy. It gets hard when the bot **acts for the user**, has **many tools**, and must handle **several different tasks** well. LangChain's tutorial builds a travel assistant for an airline in four versions. Each version exists because the one before it showed a real weakness.
+A support bot that only answers questions is fairly easy. It gets hard when the bot **acts for the user**, has **many tools**, and must handle **several different tasks** well. LangChain's tutorial builds a travel assistant for an airline in four versions. Each version exists because the one before it showed a real weakness.[^langchain-2024-support]
 
 **How chatbots got here:**
 
@@ -15,6 +15,8 @@ A support bot that only answers questions is fairly easy. It gets hard when the 
 | Phone menus, classic bots | A fixed tree: "press 1 for bookings" | Rigid. Change the subject and it loses you. |
 | ChatGPT (2022) | You talk directly to an LLM | Flexible, but not connected to real data, and it can't take actions |
 | **Today's goal** | An LLM inside a designed workflow | Must balance **flexibility** and **control** |
+
+Source: [^langchain-2024-support] (1:19–2:07)
 
 ## Core concepts: four versions
 
@@ -25,19 +27,21 @@ A support bot that only answers questions is fairly easy. It gets hard when the 
 | **3. Confirm risky tools** | Split tools into *safe* and *sensitive* | Asks only when it matters | One prompt must still cover every task |
 | **4. Specialists** | A main assistant passes work to focused workflows | Each task gets its own prompt and tools | More code to maintain |
 
+Source: [^langchain-2024-support] (3:46–6:07)
+
 **Analogy:** A new hotel employee. First they do everything alone. After a mistake, they must check every step with the manager. That's too slow, so they check only refunds and cancellations. When the hotel grows, it opens separate desks, with a receptionist who sends guests to the right one.
 
 ### Version 1: one loop
 
-This is the tool loop from [12](12-langgraph-control-flow.md) with around 16 tools: search and change flights, hotels, cars and trips. In the demo it mostly worked, but it changed bookings **without asking**, and sometimes went off track.
+This is the tool loop from [12](12-langgraph-control-flow.md) with around 16 tools: search and change flights, hotels, cars and trips. In the demo it mostly worked, but it changed bookings **without asking**, and sometimes went off track.[^langchain-2024-support]
 
 ### Version 2: confirm everything
 
 Two changes:
 - **Pause before the tool node**, using `interrupt_before` ([13](13-langgraph-persistence-and-human-approval.md)).
-- **Load the user's details first.** A `fetch_user_info` node runs before the LLM. The bot already knows the booking and doesn't waste a step looking it up.
+- **Load the user's details first.** A `fetch_user_info` node runs before the LLM. The bot already knows the booking and doesn't waste a step looking it up.[^langchain-2024-support] (17:06)
 
-It's safe but tiring. The user must approve even a policy lookup.
+It's safe but tiring. The user must approve even a policy lookup.[^langchain-2024-support] (4:30)
 
 ### Version 3: safe and sensitive tools
 
@@ -48,6 +52,8 @@ Sort the tools by what they do:
 | **Safe** (read-only) | Search flights, look up policy | No |
 | **Sensitive** (change something) | Rebook, cancel, book a hotel | **Yes** |
 
+Source: [^langchain-2024-support] (4:30; 19:39)
+
 ```mermaid
 flowchart TD
     S([START]) --> F[fetch_user_info] --> A[assistant]
@@ -56,24 +62,24 @@ flowchart TD
     A -.->|normal answer| E([END])
 ```
 
-The LLM sees **one list of tools** and doesn't know about the split. Your graph enforces it, so the LLM **can't talk its way around it**.
+The LLM sees **one list of tools** and doesn't know about the split. Your graph enforces it, so the LLM **can't talk its way around it**.[^langchain-2024-support] (19:39)
 
 ### Version 4: specialist workflows
 
-In version 3, one long prompt holds the rules for flights, hotels, cars and trips. The LLM ignores some rules or applies one task's rules to another. The demo showed it: asked to change a flight, version 3 once tried to **cancel and rebook** instead of simply updating.
+In version 3, one long prompt holds the rules for flights, hotels, cars and trips. The LLM ignores some rules or applies one task's rules to another. The demo showed it: asked to change a flight, version 3 once tried to **cancel and rebook** instead of simply updating.[^langchain-2024-support] (8:05; 26:10)
 
 So split the work:
 - A **primary assistant** talks to the user, answers general questions and passes specific jobs on.
 - Each **specialist** (flights, hotels...) has a short prompt and only its own tools.
 
-**Analogy:** A website doesn't put search, checkout and settings on one page. Each task gets a page designed for it.
+**Analogy:** A website doesn't put search, checkout and settings on one page. Each task gets a page designed for it.[^langchain-2024-support] (28:23)
 
 Four ideas make this work:
 
-1. **The specialist talks to the user directly.** It doesn't report back after every message.
-2. **A stack remembers who is in charge.** A **stack** is a pile: you add to the top (*push*) and remove from the top (*pop*). Going to the flight desk pushes `"flights"`. Finishing pops it.
-3. **An exit tool**, `CompleteOrEscalate`. The specialist calls it when the job is done **or the user changes their mind**. Without it, the user is stuck at the wrong desk.
-4. **Everyone shares the message list.** The user never has to repeat themselves. The price: a specialist may get confused about its role. So on entry, add a message that says "You are now the flights assistant". The tutorial found this reminder **at the end** of a long chat works better than the system prompt alone.
+1. **The specialist talks to the user directly.** It doesn't report back after every message.[^langchain-2024-support]
+2. **A stack remembers who is in charge.** A **stack** is a pile: you add to the top (*push*) and remove from the top (*pop*). Going to the flight desk pushes `"flights"`. Finishing pops it.[^langchain-2024-support] (30:36)
+3. **An exit tool**, `CompleteOrEscalate`. The specialist calls it when the job is done **or the user changes their mind**. Without it, the user is stuck at the wrong desk.[^langchain-2024-support] (31:51)
+4. **Everyone shares the message list.** The user never has to repeat themselves. The price: a specialist may get confused about its role. So on entry, add a message that says "You are now the flights assistant". The tutorial found this reminder **at the end** of a long chat works better than the system prompt alone.[^langchain-2024-support] (35:32)
 
 ```mermaid
 flowchart TD
@@ -90,11 +96,11 @@ flowchart TD
     HA -.-> E
 ```
 
-> A specialist **doesn't have to be an agent**. It can be a fixed checklist with no LLM at all.
+> A specialist **doesn't have to be an agent**. It can be a fixed checklist with no LLM at all.[^langchain-2024-support] (27:44)
 
 ## Examples / hands-on
 
-*Shortened from the tutorial: two specialists instead of four, and small dictionaries instead of a database.*
+*The code is shortened from the tutorial: two specialists instead of four, and small dictionaries instead of a database.*[^langchain-2024-support]
 
 ### Shared setup: tools
 
@@ -185,7 +191,7 @@ graph.add_edge("sensitive_tools", "assistant")
 support_v3 = graph.compile(checkpointer=InMemorySaver(), interrupt_before=["sensitive_tools"])
 ```
 
-When it pauses, the user can **approve** or **refuse**:
+When it pauses, the user can **approve** or **refuse**:[^langchain-2024-support] (16:13)
 
 ```python
 def approve(app, config):
@@ -328,7 +334,7 @@ print(BOOKINGS["passenger-1"]["flight"])                           # LX200
 
 ## Choosing a version
 
-**Start with version 1 and move up only when you see the problem.** Every version adds code, and models keep improving: a split that helps today may be unnecessary later. Too much structure can even **hold a strong model back**.
+**Start with version 1 and move up only when you see the problem.** Every version adds code, and models keep improving: a split that helps today may be unnecessary later. Too much structure can even **hold a strong model back**.[^langchain-2024-support] (6:07)
 
 | You notice... | Then... |
 |---|---|
@@ -338,10 +344,10 @@ print(BOOKINGS["passenger-1"]["flight"])                           # LX200
 
 **Improve it further:**
 - **Load policies on entry.** When the flight specialist starts, put the flight rules in its prompt. It then knows "under 3 hours = no change" *before* it tries.
-- **Cheaper routing.** A small classifier can choose the specialist instead of an LLM.
-- **Make certain steps automatic.** In the demo, the car specialist forgot to call the exit tool after booking. A fixed edge would fix that.
-- **Evaluate each specialist separately** ([20](20-agent-failure-modes-and-evaluation.md)). You can improve hotels without breaking flights.
-- **Handle empty replies.** Weaker models sometimes return nothing. The tutorial asks again when that happens.
+- **Cheaper routing.** A small classifier can choose the specialist instead of an LLM.[^langchain-2024-support] (33:42; 44:50)
+- **Make certain steps automatic.** In the demo, the car specialist forgot to call the exit tool after booking. A fixed edge would fix that.[^langchain-2024-support]
+- **Evaluate each specialist separately** ([20](20-agent-failure-modes-and-evaluation.md)). You can improve hotels without breaking flights.[^langchain-2024-support] (29:10)
+- **Handle empty replies.** Weaker models sometimes return nothing. The tutorial asks again when that happens.[^langchain-2024-support] (11:30)
 
 ## Common mistakes & misconceptions
 
@@ -364,6 +370,6 @@ print(BOOKINGS["passenger-1"]["flight"])                           # LX200
 
 ## Sources
 
-- [Customer Support Bot — LangChain, *LangGraph (Python)* playlist (YouTube, May 2024)](https://youtu.be/b3XsvoFWp4c)
+> **Note:** The code was rewritten and shortened for LangGraph 1.3.3, and run with a stand-in for the LLM. It differs from the video in one way: its router checks **all** tool calls for a sensitive one, in case the LLM asks for several at once.
 
-*The code was rewritten and shortened for LangGraph 1.3.3, and run with a stand-in for the LLM. It differs from the video in one way: its router checks **all** tool calls for a sensitive one, in case the LLM asks for several at once.*
+[^langchain-2024-support]: LangChain. "[Build a Customer Support Bot \| LangGraph](https://youtu.be/b3XsvoFWp4c)." LangChain, 2024-05-06. Video.

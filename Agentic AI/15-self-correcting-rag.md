@@ -25,7 +25,7 @@ It has no way to notice a problem. If the search returns the wrong documents, th
 
 ### 1. Active RAG
 
-**Active RAG** means an LLM helps decide **when and where to search**, based on what has been found or written so far. The video covers one method in detail, **CRAG** (Corrective RAG). It names a second one, **Self-RAG**, but doesn't explain it.
+**Active RAG** means an LLM helps decide **when and where to search**, based on what has been found or written so far. LangChain's video covers one method in detail, **CRAG** (Corrective RAG). It names a second one, **Self-RAG**, but doesn't explain it.[^langchain-2024-crag] (0:53–1:01)
 
 ### 2. How much does the LLM control?
 
@@ -36,13 +36,15 @@ It has no way to notice a problem. If the search returns the wrong documents, th
 | **State machine** | Which step comes next, **from the options you allow** | Corrective RAG |
 | **Agent** | Whether to search, with which words, and how many times | Agentic RAG (see [Going further](#going-further-agentic-rag)) |
 
-A **state machine** is a set of steps with fixed rules for moving between them, which is exactly what a LangGraph graph is. The LLM gets choices, but it can't invent new paths. That makes it easier to trust and debug than a free-running agent.
+Source: [^langchain-2024-crag] (1:32–2:13)
+
+A **state machine** is a set of steps with fixed rules for moving between them, which is exactly what a LangGraph graph is. The LLM gets choices, but it can't invent new paths. That makes it easier to trust and debug than a free-running agent.[^langchain-2024-crag] (2:13)
 
 ### 3. CRAG: the idea
 
 1. **Retrieve** documents.
 2. **Grade** each one: is it relevant to the question?
-3. **Decide:** if the documents are good, answer. If not, search the web and use those results.
+3. **Decide:** if the documents are good, answer. If not, search the web and use those results.[^langchain-2024-crag] (3:09)
 
 The video's version differs a little from the paper:
 
@@ -52,9 +54,11 @@ The video's version differs a little from the paper:
 | Web results... | Are used in place of the bad documents | Are **added** to the good documents |
 | Extra step | "Knowledge refinement" of the documents | Skipped. The question is **rewritten** for web search instead. |
 
+Source: [^langchain-2024-crag] (3:09–4:57)
+
 ### 4. Flow engineering
 
-**Flow engineering** means designing the steps before writing prompts. Spend ten minutes drawing the flow and noting **how each step changes the state**. After that, the code is mostly filling in functions.
+**Flow engineering** means designing the steps before writing prompts. Spend ten minutes drawing the flow and noting **how each step changes the state**.[^langchain-2024-crag] (2:51; 8:16) After that, the code is mostly filling in functions.
 
 ```mermaid
 flowchart LR
@@ -74,7 +78,7 @@ flowchart LR
 
 ## Examples / hands-on
 
-The video indexes three blog posts in **Chroma** (a vector database) with OpenAI embeddings, and searches the web with **Tavily** (a search service for AI apps). To keep this version short, both are replaced by simple stand-ins. Swap in real ones later: the graph stays the same.
+The video indexes three blog posts in **Chroma** (a vector database) with OpenAI embeddings, and searches the web with **Tavily** (a search service for AI apps).[^langchain-2024-crag] (5:22; 7:30) To keep this version short, both are replaced by simple stand-ins. Swap in real ones later: the graph stays the same.
 
 ```python
 from typing import Literal, TypedDict
@@ -159,7 +163,7 @@ print(result["answer"])
 
 **What happens in this run:** the search matches all three documents on the word "memory". The grader drops the mattress, which sets `needs_web`. The question is rewritten, a web result is added, and the LLM answers from good material only.
 
-> **A small fix:** the video searches the web when a document is graded irrelevant. If the search finds **no** documents, nothing is graded, so that rule alone would go straight to answering. The code above also checks for an empty list.
+> **Note:** The video searches the web when a document is graded irrelevant.[^langchain-2024-crag] (7:30) If the search finds **no** documents, nothing is graded, so that rule alone would go straight to answering. The code above also checks for an empty list.
 
 ### Try it yourself
 
@@ -168,7 +172,7 @@ print(result["answer"])
 
 ## Going further: agentic RAG
 
-*This section comes from Unit 2 of the Hugging Face Agents Course.*
+*This section follows Unit 2 of the Hugging Face Agents Course.*[^huggingface-nd-unit2] ("Building Agentic RAG Systems")
 
 Corrective RAG still follows paths you drew. In **agentic RAG**, search is simply a **tool**. The agent decides whether to use it, reads the results, and may search again with better words.
 
@@ -186,9 +190,11 @@ Basic RAG has two limits. It searches only **once**, and it looks for text that 
 | **Source integration** | Combines several places | Your own files + the web |
 | **Result validation** | Checks the results before using them | What corrective RAG does above |
 
+Source: [^huggingface-nd-unit2] ("Building Agentic RAG Systems")
+
 Two ways to search work well together: by **meaning** (embeddings, [07](07-agent-memory.md)) and by **matching words** (for example **BM25**). Word matching is good at names and codes, such as "invoice 4711".
 
-More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works. To build it, wrap your search as a tool: in LangGraph ([12](12-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([19](19-smolagents-and-llamaindex.md)).
+More freedom also costs more: extra LLM calls, and results that are harder to predict. Have a **fallback** for when no search works.[^huggingface-nd-unit2] ("Building Agentic RAG Systems") To build it, wrap your search as a tool: in LangGraph ([12](12-langgraph-control-flow.md), Example 5), or in smolagents or LlamaIndex ([19](19-smolagents-and-llamaindex.md)).
 
 ## Common mistakes & misconceptions
 
@@ -210,8 +216,7 @@ More freedom also costs more: extra LLM calls, and results that are harder to pr
 
 ## Sources
 
-- [Self-RAG and CRAG — LangChain, *LangGraph (Python)* playlist (YouTube, February 2024)](https://youtu.be/pbAd8O1Lvm4). Despite the title, only CRAG is built. The video points to a LangChain blog post for Self-RAG *(not read)*.
-- [Hugging Face Agents Course, Unit 2: Building Agentic RAG Systems](https://huggingface.co/learn/agents-course/unit2/smolagents/retrieval_agents): the section "Going further: agentic RAG". The party examples in the table and the remarks on word matching and cost are my additions.
-- The CRAG paper, as described in the video *(not read directly)*
+> **Note:** The video's title promises Self-RAG, but only CRAG is built. The CRAG paper was not read directly. The party examples and the remarks on word matching and cost are our own. The code was rewritten for LangGraph 1.3.3 and run with a stand-in for the LLM.
 
-*The code was rewritten for LangGraph 1.3.3 and run with a stand-in for the LLM. The cost and query-rewriting remarks under "Common mistakes" are partly my additions.*
+[^huggingface-nd-unit2]: Hugging Face. "[Agents Course, Unit 2: Frameworks for AI Agents](https://huggingface.co/learn/agents-course/unit2/introduction)." Hugging Face, n.d. Accessed 2026-12-22.
+[^langchain-2024-crag]: LangChain. "[Self-reflective RAG with LangGraph: Self-RAG and CRAG](https://youtu.be/pbAd8O1Lvm4)." LangChain, 2024-02-07. Video.

@@ -6,17 +6,17 @@
 
 ## Why it matters
 
-Other notes cover how to **build** agents. This one is about **using** a coding agent well. A **coding agent**, such as Claude Code or OpenAI's Codex CLI, can write code, **run it**, see the errors and fix them.
+Other chapters cover how to **build** agents. This one is about **using** a coding agent well. A **coding agent**, such as Claude Code or OpenAI's Codex CLI, can write code, **run it**, see the errors and fix them.[^willison-2025-loops]
 
-Simon Willison argues that **designing agentic loops** is a critical new skill. The agent supplies the effort. You design the setup.
+Simon Willison argues that **designing agentic loops** is a critical new skill. The agent supplies the effort. You design the setup.[^willison-2025-loops]
 
 ## Core concepts
 
 ### 1. Agents as brute-force problem solvers
 
-Willison's definition: an LLM agent is something that **"runs tools in a loop to achieve a goal"**.
+Willison's definition: an LLM agent is something that **"runs tools in a loop to achieve a goal"**.[^willison-2025-loops]
 
-**Brute force** means trying many options until one works. If you can turn your problem into **a clear goal** plus **tools that can move toward it**, a coding agent can often get there this way.
+**Brute force** means trying many options until one works. If you can turn your problem into **a clear goal** plus **tools that can move toward it**, a coding agent can often get there this way.[^willison-2025-loops]
 
 - **Analogy:** Trying every key on a big key ring. It's dull, but it works if you can tell when the door opens and wrong keys do no harm.
 - **Example:** "Make this test pass." The agent edits, runs the test, reads the error and repeats.
@@ -36,13 +36,13 @@ flowchart LR
 
 ### 2. YOLO mode: fast but dangerous
 
-By default, coding agents **ask your approval for almost every command**. This is safer but tedious, and it makes brute force much less effective, since the loop keeps stopping for you.
+By default, coding agents **ask your approval for almost every command**. This is safer but tedious, and it makes brute force much less effective, since the loop keeps stopping for you.[^willison-2025-loops] (§The joy of YOLO mode)
 
-**YOLO mode** ("you only live once") is Willison's name for the setting where **everything is approved automatically**. In Claude Code, the option is `--dangerously-skip-permissions`.
+**YOLO mode** ("you only live once") is Willison's name for the setting where **everything is approved automatically**. In Claude Code, the option is `--dangerously-skip-permissions`.[^willison-2025-loops] (§The joy of YOLO mode)
 
 - **Analogy:** Letting a robot vacuum run while you're out. It gets far more done, but first you pick the valuables up off the floor.
 
-Why it's dangerous: an agent's most powerful tool is "run this command in the **shell**" (the text interface that controls a computer). A rogue agent can do **anything you could do** there. It might simply decide badly, or fall for **prompt injection** ([chapter 21](21-guardrails-and-human-oversight.md)). Willison quotes Solomon Hykes: *"An AI agent is an LLM wrecking its environment in a loop."*
+Why it's dangerous: an agent's most powerful tool is "run this command in the **shell**" (the text interface that controls a computer). A rogue agent can do **anything you could do** there. It might simply decide badly, or fall for **prompt injection** ([chapter 21](21-guardrails-and-human-oversight.md)). Willison quotes Solomon Hykes: *"An AI agent is an LLM wrecking its environment in a loop."*[^willison-2025-loops] (§The joy of YOLO mode)
 
 **Three main risks:**
 
@@ -52,6 +52,8 @@ Why it's dangerous: an agent's most powerful tool is "run this command in the **
 | **Exfiltration** (stealing data) | Sends out source code, or secrets stored in **environment variables** (settings that programs can read) |
 | **Using your machine to attack others** | Joins a **DDoS** (flooding a site with traffic) or hides where an attack came from |
 
+Source: [^willison-2025-loops] (§The joy of YOLO mode)
+
 ### 3. Three ways to run it
 
 | Option | How it works | Willison's view |
@@ -60,15 +62,17 @@ Why it's dangerous: an agent's most powerful tool is "run this command in the **
 | **2. Someone else's computer** | Run it on a cloud machine such as **GitHub Codespaces** | His **favorite**. Worst case: code in that environment leaks, or bad code is pushed to the linked repository |
 | **3. Take the risk** | Run it anyway, avoid sources of malicious instructions and hope to catch mistakes in time | What **most people** do |
 
-**Control the network.** Anthropic's documentation, quoted in the post, advises running this mode **in a container without internet access**. If the agent needs some access, allow only a **list of trusted hosts**. Then stolen data has far fewer places to go.
+Source: [^willison-2025-loops] (§The joy of YOLO mode)
 
-> Coding agents also include their own sandboxing. In September 2025, Willison hadn't found its documentation convincing enough to trust it. This changes quickly, so check the current docs.
+**Control the network.** Anthropic's documentation, quoted in the post, advises running this mode **in a container without internet access**. If the agent needs some access, allow only a **list of trusted hosts**. Then stolen data has far fewer places to go.[^willison-2025-loops] (§The joy of YOLO mode)
+
+> **Note:** Coding agents also include their own sandboxing. In September 2025, Willison hadn't found its documentation convincing enough to trust it.[^willison-2025-loops] (§The joy of YOLO mode) This changes quickly, so check the current docs.
 
 ### 4. Pick the right tools
 
-**Think in shell commands.** You can add tools through **MCP** ([chapter 04](04-agent-tool-use.md)), but Willison usually finds commands more productive, because coding agents are very good at running them.
+**Think in shell commands.** You can add tools through **MCP** ([chapter 04](04-agent-tool-use.md)), but Willison usually finds commands more productive, because coding agents are very good at running them.[^willison-2025-loops] (§Picking the right tools for the loop)
 
-**Document them in `AGENTS.md`,** a file of instructions that coding agents read. One example is often enough. His was for `shot-scraper`, his screenshot tool:
+**Document them in `AGENTS.md`,** a file of instructions that coding agents read. One example is often enough. His was for `shot-scraper`, his screenshot tool:[^willison-2025-loops] (§Picking the right tools for the loop)
 
 ```markdown
 To take a screenshot, run:
@@ -76,34 +80,34 @@ To take a screenshot, run:
 shot-scraper http://www.example.com/ -w 800 -o example.jpg
 ```
 
-From this, the agent works out how to change the URL and file name by itself.
+From this, the agent works out how to change the URL and file name by itself.[^willison-2025-loops] (§Picking the right tools for the loop)
 
 - **Analogy:** Show a new colleague one filled-in form and they can fill in the next.
 
-**Use well-known tools.** Good models already know many of them. "Use playwright python" (browser automation) or "use ffmpeg" (audio and video) is often enough. Because the agent is **in a loop**, it can usually recover from early mistakes.
+**Use well-known tools.** Good models already know many of them. "Use playwright python" (browser automation) or "use ffmpeg" (audio and video) is often enough. Because the agent is **in a loop**, it can usually recover from early mistakes.[^willison-2025-loops] (§Picking the right tools for the loop)
 
-**Expect installs.** With network access, the agent may download packages from **PyPI** or **NPM** (public libraries of Python and JavaScript code). Run it where those installs can't break your main computer.
+**Expect installs.** With network access, the agent may download packages from **PyPI** or **NPM** (public libraries of Python and JavaScript code). Run it where those installs can't break your main computer.[^willison-2025-loops] (§Picking the right tools for the loop)
 
 ### 5. Give out tightly limited credentials
 
-**Credentials** are secrets that give access, such as passwords and **API keys**. The best choice is to give **none**, since much work doesn't need them. When it does:
+**Credentials** are secrets that give access, such as passwords and **API keys**. The best choice is to give **none**, since much work doesn't need them. When it does:[^willison-2025-loops] (§Issuing tightly scoped credentials)
 
 1. **Use test or staging environments.** **Staging** is a copy of the real system for trying things out, so damage stays contained.
 2. **Set a tight budget limit** on any credential that can spend money.
 
 - **Analogy:** Give a teenager a prepaid card with a small balance, not your credit card.
 
-**Willison's real example:** he wanted to study slow start-up times for an app hosted on Fly.io. Claude Code needed to edit, deploy and time the app repeatedly. So he:
+**Willison's real example:** he wanted to study slow start-up times for an app hosted on Fly.io. Claude Code needed to edit, deploy and time the app repeatedly. So he:[^willison-2025-loops] (§Issuing tightly scoped credentials)
 1. Created a **separate organization** just for this test.
 2. Set a **$5 budget**.
 3. Issued an API key for that organization. On Fly, such a key can only create or change apps **inside it**.
 4. Let Claude Code run freely.
 
-The results themselves weren't remarkable, but this project showed him that designing the loop is an important skill.
+The results themselves weren't remarkable, but this project showed him that designing the loop is an important skill.[^willison-2025-loops] (§Issuing tightly scoped credentials)
 
 ## How it works: when to design a loop
 
-Look for two things: **clear success criteria**, and a solution that needs **trial and error**. A strong sign is thinking *"ugh, I'm going to have to try a lot of variations here."*
+Look for two things: **clear success criteria**, and a solution that needs **trial and error**. A strong sign is thinking *"ugh, I'm going to have to try a lot of variations here."*[^willison-2025-loops] (§When to design an agentic loop)
 
 | Problem | What the agent repeats | How it knows it worked |
 |---|---|---|
@@ -112,7 +116,9 @@ Look for two things: **clear success criteria**, and a solution that needs **tri
 | **Upgrading dependencies** (the libraries your code uses) | Upgrade and fix what breaks. Give it the release notes | The test suite passes |
 | **Shrinking a Docker container** | Try base images and edit the Dockerfile | It's smaller **and** tests still pass |
 
-**The common theme is automated tests.** A good test suite hugely increases what you get from a coding agent, because it tells the loop whether it's getting closer. If you don't have one, LLMs are good at helping you write it.
+Source: [^willison-2025-loops] (§When to design an agentic loop)
+
+**The common theme is automated tests.** A good test suite hugely increases what you get from a coding agent, because it tells the loop whether it's getting closer. If you don't have one, LLMs are good at helping you write it.[^willison-2025-loops] (§When to design an agentic loop)
 
 ## Examples / hands-on
 
@@ -156,4 +162,6 @@ Limits:       stop after 20 attempts, then report what was tried
 
 ## Sources
 
-- [Designing agentic loops — Simon Willison (Sep 30, 2025)](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/). He calls this a very new area, so expect the advice to develop. Examples marked *made-up* are not from the post.
+> **Note:** Willison calls this a very new area,[^willison-2025-loops] (§This is still a very fresh area) so expect the advice to develop. Examples marked *made-up* are not from the post.
+
+[^willison-2025-loops]: Simon Willison. "[Designing agentic loops](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/)." simonwillison.net, 2025-09-30. Accessed 2026-12-22.

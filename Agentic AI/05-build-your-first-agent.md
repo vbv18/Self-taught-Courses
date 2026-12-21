@@ -17,7 +17,7 @@ After that, libraries such as `smolagents`, `LangGraph` and `LlamaIndex` are jus
 
 ### 4. Actions: how an agent acts
 
-**Actions** are the concrete steps an agent takes in its environment: browsing the web, controlling a device, retrieving customer data, handing an issue to a human.
+**Actions** are the concrete steps an agent takes in its environment: browsing the web, controlling a device, retrieving customer data, handing an issue to a human.[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
 
 **Three ways agents express actions:**
 
@@ -26,6 +26,8 @@ After that, libraries such as `smolagents`, `LangGraph` and `LlamaIndex` are jus
 | **JSON agent** | The action is a **JSON** object: `{"action": ..., "action_input": ...}` |
 | **Code agent** | The agent writes a **code block** (usually Python) that is run outside the model |
 | **Function-calling agent** | A kind of JSON agent whose model was **fine-tuned to produce a separate message for each action** |
+
+Source: [^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
 
 **What actions are for:**
 
@@ -36,13 +38,15 @@ After that, libraries such as `smolagents`, `LangGraph` and `LlamaIndex` are jus
 | Environment interaction | Operating digital interfaces, controlling physical devices |
 | Communication | Chatting with users, working with other agents |
 
+Source: [^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
+
 #### The stop-and-parse approach
 
-The LLM only produces text. For an agent to work, the LLM must **STOP generating right after it has written one complete action**. That hands control back to the agent code and keeps the output **parseable**.
+The LLM only produces text. For an agent to work, the LLM must **STOP generating right after it has written one complete action**. That hands control back to the agent code and keeps the output **parseable**.[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
 
 1. **Generate in a structured format:** the action is written in a fixed format (JSON or code).
 2. **Halt:** once the action text is complete, **stop generating tokens**. This prevents extra or wrong output.
-3. **Parse:** an outside **parser** reads the action, finds which tool to call and extracts the arguments.
+3. **Parse:** an outside **parser** reads the action, finds which tool to call and extracts the arguments.[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
 
 ```text
 Thought: I need to check the current weather for New York.
@@ -55,7 +59,7 @@ Action:
 
 #### Code agents
 
-Instead of JSON, a **code agent** writes **runnable code**:
+Instead of JSON, a **code agent** writes **runnable code**. This example is adapted from the course:[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment")
 
 ```python
 # Code agent output: fetch the weather and finish
@@ -82,13 +86,15 @@ print(final_answer)
 | **Easier debugging** | Code syntax errors are clear and easy to spot |
 | **Direct integration** | Can call libraries and APIs directly for complex work |
 
-⚠️ **Security:** running code an LLM wrote can be dangerous, from **prompt injection** (malicious instructions hidden in inputs) to **harmful code**. Use frameworks with built-in safeguards (the course recommends `smolagents`) and **sandboxes** ([03](03-agent-loop.md), [20](20-agent-failure-modes-and-evaluation.md)). Code agents also follow stop-and-parse: the code block has clear edges, and the final answer is printed.
+Source: [^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment") [^huggingface-nd-unit2] ("Why use smolagents"; "Building Agents That Use Code")
+
+⚠️ **Security:** running code an LLM wrote can be dangerous, from **prompt injection** (malicious instructions hidden in inputs) to **harmful code**. Use frameworks with built-in safeguards (the course recommends `smolagents`) and **sandboxes** ([23](23-designing-agentic-loops.md)).[^huggingface-nd-unit1] ("Actions: Enabling the Agent to Engage with Its Environment") Code agents also follow stop-and-parse: the code block has clear edges, and the final answer is printed.
 
 ## Examples / hands-on
 
 ### Lab 1: an agent from scratch (no framework)
 
-The course uses Hugging Face's **serverless inference API**: run a model with no installation. You need a Hugging Face **access token** (from hf.co/settings/tokens) saved as `HF_TOKEN`.
+The course uses Hugging Face's **serverless inference API**: run a model with no installation. You need a Hugging Face **access token** (from hf.co/settings/tokens) saved as `HF_TOKEN`. The code in this lab is adapted from the course.[^huggingface-nd-unit1] ("Dummy Agent Library")
 
 **Step 1: connect to a model.**
 
@@ -106,7 +112,7 @@ output = client.chat.completions.create(
 print(output.choices[0].message.content)   # "Paris."
 ```
 
-The course recommends the **chat method**, because it applies the right **chat template** for you ([00](00-how-llms-work.md)) and makes switching models easy.
+The course recommends the **chat method**, because it applies the right **chat template** for you ([00](00-how-llms-work.md)) and makes switching models easy.[^huggingface-nd-unit1] ("Dummy Agent Library")
 
 **Step 2: write the system prompt.** It contains (1) **the tool descriptions** and (2) **the cycle instructions**. Shortened:
 
@@ -142,7 +148,7 @@ messages = [
 ]
 ```
 
-**Step 3: the problem, a hallucinated observation.** Call the model as-is, and it writes **everything**, including a made-up result:
+**Step 3: the problem, a hallucinated observation.** Call the model as-is, and it writes **everything**, including a made-up result:[^huggingface-nd-unit1] ("Dummy Agent Library")
 
 ```text
 Thought: To answer the question, I need to get the current weather in London.
@@ -186,13 +192,13 @@ print(output.choices[0].message.content)
 # Final Answer: The weather in London is sunny with low temperatures.
 ```
 
-That's one full cycle. A real agent **wraps steps 4–5 in a loop**: parse the JSON, look up the tool by name, run it, append the result, and repeat until the model writes `Final Answer:`. The course's point: **doing this by hand is tedious**, which is why agent libraries exist.
+That's one full cycle. A real agent **wraps steps 4–5 in a loop**: parse the JSON, look up the tool by name, run it, append the result, and repeat until the model writes `Final Answer:`. The course's point: **doing this by hand is tedious**, which is why agent libraries exist.[^huggingface-nd-unit1] ("Dummy Agent Library")
 
 ### Lab 2: your first agent with `smolagents`
 
-**`smolagents`** is Hugging Face's lightweight agent library ([19](19-smolagents-and-llamaindex.md) covers it in depth). It focuses on **code agents** (`CodeAgent`): actions are code blocks, and observations are the results of running them. Under the hood it runs **the same think → act → observe cycle** as Lab 1.
+**`smolagents`** is Hugging Face's lightweight agent library ([19](19-smolagents-and-llamaindex.md) covers it in depth). It focuses on **code agents** (`CodeAgent`): actions are code blocks, and observations are the results of running them. Under the hood it runs **the same think → act → observe cycle** as Lab 1.[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
-**Setup:**
+**Setup**, following the course:[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 1. **Duplicate** the template Space `agents-course/First_agent_template` (a **Space** is a hosted app on Hugging Face; duplicating it gives you your own copy).
 2. Get a Hugging Face token with **inference** permission.
 3. In your Space: **Settings → Variables and Secrets → New Secret**, named `HF_TOKEN`.
@@ -200,9 +206,11 @@ That's one full cycle. A real agent **wraps steps 4–5 in a loop**: parse the J
 
 **Defining tools.** Two rules:
 1. **Give input and output types**, as in `(timezone: str) -> str`.
-2. **Write a well-formatted docstring** that describes **every argument**. `smolagents` requires it.
+2. **Write a well-formatted docstring** that describes **every argument**. `smolagents` requires it.[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
 ```python
+
+The code in this lab is adapted from the course.[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 from smolagents import CodeAgent, DuckDuckGoSearchTool, InferenceClientModel, load_tool, tool
 import datetime, pytz, yaml
 
@@ -220,7 +228,7 @@ def get_current_time_in_timezone(timezone: str) -> str:
         return f"Error fetching time for timezone '{timezone}': {str(e)}"
 ```
 
-*(Notice that the tool **returns an error message instead of crashing**. That error becomes a useful **observation** the agent can react to.)*
+The tool **returns an error message instead of crashing**. That error becomes a useful **observation** the agent can react to.
 
 **Creating the agent:**
 
@@ -260,9 +268,11 @@ GradioUI(agent).launch()           # simple web chat interface
 | `prompts.yaml` | The **system prompt**, stored separately so it's easy to change and reuse |
 | `GradioUI` | A chat web page, so you can share your agent on a Space |
 
-**Your exercise (from the course):** the template agent **uses no tools yet**. Add the time-zone tool, `DuckDuckGoSearchTool()` or the loaded `image_generation_tool` to `tools=[...]`, or write your own. **Adding tools gives your agent new abilities.**
+Source: [^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
-> **Small inconsistency in the course:** the short code snippet imports `FinalAnswerTool` from `smolagents`, but the full `app.py` imports it from the template's own `tools/final_answer.py`. Use the full `app.py` version when working in the template Space. The course also uses different models in Lab 1 (`moonshotai/Kimi-K2.5`) and Lab 2 (`Qwen/Qwen2.5-Coder-32B-Instruct`). Any capable instruct model works.
+**Your exercise (from the course):** the template agent **uses no tools yet**. Add the time-zone tool, `DuckDuckGoSearchTool()` or the loaded `image_generation_tool` to `tools=[...]`, or write your own. **Adding tools gives your agent new abilities.**[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
+
+> **Note:** The course contradicts itself here: the short code snippet imports `FinalAnswerTool` from `smolagents`, but the full `app.py` imports it from the template's own `tools/final_answer.py`. Use the full `app.py` version when working in the template Space. The course also uses different models in Lab 1 (`moonshotai/Kimi-K2.5`) and Lab 2 (`Qwen/Qwen2.5-Coder-32B-Instruct`). Any capable instruct model works.[^huggingface-nd-unit1] ("Let's Create Our First Agent Using smolagents")
 
 ## Common mistakes & misconceptions
 
@@ -284,5 +294,7 @@ GradioUI(agent).launch()           # simple web chat interface
 
 ## Sources
 
-- [Hugging Face Agents Course — Unit 1](https://huggingface.co/learn/agents-course/unit1/introduction): ["Understanding AI Agents through the Thought-Action-Observation Cycle"](https://huggingface.co/learn/agents-course/unit1/agent-steps-and-structure), ["Thought"](https://huggingface.co/learn/agents-course/unit1/thoughts), ["Actions"](https://huggingface.co/learn/agents-course/unit1/actions), ["Observe"](https://huggingface.co/learn/agents-course/unit1/observations), ["Dummy Agent Library"](https://huggingface.co/learn/agents-course/unit1/dummy-agent-library), ["Let's Create Our First Agent Using smolagents"](https://huggingface.co/learn/agents-course/unit1/tutorial)
-- Course notebook: [dummy_agent_library.ipynb](https://huggingface.co/agents-course/notebooks/blob/main/unit1/dummy_agent_library.ipynb). Template Space: [agents-course/First_agent_template](https://huggingface.co/spaces/agents-course/First_agent_template)
+> **Note:** The course also has a notebook for Lab 1 ([dummy_agent_library.ipynb](https://huggingface.co/agents-course/notebooks/blob/main/unit1/dummy_agent_library.ipynb)) and a template Space for Lab 2 ([agents-course/First_agent_template](https://huggingface.co/spaces/agents-course/First_agent_template)).
+
+[^huggingface-nd-unit1]: Hugging Face. "[Agents Course, Unit 1: Introduction to Agents](https://huggingface.co/learn/agents-course/unit1/introduction)." Hugging Face, n.d. Accessed 2026-12-22.
+[^huggingface-nd-unit2]: Hugging Face. "[Agents Course, Unit 2: Frameworks for AI Agents](https://huggingface.co/learn/agents-course/unit2/introduction)." Hugging Face, n.d. Accessed 2026-12-22.

@@ -6,7 +6,7 @@
 
 ## Why it matters
 
-Notes [08](08-workflow-patterns.md) and [09](09-planning.md) explain four basic control flows. (**Control flow** means the order in which steps run.) This note builds each one in working Python, then combines two of them into a chatbot that uses tools.
+Chapters [08](08-workflow-patterns.md) and [09](09-planning.md) explain four basic control flows. (**Control flow** means the order in which steps run.) This chapter builds each one in working Python, then combines two of them into a chatbot that uses tools.
 
 | Control flow | Question it answers | Pattern from [08](08-workflow-patterns.md) | Main LangGraph feature |
 |---|---|---|---|
@@ -19,15 +19,15 @@ Notes [08](08-workflow-patterns.md) and [09](09-planning.md) explain four basic 
 
 ### 1. Graph, nodes and edges
 
-A **workflow** is a series of tasks done in the right order to reach a goal. An **LLM workflow** is one where some of those tasks need an LLM. LangGraph draws the workflow as a **graph**:
+A **workflow** is a series of tasks done in the right order to reach a goal. An **LLM workflow** is one where some of those tasks need an LLM. LangGraph draws the workflow as a **graph**:[^campusx-2025-concepts] (5:43; 23:00)
 
-- A **node** is one task. Behind the scenes it's just a **Python function**. Nodes say **what** to do.
+- A **node** is one task. Behind the scenes it's just a **Python function**. Nodes say **what** to do.[^campusx-2025-concepts] (23:00)
 - An **edge** is an arrow between nodes. Edges say **when** to do it.
 - `START` and `END` are **dummy nodes** that mark where the graph begins and finishes.
 
 **Analogy:** A metro map. Stations are nodes, tracks are edges, and the map shows where you can go next.
 
-**Before you code, draw the flow on paper.** The video's example is a website for practicing **UPSC essays** (UPSC is India's civil-services exam):
+**Before you code, draw the flow on paper.** The video's example is a website for practicing **UPSC essays** (UPSC is India's civil-services exam):[^campusx-2025-concepts] (23:38)
 
 ```mermaid
 flowchart TD
@@ -41,15 +41,17 @@ flowchart TD
     FB -.->|stops| E
 ```
 
+Adapted from: [^campusx-2025-concepts] (23:38)
+
 This one graph has all four flows: steps in a **line**, three checks in **parallel**, a pass/fail **condition** and a retry **loop**.
 
 ### 2. State: the shared notebook
 
-**State** is the data your workflow needs, which changes as the workflow runs. Every node can read it and update it.
+**State** is the data your workflow needs, which changes as the workflow runs. Every node can read it and update it.[^campusx-2025-concepts] (30:53)
 
 **Analogy:** A shared notebook passed from desk to desk. Each person reads it, adds their part and passes it on.
 
-You define it first, usually as a **`TypedDict`**: a Python dictionary where you declare the keys and their types. A Pydantic model (a class that checks data types) also works. [14](14-langgraph-state-and-messages.md) compares them.
+You define it first, usually as a **`TypedDict`**: a Python dictionary where you declare the keys and their types. A Pydantic model (a class that checks data types) also works.[^campusx-2025-concepts] (30:53) [14](14-langgraph-state-and-messages.md) compares them.
 
 ```python
 from typing import TypedDict
@@ -73,16 +75,16 @@ def grade(state: EssayState):
     return {"score": 8}          # only this key; topic and essay stay as they are
 ```
 
-> The sequential video changes the state and returns all of it. That works in a straight line but **fails in parallel graphs** (Example 2). The parallel video then recommends partial updates everywhere, so this note uses them from the start.
+> The sequential video changes the state and returns all of it. That works in a straight line but **fails in parallel graphs** (Example 2). The parallel video then recommends partial updates everywhere, so this note uses them from the start.[^campusx-2025-sequential] (7:17) [^campusx-2025-parallel] (20:25–21:50)
 
 ### 4. Reducers: replace or add?
 
-By default, a new value **replaces** the old one. Sometimes that loses data you need.
+By default, a new value **replaces** the old one. Sometimes that loses data you need.[^campusx-2025-concepts] (36:07)
 
-- **Chatbot:** the user says "My name is Nitish", then later asks "What's my name?" If each message replaces the last, the name is gone.
+- **Chatbot:** the user says "My name is Nitish", then later asks "What's my name?" If each message replaces the last, the name is gone.[^campusx-2025-concepts] (39:57)
 - **Essay site:** a student wants to compare attempts 1, 2 and 3. With replacement, only attempt 3 survives.
 
-A **reducer** is a function that tells LangGraph **how to combine the old value with the update**. Each key can have its own.
+A **reducer** is a function that tells LangGraph **how to combine the old value with the update**. Each key can have its own.[^campusx-2025-concepts] (36:07)
 
 **Analogy:** Replacing is a whiteboard you wipe before writing. Adding is a diary where each entry goes below the last.
 
@@ -101,9 +103,9 @@ class EssayHistory(TypedDict):
 
 ### 5. What happens when the graph runs
 
-LangGraph's way of running graphs is inspired by **Google Pregel**, a system for processing very large graphs.
+LangGraph's way of running graphs is inspired by **Google Pregel**, a system for processing very large graphs.[^campusx-2025-concepts] (45:03)
 
-1. **Define** the state, nodes and edges.
+1. **Define** the state, nodes and edges.[^campusx-2025-concepts] (44:38–48:18)
 2. **Compile** with `graph.compile()`. This checks the graph's structure.
 3. **Invoke** with `.invoke(initial_state)`. The first node receives the state and runs.
 4. **Message passing:** the node's update is merged, and the state travels along the edges to the next node or nodes.
@@ -114,7 +116,7 @@ In the essay graph, "write essay" is one superstep. The **three checks together*
 
 You never call the nodes yourself. LangGraph does it by following the edges.
 
-> **Checked on LangGraph 1.3.3:** the video says compiling catches a node that isn't connected to anything. In this version it **doesn't**: the node is silently never run. Compiling does catch an edge to a node that doesn't exist, and a missing `START` edge. So **look at the drawing of your graph** too.
+> **Note:** The video says compiling catches a node that isn't connected to anything.[^campusx-2025-concepts] (46:13–46:31) Our test, LangGraph 1.3.3: it **doesn't**. The node is silently never run. Compiling does catch an edge to a node that doesn't exist, and a missing `START` edge. So **look at the drawing of your graph** too.
 
 ## How it works: the same steps every time
 
@@ -123,7 +125,7 @@ flowchart LR
     A[1. Define<br/>the state] --> B[2. Write node<br/>functions] --> C[3. Add nodes<br/>and edges] --> D[4. Compile] --> E[5. Invoke]
 ```
 
-**Setup:**
+**Setup**, following the video:[^campusx-2025-sequential] (2:43)
 
 ```bash
 python -m venv myenv              # a separate space for this project's libraries
@@ -150,13 +152,13 @@ model = ChatOpenAI(model="gpt-4o-mini")    # the videos' model; any chat model w
 
 ## Examples / hands-on
 
-*The examples come from the videos and their GitHub code. Prompts are shortened, and all nodes use partial updates.*
+The examples are adapted from the CampusX videos and their GitHub code.[^campusx-2025-tutorials] Prompts are shortened, and all nodes use partial updates.
 
 ### Example 1. Sequential: one step after another
 
 **Analogy:** A recipe. You can't bake the cake before mixing the batter.
 
-**First, without an LLM: a BMI calculator.** (BMI, or body mass index, is weight divided by height squared.)
+**First, without an LLM: a BMI calculator.** (BMI, or body mass index, is weight divided by height squared.)[^campusx-2025-sequential] (7:17)
 
 ```mermaid
 flowchart LR
@@ -200,7 +202,7 @@ You pass state **in**, and you get the final state **out**.
 
 **To see your graph**, put `workflow` on the last line of a Jupyter cell. In a normal `.py` file, use `print(workflow.get_graph().draw_mermaid())` and paste the text into a Mermaid viewer.
 
-**Now with an LLM: prompt chaining.** Title → outline → blog.
+**Now with an LLM: prompt chaining.** Title → outline → blog.[^campusx-2025-sequential] (36:55)
 
 ```python
 class BlogState(TypedDict):
@@ -229,15 +231,15 @@ print(result["outline"])      # the middle step is still available
 print(result["content"])
 ```
 
-**A benefit of state:** the final result includes the **outline**, not only the blog. A simple LangChain chain would return just the last output.
+**A benefit of state:** the final result includes the **outline**, not only the blog. A simple LangChain chain would return just the last output.[^campusx-2025-sequential] (36:55)
 
-> **Be honest about size:** for one straight line, LangGraph is **overkill**. The video says so too. It's worth learning here because the next three flows use the same steps.
+> **Note:** For one straight line, LangGraph is **overkill**. It's worth learning here because the next three flows use the same steps.
 
 ### Example 2. Parallel: several steps at once
 
 **Analogy:** Three cooks make the starter, main course and dessert at the same time. The waiter serves when all three are ready.
 
-**When can steps run in parallel?** When none of them needs another's result. A cricket batter's three statistics all come from the same inputs, so they can.
+**When can steps run in parallel?** When none of them needs another's result. A cricket batter's three statistics all come from the same inputs, so they can.[^campusx-2025-parallel] (2:27)
 
 ```mermaid
 flowchart LR
@@ -288,18 +290,18 @@ print(result["summary"])
 
 There's **no special "parallel" command**. Several edges leaving one node are enough. (**Fan-out** means splitting into branches. **Fan-in** means joining them again.)
 
-**The classic error.** If each node returns the **whole state**, you get:
+**The classic error.** If each node returns the **whole state**, you get:[^campusx-2025-parallel] (17:18)
 
 ```text
 InvalidUpdateError: At key 'runs': Can receive only one value per step.
 ```
 
-**Why?** No node changed `runs`, but all three sent it back. LangGraph sees three updates to one key at the same moment and can't tell which is right. **Fix:** return only the keys you calculated.
+**Why?** No node changed `runs`, but all three sent it back. LangGraph sees three updates to one key at the same moment and can't tell which is right. **Fix:** return only the keys you calculated.[^campusx-2025-parallel] (20:25)
 
-**Now with LLMs: the essay grader.** Three LLM calls judge one essay on different points. It needs two more ideas:
+**Now with LLMs: the essay grader.** Three LLM calls judge one essay on different points. It needs two more ideas:[^campusx-2025-parallel] (24:16)
 
-1. **Structured output.** You need a number to calculate an average. Asked in plain text, an LLM may sometimes write "seven" instead of `7`. A schema fixes the format ([00](00-how-llms-work.md), section 10).
-2. **A reducer.** Three nodes write to the same `individual_scores` list at the same moment.
+1. **Structured output.** You need a number to calculate an average. Asked in plain text, an LLM may sometimes write "seven" instead of `7`. A schema fixes the format ([00](00-how-llms-work.md), section 10).[^campusx-2025-parallel] (24:16)
+2. **A reducer.** Three nodes write to the same `individual_scores` list at the same moment.[^campusx-2025-parallel] (29:18)
 
 ```python
 class Evaluation(BaseModel):
@@ -356,11 +358,11 @@ print(result["individual_scores"], result["avg_score"])
 
 How the scores merge: `[8] + [7] + [6]` → `[8, 7, 6]`.
 
-> **Checked on LangGraph 1.3.3:**
+> **Note:** Our test, LangGraph 1.3.3:
 > - Without the reducer, this graph doesn't quietly lose scores. It stops with the same `InvalidUpdateError`.
 > - The order of the merged list may not match the order of your edges. An average doesn't care. If you need to know **which score is which**, store each in its own key.
 
-**When one branch is longer than another.** Say one branch has a single node `c`, and the other has two, `b` then `b2`. Both lead to `d`. Pass the last nodes as a **list**, so that `d` waits for all of them:
+**When one branch is longer than another.** Say one branch has a single node `c`, and the other has two, `b` then `b2`. Both lead to `d`. Pass the last nodes as a **list**, so that `d` waits for all of them:[^langchain-2026-academy] (module-4)
 
 ```python
 class StepsState(TypedDict):
@@ -378,15 +380,15 @@ graph.add_edge("d", END)
 print(graph.compile().invoke({"steps": []}))      # {'steps': ['b', 'c', 'b2', 'd']}
 ```
 
-> **Checked on LangGraph 1.3.3:** with two separate edges (`b2 → d` and `c → d`), `d` runs **twice**: once after `c`, and again after `b2`.
+> **Note:** Our test, LangGraph 1.3.3: with two separate edges (`b2 → d` and `c → d`), `d` runs **twice**: once after `c`, and again after `b2`.
 
 If you don't know the number of branches in advance, use `Send` ([14](14-langgraph-state-and-messages.md), section 7).
 
 ### Example 3. Conditional: choose one path
 
-**Analogy:** A fork in the road. A parallel graph sends cars down every road. A conditional graph reads the sign and takes **one**. It's the **if-else** of workflows.
+**Analogy:** A fork in the road. A parallel graph sends cars down every road. A conditional graph reads the sign and takes **one**. It's the **if-else** of workflows.[^campusx-2025-conditional] (2:41)
 
-**Without an LLM: solve a quadratic equation**, ax² + bx + c = 0. First calculate the **discriminant**, b² − 4ac. It tells you what kind of answers (**roots**) exist:
+**Without an LLM: solve a quadratic equation**, ax² + bx + c = 0.[^campusx-2025-conditional] (4:38) First calculate the **discriminant**, b² − 4ac. It tells you what kind of answers (**roots**) exist:
 
 | Discriminant | Result |
 |---|---|
@@ -464,9 +466,9 @@ print(workflow.invoke({"a": 2, "b": 4, "c": 4})["result"])       # No real roots
 2. List the possible names in its return type with **`Literal`** (a type that allows only the listed values). LangGraph uses this to draw the right arrows.
 3. Connect it with `add_conditional_edges(from_node, router)`.
 
-> LangGraph has a second way to branch, called `Command`. The video mentions it but leaves it for later.
+LangGraph has a second way to branch, called `Command`. The video mentions it but leaves it for later.[^campusx-2025-conditional] (24:05) [14](14-langgraph-state-and-messages.md) covers it.
 
-**Now with an LLM: reply to a customer review.** A happy customer gets a thank-you. An unhappy one gets a **diagnosis** first, so the reply fits the problem.
+**Now with an LLM: reply to a customer review.** A happy customer gets a thank-you. An unhappy one gets a **diagnosis** first, so the reply fits the problem.[^campusx-2025-conditional] (24:20)
 
 ```mermaid
 flowchart LR
@@ -540,7 +542,7 @@ print(result["diagnosis"])
 
 **Analogy:** A writer and a strict editor. Draft, critique, rewrite, and again, until the editor is happy **or the deadline arrives**.
 
-**The problem:** an LLM's first draft of a social media post is often dull. So generate it, judge it and improve it in a loop.
+**The problem:** an LLM's first draft of a social media post is often dull. So generate it, judge it and improve it in a loop.[^campusx-2025-iterative]
 
 ```mermaid
 flowchart LR
@@ -611,21 +613,21 @@ print(result["evaluation"])      # check this: it may have stopped at the limit
 **What's new:**
 - **There's no loop command.** A loop is a conditional edge plus a normal edge going **back**.
 - **The path map.** The third argument, `{"stop": END, "retry": "optimize"}`, translates the router's answer into a node. The router can then return words that describe the *decision*, not node names.
-- **Two ways to stop.** "Approved" is the goal. `max_iteration` is the safety net. A strict evaluator and a weak writer could otherwise go around **forever**.
+- **Two ways to stop.** "Approved" is the goal. `max_iteration` is the safety net. A strict evaluator and a weak writer could otherwise go around **forever**.[^campusx-2025-iterative] (12:28–13:03)
 - **History.** `tweet` is replaced each round. `tweet_history` uses a reducer to keep every draft.
 
-**Good practice from the video:**
+**Good practice from the video:**[^campusx-2025-iterative] (5:45–8:25)
 - Use a **different model for each role**: a strong writer to generate, a careful judge to evaluate. The demo uses similar models only to keep things simple.
 - **Spell out the evaluation criteria.** The clearer they are, the better the final result.
 - In a real product, add a **human approval** step before posting ([21](21-guardrails-and-human-oversight.md)).
 
-> **Two small changes from the video's code:** its router returns `"approved"` even when it stops at the limit, which hides a rejected tweet. Here it returns `stop`/`retry`, and you check `evaluation` at the end.
+> **Note:** We changed two small things from the video's code.[^campusx-2025-iterative] Its router returns `"approved"` even when it stops at the limit, which hides a rejected tweet. Here it returns `stop`/`retry`, and you check `evaluation` at the end.
 >
-> **Checked on LangGraph 1.3.3:** LangGraph has its own emergency limit, but a runaway loop only hit it after about **10,000 steps**. With paid LLM calls, that's far too late. Always set your own.
+> Our test, LangGraph 1.3.3: LangGraph has its own emergency limit, but a runaway loop only hit it after about **10,000 steps**. With paid LLM calls, that's far too late. Always set your own.
 
 ### Example 5. Putting it together: a chatbot that uses tools
 
-A chatbot can talk but can't *do* anything. **Tools** (functions the LLM may ask to run) fix that. The video adds three: a **calculator**, **web search** and a **stock price** lookup. The graph is just a **condition** plus a **loop**.
+A chatbot can talk but can't *do* anything. **Tools** (functions the LLM may ask to run) fix that. The video adds three: a **calculator**, **web search** and a **stock price** lookup.[^campusx-2025-tools] (2:59; 15:24–15:40) The graph is just a **condition** plus a **loop**.
 
 ```mermaid
 flowchart LR
@@ -642,7 +644,9 @@ LangGraph gives you two ready-made parts:
 | **`ToolNode`** | A node that holds all your tools. It reads the LLM's request (tool name and inputs), runs the right tool and returns the result. | The workshop |
 | **`tools_condition`** | A router. If the LLM asked for a tool, go to `"tools"`. If not, go to `END`. | The sign on the door |
 
-**The LLM doesn't run the tool.** It only writes a request, such as "call `calculator` with 2, 3 and mul". `ToolNode` does the running.
+Source: [^campusx-2025-tools] (11:15)
+
+**The LLM doesn't run the tool.** It only writes a request, such as "call `calculator` with 2, 3 and mul". `ToolNode` does the running.[^campusx-2025-tools] (11:15)
 
 ```python
 from langchain_core.messages import BaseMessage, HumanMessage
@@ -696,9 +700,9 @@ result = chatbot.invoke({"messages": [HumanMessage(question)]})
 print(result["messages"][-1].content)
 ```
 
-The tools follow the rules from [06](06-writing-effective-tools.md), which explains **why** these names, types and messages are clear. In the video, the stock tool calls the **Alpha Vantage** API (you need your own free key), and search uses LangChain's ready-made `DuckDuckGoSearchRun`.
+The tools follow the rules from [06](06-writing-effective-tools.md), which explains **why** these names, types and messages are clear. In the video, the stock tool calls the **Alpha Vantage** API (you need your own free key), and search uses LangChain's ready-made `DuckDuckGoSearchRun`.[^campusx-2025-tools] (2:59; 15:40)
 
-**Why must `tools` go back to `chat_node`?** The video first connects `tools` to `END`. Two things go wrong:
+**Why must `tools` go back to `chat_node`?** The video first connects `tools` to `END`. Two things go wrong:[^campusx-2025-tools]
 
 1. **Raw output.** The user sees technical JSON instead of "Apple's stock price is $227.76".
 2. **No multi-step tasks.** "Find the price, then multiply by 50" needs two tools, one after the other. The graph ends after the first.
@@ -715,18 +719,18 @@ With the edge going back, the LLM sees the result and chooses its next step:
 
 This is the **agent loop** from [03](03-agent-loop.md). You drew the graph, but the **LLM decides** at run time how many rounds to make and which tool to use.
 
-**Practical tips:**
+**Practical tips** from the video:[^campusx-2025-tools]
 - **Trace it.** In **LangSmith** (a tool that records each step) you can see every LLM call, tool call and `tools_condition` decision.
-- **In a chat app, filter the messages.** The video's app first showed raw tool output to the user. The fix was to display only `AIMessage` objects (written by the LLM), not `ToolMessage` objects (written by tools).
+- **In a chat app, filter the messages.** The video's app first showed raw tool output to the user. The fix was to display only `AIMessage` objects (written by the LLM), not `ToolMessage` objects (written by tools).[^campusx-2025-tools] (30:34)
 - **Show which tool is running**, so the user knows what the wait is for.
 
-> **Checked on LangGraph 1.3.3:**
+> **Note:** Our test, LangGraph 1.3.3:
 > - Name the node **exactly `"tools"`**. That's the name `tools_condition` returns. Any other name gives an "unknown target" error.
 > - If the LLM sends a wrong input or an unknown tool name, `ToolNode` returns a readable error, so the LLM can **try again**. But if **your own code** crashes inside a tool, the whole graph stops. Catch expected problems and return a clear error message.
 
 ### Customizing the tool loop: four small changes
 
-Because you drew the loop yourself, you can change it. LangChain's videos show these four. Each one is a small edit to Example 5.
+Because you drew the loop yourself, you can change it. LangChain's videos show these four.[^langchain-2024-force] [^langchain-2024-direct] [^langchain-2024-format] [^langchain-2024-steps] Each one is a small edit to Example 5.
 
 **Analogy:** Example 5 is a standard kitchen. Here you move one shelf or add one door. You don't build a new house.
 
@@ -737,7 +741,7 @@ Because you drew the loop yourself, you can change it. LangChain's videos show t
 | Get the final answer in a **fixed format** | Give the LLM a "response" schema as an extra tool |
 | Control **what the LLM sees** | Shorten the messages before the call |
 
-**1. Force a tool first.** Useful when every question needs a search anyway. This node makes the request **without an LLM call**, so it's fast and free:
+**1. Force a tool first.** Useful when every question needs a search anyway. This node makes the request **without an LLM call**, so it's fast and free:[^langchain-2024-force] (0:00; 2:18)
 
 ```python
 from langchain_core.messages import AIMessage
@@ -768,7 +772,7 @@ graph.add_edge("tools", "chat_node")
 search_first = graph.compile()
 ```
 
-**2 and 3. Two more exits from the loop.** Here the LLM can set `return_direct` to skip its own summary, or call `WeatherReport` to answer in a fixed format:
+**2 and 3. Two more exits from the loop.** Here the LLM can set `return_direct` to skip its own summary, or call `WeatherReport` to answer in a fixed format:[^langchain-2024-direct] (0:18–0:42) [^langchain-2024-format] (0:49–1:46)
 
 ```python
 class WeatherReport(BaseModel):
@@ -803,9 +807,9 @@ graph.add_edge("final_tools", END)                 # direct: straight to the use
 flexible = graph.compile()
 ```
 
-The report is in `result["messages"][-1].tool_calls[0]["args"]`. If a tool should **always** return directly, you don't need this: use `@tool(return_direct=True)` with LangChain's ready-made agent.
+The report is in `result["messages"][-1].tool_calls[0]["args"]`. If a tool should **always** return directly, you don't need this: use `@tool(return_direct=True)` with LangChain's ready-made agent.[^langchain-2024-direct] (1:12)
 
-**4. Choose what the LLM sees.** A long chat costs more and can distract the model. Filter the messages inside the node. The state still keeps everything:
+**4. Choose what the LLM sees.** A long chat costs more and can distract the model.[^langchain-2024-steps] (0:50–1:13) Filter the messages inside the node. The state still keeps everything:
 
 ```python
 from langchain_core.messages import trim_messages
@@ -818,15 +822,15 @@ def short_memory_chat(state: ChatState):
 
 You could also delete old messages, or summarize them instead of dropping them. [14](14-langgraph-state-and-messages.md) shows how.
 
-> **Checked with langchain-core 1.9.5:** `start_on="human"` stops the cut from landing between a tool request and its result. But if one question leads to more messages than the limit, the **question itself is cut** and the LLM gets almost nothing. Set the limit well above your longest tool loop.
+> **Note:** Our test, langchain-core 1.9.5: `start_on="human"` stops the cut from landing between a tool request and its result. But if one question leads to more messages than the limit, the **question itself is cut** and the LLM gets almost nothing. Set the limit well above your longest tool loop.
 
-> **Reading older code?** The early-2024 videos rebuild LangChain's `AgentExecutor`, a ready-made loop that was hard to customize. That's a main reason LangGraph was made. They use `ToolExecutor` (now removed; use `ToolNode`) and `set_entry_point("x")` (the same as `add_edge(START, "x")`). For a ready-made loop today, use `create_agent` from `langchain.agents`.
+> **Note:** The early-2024 videos rebuild LangChain's `AgentExecutor`, a ready-made loop that was hard to customize. That's a main reason LangGraph was made.[^langchain-2024-intro] (0:50–1:58) [^langchain-2024-executor] They use `ToolExecutor`[^langchain-2024-chatexecutor] (1:24) and `set_entry_point("x")` (the same as `add_edge(START, "x")`). Newer versions use `ToolNode` instead, and `create_agent` from `langchain.agents` for a ready-made loop. **[citation needed]**
 
 ### Try it yourself
 
-1. **Homework from the sequential video:** add a third node, `evaluate_blog`, that gives the blog a whole-number score based on its outline. Which key must you add to the state?
+1. **Homework from the sequential video:** add a third node, `evaluate_blog`, that gives the blog a whole-number score based on its outline. Which key must you add to the state?[^campusx-2025-sequential] (48:13)
 2. **Extend it:** if that score is below 7, go back to `create_blog`. Which two things must you add so it can't loop forever?
-3. **Homework from the tools video:** add a tool of your own to the chatbot.
+3. **Homework from the tools video:** add a tool of your own to the chatbot.[^campusx-2025-tools]
 
 <details>
 <summary>Hints</summary>
@@ -878,21 +882,20 @@ Real workflows **mix** them, like the essay site in section 1.
 
 ## Sources
 
-From the CampusX playlist [Agentic AI using LangGraph](https://www.youtube.com/playlist?list=PLKnIA16_RmvYsvB8qkUQuJmJNuiCUJFPL) (YouTube):
+> **Note:** The CampusX videos were read from auto-generated captions (Hindi, English and Bengali) and checked against the GitHub code. The tests marked "Our test" were small runs in December 2026.
 
-- [LangGraph Core Concepts — Video 4](https://youtu.be/D5KhiCDM9XQ): nodes, edges, state, reducers, execution model, essay-site example
-- [Sequential Workflows in LangGraph — Video 5](https://youtu.be/bAWujyAl1Kk)
-- [Parallel Workflows in LangGraph — Video 6](https://youtu.be/O6ryuSpqdOw)
-- [Conditional Workflows in LangGraph — Video 7](https://youtu.be/I-dvZqTz-Wc)
-- [Iterative Workflows in LangGraph — Video 8](https://youtu.be/7CbSqrovcsE)
-- [Tools in LangGraph](https://youtu.be/_UuUigoM9MA)
-- Code linked from the videos: [langgraph-tutorials](https://github.com/campusx-official/langgraph-tutorials) and [chatbot-in-langgraph](https://github.com/campusx-official/chatbot-in-langgraph)
-
-From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube, early 2024), used for "Customizing the tool loop":
-
-- [Intro](https://youtu.be/5h-JBkySK34), [Agent Executor](https://youtu.be/9dXp5q3OFdQ), [Chat Agent Executor](https://youtu.be/Un-88uJKdiU): why LangGraph exists, and the basic loop
-- [Force-Calling a Tool](https://youtu.be/o5Hw9V5ntxw), [Dynamically Returning a Tool Output Directly](https://youtu.be/rabXcLaAlqE), [Respond in a Specific Format](https://youtu.be/P1aDaYkZzNg), [Managing Agent Steps](https://youtu.be/xJ6ipunO16E)
-
-From [LangChain Academy: *Introduction to LangGraph*](https://github.com/langchain-ai/langchain-academy) (code repository, version of 24 November 2026), Module 4: waiting for uneven branches.
-
-*The CampusX videos were read from auto-generated captions (Hindi, English and Bengali) and checked against the GitHub code. Notes marked "Checked on LangGraph 1.3.3" come from running small tests in December 2026, not from the videos.*
+[^campusx-2025-concepts]: CampusX. "[LangGraph Core Concepts \| Agentic AI using LangGraph \| Video 4 \| CampusX](https://youtu.be/D5KhiCDM9XQ)." CampusX, 2025-07-09. Video.
+[^campusx-2025-conditional]: CampusX. "[Conditional Workflows in LangGraph \| Agentic AI using LangGraph \| Video 7 \| CampusX](https://youtu.be/I-dvZqTz-Wc)." CampusX, 2025-07-16. Video.
+[^campusx-2025-iterative]: CampusX. "[Iterative Workflows in LangGraph \| Agentic AI using LangGraph \| Video 8 \| CampusX](https://youtu.be/7CbSqrovcsE)." CampusX, 2025-07-21. Video.
+[^campusx-2025-parallel]: CampusX. "[Parallel Workflows in LangGraph \| Agentic AI using LangGraph \| Video 6 \| CampusX](https://youtu.be/O6ryuSpqdOw)." CampusX, 2025-07-14. Video.
+[^campusx-2025-sequential]: CampusX. "[Sequential Workflows in LangGraph \| Agentic AI using LangGraph \| Video 5 \| CampusX](https://youtu.be/bAWujyAl1Kk)." CampusX, 2025-07-11. Video.
+[^campusx-2025-tools]: CampusX. "[Tools in LangGraph \| Agentic AI using LangGraph \| CampusX](https://youtu.be/_UuUigoM9MA)." CampusX, 2025-08-24. Video.
+[^campusx-2025-tutorials]: CampusX. "[langgraph-tutorials](https://github.com/campusx-official/langgraph-tutorials)." Commit d700de2, 2025-12-16.
+[^langchain-2024-chatexecutor]: LangChain. "[LangGraph: Chat Agent Executor](https://youtu.be/Un-88uJKdiU)." LangChain, 2024-01-17. Video.
+[^langchain-2024-direct]: LangChain. "[LangGraph: Dynamically Returning a Tool Output Directly](https://youtu.be/rabXcLaAlqE)." LangChain, 2024-01-17. Video.
+[^langchain-2024-executor]: LangChain. "[LangGraph: Agent Executor](https://youtu.be/9dXp5q3OFdQ)." LangChain, 2024-01-17. Video.
+[^langchain-2024-force]: LangChain. "[LangGraph: Force-Calling a Tool](https://youtu.be/o5Hw9V5ntxw)." LangChain, 2024-01-17. Video.
+[^langchain-2024-format]: LangChain. "[LangGraph: Respond in a Specific Format](https://youtu.be/P1aDaYkZzNg)." LangChain, 2024-01-17. Video.
+[^langchain-2024-intro]: LangChain. "[LangGraph: Intro](https://youtu.be/5h-JBkySK34)." LangChain, 2024-01-17. Video.
+[^langchain-2024-steps]: LangChain. "[LangGraph: Managing Agent Steps](https://youtu.be/xJ6ipunO16E)." LangChain, 2024-01-17. Video.
+[^langchain-2026-academy]: LangChain. "[langchain-academy](https://github.com/langchain-ai/langchain-academy)." Commit c91e13b, 2026-11-24.

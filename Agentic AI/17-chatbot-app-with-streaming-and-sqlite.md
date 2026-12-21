@@ -53,6 +53,8 @@ The **backend** (the graph) knows nothing about the web page. The **frontend** (
 
 ## Hands-on
 
+The app is a shorter version of CampusX's chatbot.[^campusx-2025-chatbot] It reads messages from the checkpointer instead of keeping a second copy in `st.session_state`.
+
 ```bash
 pip install langgraph langgraph-checkpoint-sqlite langchain-openai streamlit
 ```
@@ -88,8 +90,8 @@ def list_threads():
     return list(found)
 ```
 
-- `check_same_thread=False` is needed because Streamlit works with several Python threads ([13](13-langgraph-persistence-and-human-approval.md), section 1).
-- One conversation has **many** checkpoints. The dictionary keeps each thread ID once, and in order. The course's code uses a `set`, which also removes repeats but **loses the order**.
+- `check_same_thread=False` is needed because Streamlit works with several Python threads[^campusx-2025-sqlite] (7:37) ([13](13-langgraph-persistence-and-human-approval.md), section 1).
+- One conversation has **many** checkpoints. The dictionary keeps each thread ID once, and in order. CampusX's code uses a `set`, which also removes repeats but **loses the order**.[^campusx-2025-chatbot]
 - `chat_node` still calls plain `llm.invoke`. LangGraph can stream the tokens anyway.
 
 ### Step 2. A page that streams
@@ -100,6 +102,8 @@ The heart of the page is one call:
 for piece, info in chatbot.stream(inputs, config, stream_mode="messages"):
     ...          # piece = a bit of the message, info = details such as the node's name
 ```
+
+This is how the course streams the reply, too.[^campusx-2025-streaming] (12:15–14:08)
 
 `st.write_stream` takes a **generator** (a function that hands out values one at a time with `yield`), shows each piece with a typing effect, and returns the full text at the end.
 
@@ -162,13 +166,13 @@ Start it with `streamlit run app.py`.
 2. Stop the program with `Ctrl+C` and start it again.
 3. The old conversation is still in the sidebar. Open it and ask: "What's my name?"
 
-With `InMemorySaver`, step 3 would show an empty sidebar.
+With `InMemorySaver`, step 3 would show an empty sidebar.[^campusx-2025-sqlite] (2:25; 3:39)
 
 ### If your bot uses tools
 
-`stream_mode="messages"` also delivers **tool results**, because they're messages too. Without a filter, the user sees raw data in the middle of the answer. That's why `ai_text` and `show` let only `AIMessage` through.
+`stream_mode="messages"` also delivers **tool results**, because they're messages too. Without a filter, the user sees raw data in the middle of the answer. That's why `ai_text` and `show` let only `AIMessage` through.[^campusx-2025-tools] (30:34)
 
-> **A trap in the course's code.** Its multi-conversation page filters tool results while *streaming*. But when it *reloads* an old chat, it treats every message that isn't from the user as the assistant's. If the bot has used a tool, raw tool output then appears in the reopened chat. Use the same rule in both places.
+> **Note:** The course's multi-conversation page has a trap. It filters tool results while *streaming*. But when it *reloads* an old chat, it treats every message that isn't from the user as the assistant's. If the bot has used a tool, raw tool output then appears in the reopened chat.[^campusx-2025-chatbot] Use the same rule in both places.
 
 ### Try it yourself
 
@@ -180,7 +184,7 @@ With `InMemorySaver`, step 3 would show an empty sidebar.
 
 - **"Streaming makes the model faster."** Only the first words arrive sooner.
 - **Keeping chats in a normal variable.** Streamlit's next rerun erases it.
-- **The same `thread_id` for everyone.** All users would share one conversation. An early version in the videos' code uses a fixed `"thread-1"`, which is fine only for a demo.
+- **The same `thread_id` for everyone.** All users would share one conversation. An early version in the course's code uses a fixed `"thread-1"`,[^campusx-2025-chatbot] which is fine only for a demo.
 - **Showing every saved thread to every user.** This app has no login, so `list_threads` returns *all* conversations. With several users, store who owns each thread and check it ([21](21-guardrails-and-human-oversight.md)).
 - **Committing `chatbot.db` to Git.** It contains people's conversations.
 - **SQLite for a large service.** It's one file, good for one program. For many users, use a database server such as Postgres ([13](13-langgraph-persistence-and-human-approval.md), section 1).
@@ -196,10 +200,9 @@ With `InMemorySaver`, step 3 would show an empty sidebar.
 
 ## Sources
 
-From CampusX's *Agentic AI using LangGraph* series (YouTube, in Hindi):
+> **Note:** The explanations and analogies are our own. The app was tested on LangGraph 1.3.3 and Streamlit 1.68.0 with a stand-in for the LLM.
 
-- [Streaming in LangGraph](https://youtu.be/D1PcZaeQ2eg) (August 2025)
-- [LangGraph + SQLite: Chatbot with Database Integration](https://youtu.be/c6a47iX5JkU) (August 2025)
-- The code for both: [campusx-official/chatbot-in-langgraph](https://github.com/campusx-official/chatbot-in-langgraph) (version of 22 November 2025)
-
-*The videos' captions couldn't be opened, so this note is based on their **code and chapter lists**, not on what is said. The explanations and analogies are mine. The app is a shorter version of the course's: it reads messages from the checkpointer instead of keeping a second copy in `session_state`. It was tested on LangGraph 1.3.3 and Streamlit 1.68.0 with a stand-in for the LLM.*
+[^campusx-2025-chatbot]: CampusX. "[chatbot-in-langgraph](https://github.com/campusx-official/chatbot-in-langgraph)." Commit 9deeae8, 2025-11-22.
+[^campusx-2025-sqlite]: CampusX. "[LangGraph + SQLite \| Chatbot with Database Integration \| CampusX](https://youtu.be/c6a47iX5JkU)." CampusX, 2025-08-08. Video.
+[^campusx-2025-streaming]: CampusX. "[Streaming in LangGraph \| CampusX](https://youtu.be/D1PcZaeQ2eg)." CampusX, 2025-08-03. Video.
+[^campusx-2025-tools]: CampusX. "[Tools in LangGraph \| Agentic AI using LangGraph \| CampusX](https://youtu.be/_UuUigoM9MA)." CampusX, 2025-08-24. Video.

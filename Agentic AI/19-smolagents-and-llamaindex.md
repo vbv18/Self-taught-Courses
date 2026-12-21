@@ -6,7 +6,7 @@
 
 ## Why it matters
 
-You can build an agent with plain code ([05](05-build-your-first-agent.md), Lab 1). For a simple chain of prompts, that's often the best choice: no hidden layers, and you understand everything. A **framework** starts to pay off when the LLM calls functions, or when several agents work together. Then you need six things, and a framework brings them ready-made:
+You can build an agent with plain code ([05](05-build-your-first-agent.md), Lab 1). For a simple chain of prompts, that's often the best choice: no hidden layers, and you understand everything. A **framework** starts to pay off when the LLM calls functions, or when several agents work together. Then you need six things, and a framework brings them ready-made:[^huggingface-nd-unit2] ("Introduction to Agentic Frameworks")
 
 1. An **LLM engine**: the connection to the model.
 2. A **list of tools**.
@@ -31,12 +31,12 @@ You can build an agent with plain code ([05](05-build-your-first-agent.md), Lab 
 
 ### 2. Control vs. freedom
 
-The real trade-off behind that table:
+The real trade-off behind that table:[^huggingface-nd-unit2] ("What is LangGraph?")
 
 - **Freedom:** the LLM can be creative and handle surprises, but it's harder to predict.
 - **Control:** the program follows a known path, but it only handles what you planned for.
 
-A code agent sits at the free end, because it can call several tools in one step or even write new helper functions. An agent that writes JSON is more limited. A LangGraph workflow sits at the control end.
+A code agent sits at the free end, because it can call several tools in one step or even write new helper functions. An agent that writes JSON is more limited. A LangGraph workflow sits at the control end.[^huggingface-nd-unit2] ("What is LangGraph?")
 
 **Rule of thumb:** if you can draw the steps on paper, draw them, and use a workflow. If you can't, let an agent find the way.
 
@@ -54,7 +54,7 @@ With **JSON** actions, the agent takes three turns:
 {"name": "web_search", "arguments": "best catering in Gotham City"}
 ```
 
-With **code** actions, one turn is enough:
+With **code** actions, one turn is enough. Both snippets are adapted from the course:[^huggingface-nd-unit2] ("Writing actions as code snippets or JSON blobs")
 
 ```text
 for query in ["best catering in Gotham City", "party theme ideas", "DJs near me"]:
@@ -63,7 +63,7 @@ for query in ["best catering in Gotham City", "party theme ideas", "DJs near me"
 
 [05](05-build-your-first-agent.md) lists the other benefits and the security risk.
 
-smolagents has both kinds: **`CodeAgent`** (code, the default choice) and **`ToolCallingAgent`** (JSON). Pick the second for simple tools, when you don't need to combine calls.
+smolagents has both kinds: **`CodeAgent`** (code, the default choice) and **`ToolCallingAgent`** (JSON). Pick the second for simple tools, when you don't need to combine calls.[^huggingface-nd-unit2] ("Writing actions as code snippets or JSON blobs")
 
 ### A2. What happens in each step
 
@@ -79,13 +79,15 @@ flowchart TD
     C -->|final_answer called| E([Answer])
 ```
 
+Adapted from: [^huggingface-nd-unit2] ("Building Agents That Use Code")
+
 An error doesn't stop the agent. It's saved in the memory, and the LLM sees it in the next step and can fix its code.
 
 ### A3. Two ways to define a tool
 
-A tool needs a **name**, a **description**, **input types with descriptions** and an **output type**. Good ones matter as much here as anywhere ([06](06-writing-effective-tools.md)).
+A tool needs a **name**, a **description**, **input types with descriptions** and an **output type**. Good ones matter as much here as anywhere ([06](06-writing-effective-tools.md)).[^huggingface-nd-unit2] ("Tools")
 
-**The short way: `@tool`.** smolagents reads everything from the function. The `Args:` part is required.
+**The short way: `@tool`.** smolagents reads everything from the function. The `Args:` part is required.[^huggingface-nd-unit2] ("Tools")
 
 ```python
 from smolagents import CodeAgent, InferenceClientModel, Tool, tool      # pip install smolagents
@@ -102,7 +104,7 @@ def suggest_menu(occasion: str) -> str:
     return menus.get(occasion.lower(), "Unknown occasion. Use casual, formal or superhero.")
 ```
 
-**The long way: a `Tool` class.** Use it when the tool must hold something, such as a search index. This one searches party ideas with **BM25**, a classic method that ranks texts by **matching words**, not by meaning.
+**The long way: a `Tool` class.** Use it when the tool must hold something, such as a search index. This one searches party ideas with **BM25**, a classic method that ranks texts by **matching words**, not by meaning. The tool is adapted from the course:[^huggingface-nd-unit2] ("Building Agentic RAG Systems")
 
 ```python
 from rank_bm25 import BM25Okapi                                         # pip install rank-bm25
@@ -126,7 +128,7 @@ ideas = PartyIdeas(["masquerade ball with gold decor", "DJ who plays superhero m
 print(ideas(query="superhero music"))
 ```
 
-**Ready-made tools:** web search, visiting a web page, a Python interpreter, speech to text, and `final_answer`. You can also load tools from elsewhere:
+**Ready-made tools:** web search, visiting a web page, a Python interpreter, speech to text, and `final_answer`.[^huggingface-nd-unit2] ("Tools") You can also load tools from elsewhere:
 
 | From | How |
 |---|---|
@@ -135,7 +137,9 @@ print(ideas(query="superhero music"))
 | LangChain | `Tool.from_langchain(...)` |
 | An MCP server ([04](04-agent-tool-use.md)) | `ToolCollection.from_mcp(...)` |
 
-> ⚠️ `trust_remote_code=True` runs **someone else's code on your computer**. Read it first. To share your own tool, use `my_tool.push_to_hub("you/my-tool")`.
+Source: [^huggingface-nd-unit2] ("Tools")
+
+> **Note:** `trust_remote_code=True` runs **someone else's code on your computer**. Read it first. To share your own tool, use `my_tool.push_to_hub("you/my-tool")`.[^huggingface-nd-unit2] ("Tools")
 
 ### A4. Running the agent safely
 
@@ -151,17 +155,17 @@ agent = CodeAgent(
 print(agent.run("Plan a superhero party: menu and music."))
 ```
 
-By default the agent's code may import only a short list of safe modules, such as `math` and `datetime`. Everything else must be allowed by name. Add as few as possible: allowing `os`, for example, opens your files to it.
+By default the agent's code may import only a short list of safe modules, such as `math` and `datetime`. Everything else must be allowed by name.[^huggingface-nd-unit2] ("Building Agents That Use Code") Add as few as possible: allowing `os`, for example, opens your files to it.
 
-> These limits help, but a program that runs on your own machine isn't fully locked away. For untrusted input, run the code in a sandbox ([23](23-designing-agentic-loops.md)). smolagents has an `executor_type` setting for this, with options such as `"docker"`.
+> These limits help, but a program that runs on your own machine isn't fully locked away. For untrusted input, run the code in a sandbox ([23](23-designing-agentic-loops.md)). smolagents has an `executor_type` setting for this, with options such as `"docker"`. **[citation needed]**
 
-**Other models:** `TransformersModel` (runs on your machine), `LiteLLMModel` (many providers), `OpenAIServerModel` (any service that copies OpenAI's API) and `AzureOpenAIServerModel`.
+**Other models:** `TransformersModel` (runs on your machine), `LiteLLMModel` (many providers), `OpenAIServerModel` (any service that copies OpenAI's API) and `AzureOpenAIServerModel`.[^huggingface-nd-unit2] ("Why use smolagents")
 
 ### A5. Two agents: a manager and a helper
 
-The course's example asks one agent to find all Batman filming locations, compute travel times to them, find supercar factories and draw a map. One agent's memory quickly fills with web pages, which makes it slower and more expensive.
+The course's example asks one agent to find all Batman filming locations, compute travel times to them, find supercar factories and draw a map. One agent's memory quickly fills with web pages, which makes it slower and more expensive.[^huggingface-nd-unit2] ("Multi-Agent Systems")
 
-The fix is the **manager pattern** from [18](18-multi-agent-systems.md): give the web browsing to a second agent. Each has its **own memory**, so the manager sees only the helper's final report. That means better focus and fewer tokens.
+The fix is the **manager pattern** from [18](18-multi-agent-systems.md): give the web browsing to a second agent. Each has its **own memory**, so the manager sees only the helper's final report. That means better focus and fewer tokens.[^huggingface-nd-unit2] ("Multi-Agent Systems")
 
 **Analogy:** You send a researcher to the library. You want their one-page summary, not every book they opened.
 
@@ -189,33 +193,33 @@ manager = CodeAgent(
 print(manager.run("Plan a superhero party: menu and music."))
 ```
 
-- Give the **manager** the stronger model. It does the thinking.
-- **`final_answer_checks`** work like the evaluator in [08](08-workflow-patterns.md). The course has a second LLM look at the finished map and reply PASS or FAIL.
+- Give the **manager** the stronger model. It does the thinking.[^huggingface-nd-unit2] ("Multi-Agent Systems")
+- **`final_answer_checks`** work like the evaluator in [08](08-workflow-patterns.md). The course has a second LLM look at the finished map and reply PASS or FAIL.[^huggingface-nd-unit2] ("Multi-Agent Systems")
 
-> **Checked on smolagents 1.26.0:** a check function now receives **three** arguments: the answer, the memory and the agent. The course's version has two and fails with an error.
+> **Note:** Our test, smolagents 1.26.0: a check function now receives **three** arguments: the answer, the memory and the agent. The course's version has two and fails with an error.[^huggingface-nd-unit2] ("Multi-Agent Systems")
 
 ### A6. Agents that see
 
-Some models understand images as well as text (**VLMs**, vision-language models). There are two ways to show them something:
+Some models understand images as well as text (**VLMs**, vision-language models). There are two ways to show them something:[^huggingface-nd-unit2] ("Vision Agents with smolagents")
 
 1. **At the start:** `agent.run("Who is in this picture?", images=[image])`.
 2. **While working:** a **step callback**, a function you pass in that runs after every step. It takes a screenshot of the browser and attaches it to the step (`step.observations_images`). The agent then sees the page as you would.
 
-Images use many tokens, so the callback also removes older screenshots. [24](24-agent-case-studies-and-challenges.md) shows the same idea in WebVoyager.
+Images use many tokens, so the callback also removes older screenshots.[^huggingface-nd-unit2] ("Vision Agents with smolagents") [24](24-agent-case-studies-and-challenges.md) shows the same idea in WebVoyager.
 
-> **A bug in the course's code:** `save_screenshot` loops over the old steps but checks the *current* step inside the loop, so old screenshots are never removed. Check the loop variable (`step_logs`) instead.
+> **Note:** The course's code has a bug: `save_screenshot` loops over the old steps but checks the *current* step inside the loop, so old screenshots are never removed.[^huggingface-nd-unit2] ("Vision Agents with smolagents") Check the loop variable (`step_logs`) instead.
 
 ### A7. See what it did
 
-An agent that runs 15 steps is hard to debug from its answer alone. smolagents can send a **trace**, a record of every step, through the **OpenTelemetry** standard to tools such as Langfuse. See [20](20-agent-failure-modes-and-evaluation.md) for how traces are used.
+An agent that runs 15 steps is hard to debug from its answer alone. smolagents can send a **trace**, a record of every step, through the **OpenTelemetry** standard to tools such as Langfuse. See [20](20-agent-failure-modes-and-evaluation.md) for how traces are used.[^huggingface-nd-unit2] ("Building Agents That Use Code")
 
 ---
 
 ## Part B: LlamaIndex
 
-LlamaIndex is a toolkit for agents over **your data**. It has four parts: **components** (the building blocks), **tools**, **agents** and **workflows**.
+LlamaIndex is a toolkit for agents over **your data**. It has four parts: **components** (the building blocks), **tools**, **agents** and **workflows**.[^huggingface-nd-unit2] ("Introduction to LlamaIndex")
 
-Three things set it apart: hundreds of ready-made integrations in a registry called **LlamaHub**, a strong PDF reader (**LlamaParse**, a paid service), and event-driven workflows. Integrations are installed one by one, with names like `llama-index-{type}-{name}`:
+Three things set it apart: hundreds of ready-made integrations in a registry called **LlamaHub**, a strong PDF reader (**LlamaParse**, a paid service), and event-driven workflows. Integrations are installed one by one, with names like `llama-index-{type}-{name}`:[^huggingface-nd-unit2] ("Introduction to LlamaIndex"; "Introduction to the LlamaHub")
 
 ```bash
 pip install llama-index-llms-huggingface-api llama-index-embeddings-huggingface llama-index-vector-stores-chroma
@@ -235,6 +239,9 @@ pip install llama-index-llms-huggingface-api llama-index-embeddings-huggingface 
 | 4. **Querying** | Find the closest nodes and write an answer | `VectorStoreIndex`, then a query engine |
 | 5. **Evaluation** | Check the answers | `FaithfulnessEvaluator` and others |
 
+Source: [^huggingface-nd-unit2] ("What are components in LlamaIndex?")
+
+The code follows the course and was not run:[^huggingface-nd-unit2] ("What are components in LlamaIndex?")
 ```python
 import chromadb
 from llama_index.core import SimpleDirectoryReader, VectorStoreIndex
@@ -271,6 +278,8 @@ You can turn the index into three things:
 | `as_query_engine()` | One question → one written answer |
 | `as_chat_engine()` | A conversation that remembers earlier messages |
 
+Source: [^huggingface-nd-unit2] ("What are components in LlamaIndex?")
+
 **How the answer is written** (`response_mode`) when several nodes are found:
 
 | Mode | How | LLM calls |
@@ -279,7 +288,9 @@ You can turn the index into three things:
 | `compact` (default) | Like `refine`, but joins nodes first | Fewer |
 | `tree_summarize` | Summarize groups, then summarize the summaries | Good for detailed answers |
 
-**Three questions for evaluation:** Is the answer supported by the documents (**faithfulness**)? Does it fit the question (**relevancy**)? Is it right (**correctness**)? The evaluators use an LLM to judge, so treat their scores with care ([20](20-agent-failure-modes-and-evaluation.md)).
+Source: [^huggingface-nd-unit2] ("What are components in LlamaIndex?")
+
+**Three questions for evaluation:** Is the answer supported by the documents (**faithfulness**)? Does it fit the question (**relevancy**)? Is it right (**correctness**)?[^huggingface-nd-unit2] ("What are components in LlamaIndex?") The evaluators use an LLM to judge, so treat their scores with care ([20](20-agent-failure-modes-and-evaluation.md)).
 
 ### B2. Tools and agents
 
@@ -290,7 +301,9 @@ You can turn the index into three things:
 | **ToolSpec** | A ready-made set for one service, such as Gmail or an MCP server |
 | **Utility tools** | Tools that return too much data. The result is indexed first, and the agent searches it. |
 
-There are two ready-made agent types. `FunctionAgent` needs a model that supports function calling. `ReActAgent` works with any chat model. `AgentWorkflow` picks one for you:
+Source: [^huggingface-nd-unit2] ("Using Tools in LlamaIndex")
+
+There are two ready-made agent types. `FunctionAgent` needs a model that supports function calling. `ReActAgent` works with any chat model. `AgentWorkflow` picks one for you. The code follows the course and was not run:[^huggingface-nd-unit2] ("Using Agents in LlamaIndex")
 
 ```python
 from llama_index.core.agent.workflow import AgentWorkflow
@@ -315,16 +328,16 @@ async def main():
     print(await agent.run("What's my name?", ctx=ctx))         # knows it, because of ctx
 ```
 
-- **Without `ctx`, every run starts from zero.** It plays the role of `thread_id` in [13](13-langgraph-persistence-and-human-approval.md).
+- **Without `ctx`, every run starts from zero.**[^huggingface-nd-unit2] ("Using Agents in LlamaIndex") It plays the role of `thread_id` in [13](13-langgraph-persistence-and-human-approval.md).
 - LlamaIndex is **async**: `await` means "wait for this, and let other work continue meanwhile". In a notebook you can `await` directly. In a script, call `asyncio.run(main())`.
 
-This is **agentic RAG**: the agent decides *whether* to search, and may use another tool instead ([15](15-self-correcting-rag.md)).
+This is **agentic RAG**: the agent decides *whether* to search, and may use another tool instead ([15](15-self-correcting-rag.md)).[^huggingface-nd-unit2] ("Using Agents in LlamaIndex")
 
-**Several agents:** pass a list to `AgentWorkflow(agents=[...], root_agent="calculator")`. The root agent gets the message first. One agent is active at a time, and it can **hand off** to another, based on their names and descriptions. That's the swarm pattern from [18](18-multi-agent-systems.md).
+**Several agents:** pass a list to `AgentWorkflow(agents=[...], root_agent="calculator")`. The root agent gets the message first. One agent is active at a time, and it can **hand off** to another, based on their names and descriptions.[^huggingface-nd-unit2] ("Using Agents in LlamaIndex") That's the swarm pattern from [18](18-multi-agent-systems.md).
 
 ### B3. Workflows: steps that react to events
 
-A LlamaIndex **workflow** gives you control, like a LangGraph graph, but you draw no edges. Each **step** says which **event** it waits for and which event it sends. LlamaIndex works out the connections from the **type hints**.
+A LlamaIndex **workflow** gives you control, like a LangGraph graph, but you draw no edges. Each **step** says which **event** it waits for and which event it sends. LlamaIndex works out the connections from the **type hints**.[^huggingface-nd-unit2] ("Creating agentic workflows in LlamaIndex")
 
 **Analogy:** A relay race. Nobody tells runner 2 when to start. They start when they get the baton. Events are the batons.
 
@@ -368,13 +381,13 @@ async def run_toast():
 asyncio.run(run_toast())                                            # in a notebook: await run_toast()
 ```
 
-Every workflow begins with `StartEvent` and ends with `StopEvent`. `timeout` stops it if it runs too long (in seconds).
+Every workflow begins with `StartEvent` and ends with `StopEvent`. `timeout` stops it if it runs too long (in seconds).[^huggingface-nd-unit2] ("Creating agentic workflows in LlamaIndex")
 
 ## A bigger picture: the same email sorter in LangGraph
 
-The course's LangGraph chapter builds a mail assistant: read the email → is it spam? → if yes, file it away; if no, draft a reply → tell the user. You have all the parts for this from [12](12-langgraph-control-flow.md): two LLM calls, one conditional edge, no loop.
+The course's LangGraph chapter builds a mail assistant: read the email → is it spam? → if yes, file it away; if no, draft a reply → tell the user.[^huggingface-nd-unit2] ("Building Your First LangGraph") You have all the parts for this from [12](12-langgraph-control-flow.md): two LLM calls, one conditional edge, no loop.
 
-One thing to improve: the course finds the category by searching for the word "spam" in the LLM's text. The LLM could write "this doesn't look like spam" and confuse it, so the code needs extra checks. **Structured output** ([00](00-how-llms-work.md)) with a true/false field is safer.
+One thing to improve: the course finds the category by searching for the word "spam" in the LLM's text.[^huggingface-nd-unit2] ("Building Your First LangGraph") The LLM could write "this doesn't look like spam" and confuse it, so the code needs extra checks. **Structured output** ([00](00-how-llms-work.md)) with a true/false field is safer.
 
 ### Try it yourself
 
@@ -404,11 +417,6 @@ One thing to improve: the course finds the category by searching for the word "s
 
 ## Sources
 
-[Hugging Face Agents Course — Unit 2: Agentic Frameworks](https://huggingface.co/learn/agents-course/unit2/introduction) (lesson text from the [course repository](https://github.com/huggingface/agents-course), version of 27 November 2026):
+> **Note:** The lesson text was read in the [course repository](https://github.com/huggingface/agents-course), version of 27 November 2026. Quizzes were only skimmed. In December 2026 we ran the smolagents code (version 1.26.0) and the toast workflow (llama-index-workflows 2.26.1) with a scripted stand-in for the LLM. The code in B1 and B2 was not run. The comparison tables, the warning about mixing embedding models and the analogies are partly our own.
 
-- [Introduction](https://huggingface.co/learn/agents-course/unit2/introduction): when to use a framework
-- [smolagents](https://huggingface.co/learn/agents-course/unit2/smolagents/introduction): why use it, code agents, tool-calling agents, tools, retrieval, multi-agent and vision agents
-- [LlamaIndex](https://huggingface.co/learn/agents-course/unit2/llama-index/introduction): LlamaHub, components, tools, agents and workflows
-- [LangGraph](https://huggingface.co/learn/agents-course/unit2/langgraph/introduction): when to use it, and the email sorter
-
-*What was run (December 2026): the smolagents code (version 1.26.0) and the toast workflow (llama-index-workflows 2.26.1), with a scripted stand-in for the LLM. **The code in B1 and B2 follows the course and was not run.** The comparison tables, the "mixing embedding models" warning and the analogies are partly my additions. Quizzes were only skimmed.*
+[^huggingface-nd-unit2]: Hugging Face. "[Agents Course, Unit 2: Frameworks for AI Agents](https://huggingface.co/learn/agents-course/unit2/introduction)." Hugging Face, n.d. Accessed 2026-12-22.

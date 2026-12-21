@@ -4,9 +4,7 @@
 
 ## Going further: the multi-agent pattern
 
-*This section comes from Philipp Schmid's article, with additions from OpenAI's guide where noted.*
-
-**What it is:** Several separate agents, each with its **own role, knowledge or tools**, work together on one goal. Roles might be Project Manager, Coder, Tester and Critic. Each agent is at least partly **autonomous**: it makes its own decisions within its role.
+**What it is:** Several separate agents, each with its **own role, knowledge or tools**, work together on one goal. Roles might be Project Manager, Coder, Tester and Critic. Each agent is at least partly **autonomous**: it makes its own decisions within its role.[^schmid-2025-patterns] (§Multi-Agent Pattern)
 
 - **Analogy:** A film crew. The director, camera operator and editor each have their own job, and the film needs all of them.
 
@@ -24,7 +22,9 @@ flowchart TD
     PM --> Out([Final output])
 ```
 
-**b) Swarm (handoffs):** there is no manager. The active agent talks to the user directly. When a request falls outside its job, it makes a **handoff**: it passes control to a better-suited agent, which then talks to the user itself.
+Adapted from: [^schmid-2025-patterns] (§Multi-Agent Pattern)
+
+**b) Swarm (handoffs):** there is no manager. The active agent talks to the user directly. When a request falls outside its job, it makes a **handoff**: it passes control to a better-suited agent, which then talks to the user itself.[^schmid-2025-patterns] (§Multi-Agent Pattern)
 
 ```mermaid
 sequenceDiagram
@@ -41,19 +41,23 @@ sequenceDiagram
     B-->>U: Task 2 completed
 ```
 
+Adapted from: [^schmid-2025-patterns] (§Multi-Agent Pattern)
+
 | | Coordinator | Swarm |
 |---|---|---|
 | Who holds control? | Always the manager | Whichever agent is active |
 | Who talks to the user? | The manager | The active agent |
 | Everyday picture | A project manager and their team | A phone call transferred between departments |
 
-**Use cases from the article:**
+Source: [^schmid-2025-patterns] (§Multi-Agent Pattern) [^openai-nd-agents] (p. 17–23)
+
+**Use cases Schmid lists:**[^schmid-2025-patterns] (§Multi-Agent Pattern)
 - Building complex software with agents for planning, coding, testing and deployment.
 - Debates or brainstorming between different AI **personas** (assigned characters or viewpoints).
 - Simulations where agents play different people or groups.
 - Writing content together.
 
-**Example: a handoff.** A user asks the **Hotel Agent** for a restaurant table. The Hotel Agent handles only hotels, so it fills in a `handoff` field, and the code starts the Restaurant Agent. *(Based on the article's example. The loop and its limit are added here.)*
+**Example: a handoff.** A user asks the **Hotel Agent** for a restaurant table. The Hotel Agent handles only hotels, so it fills in a `handoff` field, and the code starts the Restaurant Agent. The example is adapted from Schmid, and the loop and its limit are added here:[^schmid-2025-patterns] (§Multi-Agent Pattern)
 
 ```python
 PROMPTS = {
@@ -76,9 +80,9 @@ handle("Book a table at an Italian restaurant for 2 people tonight")
 # Hotel Agent -> handoff -> Restaurant Agent -> answers the user
 ```
 
-**What OpenAI's guide adds.** It describes the same two designs as **manager** and **decentralized**:
+**What OpenAI's guide adds.** It describes the same two designs as **manager** and **decentralized**:[^openai-nd-agents] (p. 17)
 
-- **Manager = agents as tools.** The manager calls each specialist **like a normal tool** and gets a result back. Choose it when **one agent should keep control and be the only one talking to the user**. The guide's example is a translation manager:
+- **Manager = agents as tools.** The manager calls each specialist **like a normal tool** and gets a result back. Choose it when **one agent should keep control and be the only one talking to the user**.[^openai-nd-agents] (p. 18) The guide's example is a translation manager, shortened here:[^openai-nd-agents] (p. 19)
 
 ```python
 manager_agent = Agent(                        # OpenAI Agents SDK, shortened
@@ -93,7 +97,7 @@ manager_agent = Agent(                        # OpenAI Agents SDK, shortened
 )
 ```
 
-- **Decentralized = handoffs.** A handoff is a **one-way transfer**. The new agent takes over at once and also receives the **latest conversation state**, so the user doesn't have to repeat everything. Choose it when specialists should **fully take over**. A common form is **triage**: a first agent reads the request and sends it to Technical Support, Sales or Orders. You can give the second agent a handoff **back** to the first.
+- **Decentralized = handoffs.** A handoff is a **one-way transfer**. The new agent takes over at once and also receives the **latest conversation state**, so the user doesn't have to repeat everything.[^openai-nd-agents] (p. 21) Choose it when specialists should **fully take over**. A common form is **triage**: a first agent reads the request and sends it to Technical Support, Sales or Orders. You can give the second agent a handoff **back** to the first. This example is shortened from the guide:[^openai-nd-agents] (p. 22–23)
 
 ```python
 triage_agent = Agent(                         # shortened
@@ -103,9 +107,9 @@ triage_agent = Agent(                         # shortened
 )
 ```
 
-- **Both are graphs.** Agents are the **nodes** (points). The **edges** (connections) are tool calls in the manager design and handoffs in the decentralized one.
+- **Both are graphs.** Agents are the **nodes** (points). The **edges** (connections) are tool calls in the manager design and handoffs in the decentralized one.[^openai-nd-agents] (p. 17)
 
-**What LangChain's video adds: how much do agents see of each other's work?** It builds three versions. Each agent is a node, and the edges are how they communicate.
+**What LangChain's video adds: how much do agents see of each other's work?** It builds three versions. Each agent is a node, and the edges are how they communicate.[^langchain-2024-multiagent]
 
 | Version | What agents share | Who decides who's next? | Demo |
 |---|---|---|---|
@@ -113,11 +117,13 @@ triage_agent = Agent(                         # shortened
 | **Supervisor** | **Only final answers.** Each agent works in a private scratchpad (its own working notes). | A supervisor LLM picks the next worker, or `FINISH` | A supervisor with a researcher and a coder |
 | **Hierarchical teams** | Only each **team's** final answer | A top supervisor over team supervisors | A research team plus a writing team |
 
+Source: [^langchain-2024-multiagent] (2:25–3:14; 8:27; 11:33; 17:52)
+
 - **Analogy:** Collaboration is two people editing one document. A supervisor is a manager who only reads finished reports. Hierarchical teams are a company with departments.
-- **The trade-off:** sharing everything lets agents build on each other's steps, but the list gets long. Sharing only results keeps it short, but hides details. In the demo, the supervisor never saw the coder's tool calls.
-- **Label the messages.** In a shared list, add each agent's name to its messages, so the next agent knows who said what.
-- **Why split at all?** Each agent gets a short prompt, a few tools and even its own model. The video says this can help even if the total set of tools stays the same.
-- **Watch the cost.** The hierarchical demo took about **400 seconds** for one short report.
+- **The trade-off:** sharing everything lets agents build on each other's steps, but the list gets long. Sharing only results keeps it short, but hides details. In the demo, the supervisor never saw the coder's tool calls.[^langchain-2024-multiagent] (11:33)
+- **Label the messages.** In a shared list, add each agent's name to its messages, so the next agent knows who said what.[^langchain-2024-multiagent] (6:01)
+- **Why split at all?** Each agent gets a short prompt, a few tools and even its own model. The video says this can help even if the total set of tools stays the same.[^langchain-2024-multiagent] (23:27)
+- **Watch the cost.** The hierarchical demo took about **400 seconds** for one short report.[^langchain-2024-multiagent] (22:31)
 
 For a full build with specialists that talk to the user, see [22](22-customer-support-agent.md).
 
@@ -125,9 +131,9 @@ For a full build with specialists that talk to the user, see [22](22-customer-su
 - **Routing** picks a handler **once**, at the start. In a swarm, **any agent can hand off at any time**.
 - **Orchestrator-workers** looks much like the coordinator setup. The difference is one of degree: workers are often single LLM calls doing one subtask, while specialists are agents with their own roles and tools.
 
-> **Don't start here.** Try one agent with good tools first. [Chapter 01](01-workflows-vs-agents.md) lists the limits that justify several agents.
+> **Note:** Don't start here. OpenAI advises getting the most out of one agent first, because more agents add complexity and overhead.[^openai-nd-agents] (p. 16) [Chapter 01](01-workflows-vs-agents.md) lists the limits that justify several agents.
 
-For real projects, the article recommends looking at **LangGraph Multi-Agent Swarm** or **CrewAI**.
+For real projects, Schmid recommends looking at **LangGraph Multi-Agent Swarm** or **CrewAI**.[^schmid-2025-patterns] (§Multi-Agent Pattern)
 
 ## Common mistakes & misconceptions
 
@@ -136,6 +142,8 @@ For real projects, the article recommends looking at **LangGraph Multi-Agent Swa
 
 ## Sources
 
-- [Zero to One: Learning Agentic Patterns — Philipp Schmid (May 5, 2025)](https://www.philschmid.de/agentic-pattern)
-- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): manager (agents as tools) and decentralized (handoff) patterns
-- [Multi-Agent Workflows — LangChain, *LangGraph (Python)* playlist (YouTube, January 2024)](https://youtu.be/hvAPnpSfSGo): collaboration, supervisor and hierarchical teams. The code uses older LangChain agent classes, but the designs still apply.
+> **Note:** The LangChain video's code uses older agent classes, but the designs still apply. The code in this chapter is shortened and was not run.
+
+[^langchain-2024-multiagent]: LangChain. "[LangGraph: Multi-Agent Workflows](https://youtu.be/hvAPnpSfSGo)." LangChain, 2024-01-23. Video.
+[^openai-nd-agents]: OpenAI. "[A Practical Guide to Building Agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)." OpenAI, n.d. Accessed 2026-12-22.
+[^schmid-2025-patterns]: Philipp Schmid. "[Zero to One: Learning Agentic Patterns](https://www.philschmid.de/agentic-pattern)." philschmid.de, 2025-05-05. Accessed 2026-12-22.

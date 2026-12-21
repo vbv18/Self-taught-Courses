@@ -10,7 +10,7 @@ Workflows need you to know the steps in advance. Some problems don't allow that.
 
 ### What an autonomous agent is
 
-The article says agents are now showing up in **production** because LLMs have improved at four things:
+Anthropic says agents are now showing up in **production** because LLMs have improved at four things:[^anthropic-2024-agents] (§Agents)
 
 1. Understanding complex inputs
 2. Reasoning and planning
@@ -21,15 +21,15 @@ The article says agents are now showing up in **production** because LLMs have i
 
 ### The agent's life cycle
 
-1. **Start:** a **command** from the user, or an **interactive discussion** to make the task clear.
+1. **Start:** a **command** from the user, or an **interactive discussion** to make the task clear.[^anthropic-2024-agents] (§Agents)
 2. **Plan and act on its own:** once the task is clear, the agent works independently.
 3. **Check against "ground truth":** at every step it checks **real results from the environment**, such as tool outputs or code execution results, to see how it's doing. It doesn't just assume it's right.
 4. **Ask a human when needed:** it can pause for human feedback at **checkpoints** or when it hits a **blocker**.
-5. **Stop:** usually when the task is complete. It is also common to add **stopping conditions**, such as a maximum number of iterations, so it can't run forever.
+5. **Stop:** usually when the task is complete. It is also common to add **stopping conditions**, such as a maximum number of iterations, so it can't run forever.[^anthropic-2024-agents] (§Agents)
 
 ### "Tools in a loop": simple to build
 
-Agents can handle hard tasks, but the code is usually simple: **an LLM using tools, in a loop, based on feedback from the environment.**
+Agents can handle hard tasks, but the code is usually simple: **an LLM using tools, in a loop, based on feedback from the environment.**[^anthropic-2024-agents] (§Agents)
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,8 @@ flowchart LR
     Env -->|Feedback: results| A
     A -->|Done or max steps| Stop([Stop])
 ```
+
+Adapted from: [^anthropic-2024-agents] (§Agents)
 
 ```python
 history = [f"Task: {task}"]
@@ -49,14 +51,14 @@ for step in range(MAX_STEPS):                  # stopping condition
     history.append(f"Action: {action}\nResult: {result}")
 ```
 
-**When does the loop end?** OpenAI's guide calls one full loop a **run**. It lists common **exit conditions**:
+**When does the loop end?** OpenAI's guide calls one full loop a **run**. It lists common **exit conditions**:[^openai-nd-agents] (p. 15)
 
 - The agent calls a special **final-output tool**, or returns a required **structured output**.
 - It replies **without calling any tool**, such as a direct message to the user.
 - An **error** occurs.
 - It reaches the **maximum number of turns**.
 
-Because the loop is so simple, **the quality of the toolset and its documentation decides most of the outcome.** That's why the article spends a whole appendix on tool design ([06](06-writing-effective-tools.md)).
+Because the loop is so simple, **the quality of the toolset and its documentation decides most of the outcome.**[^anthropic-2024-agents] (§Agents) That's why the article spends a whole appendix on tool design ([06](06-writing-effective-tools.md)).
 
 ### The Thought → Action → Observation cycle
 
@@ -68,7 +70,9 @@ When the model writes an explicit **Thought** before each action, the loop is ca
 | **Action** | Call a tool with arguments | The LLM *writes* the call, the agent code *runs* it |
 | **Observation** | Reflect on the tool's response | The result is added to the prompt, and the LLM reads it |
 
-It works like a **`while` loop**: it keeps going **until the agent's objective is met**.
+Source: [^huggingface-nd-unit1] ("Understanding AI Agents through the Thought-Action-Observation Cycle")
+
+It works like a **`while` loop**: it keeps going **until the agent's objective is met**.[^huggingface-nd-unit1] ("Understanding AI Agents through the Thought-Action-Observation Cycle")
 
 ```mermaid
 flowchart LR
@@ -79,14 +83,14 @@ flowchart LR
     T -->|goal met| F([Final answer])
 ```
 
-**The rules live in the system prompt.** In many frameworks, the system message defines:
+**The rules live in the system prompt.** In many frameworks, the system message defines:[^huggingface-nd-unit1] ("Understanding AI Agents through the Thought-Action-Observation Cycle")
 1. The **agent's behavior**.
 2. The **tools** it can use (described as text, see [04](04-agent-tool-use.md)).
 3. The **Thought-Action-Observation cycle** itself: the format the LLM must follow.
 
 ### Walkthrough: Alfred, the weather agent
 
-User: *"What's the current weather in New York?"* Alfred has a `get_weather` tool.
+User: *"What's the current weather in New York?"* Alfred has a `get_weather` tool.[^huggingface-nd-unit1] ("Understanding AI Agents through the Thought-Action-Observation Cycle")
 
 1. **Thought:** *"The user needs current weather for New York. I have a tool that fetches weather data. First, I need to call the weather API."*
 2. **Action:** Alfred writes a JSON command:
@@ -100,11 +104,11 @@ User: *"What's the current weather in New York?"* Alfred has a `get_weather` too
 What this shows:
 - **It's a loop.** If the observation had been an error or incomplete, Alfred would go round again and correct course.
 - **Tools go beyond static knowledge.** Alfred gets **real-time data**.
-- **Dynamic adaptation.** Each observation feeds the next thought.
+- **Dynamic adaptation.** Each observation feeds the next thought.[^huggingface-nd-unit1] ("Understanding AI Agents through the Thought-Action-Observation Cycle")
 
 ### Thoughts: the agent's inner monologue
 
-**Thoughts** are the agent's internal reasoning and planning. The LLM analyzes what's in its prompt, **breaks problems into steps**, reflects and adjusts its plan.
+**Thoughts** are the agent's internal reasoning and planning. The LLM analyzes what's in its prompt, **breaks problems into steps**, reflects and adjusts its plan.[^huggingface-nd-unit1] ("Thought: Internal Reasoning and the ReAct Approach")
 
 | Type of thought | Example |
 |---|---|
@@ -117,6 +121,8 @@ What this shows:
 | Goal setting | "First, I need to establish the acceptance criteria" |
 | Prioritization | "The security vulnerability comes before new features" |
 
+Source: [^huggingface-nd-unit1] ("Thought: Internal Reasoning and the ReAct Approach")
+
 *(CoT vs. ReAct and "thinking" models are covered in [09](09-planning.md).)*
 
 ### Observations: feedback from the environment
@@ -124,7 +130,7 @@ What this shows:
 **Observations** are how an agent **sees the results of its actions**. They are signals from the environment, a kind of **tool log**. In this phase the agent:
 - **Collects feedback:** did the action succeed?
 - **Appends results:** adds the information to its context (its **memory**, at the end of the prompt).
-- **Adapts:** uses the updated context for the next thought.
+- **Adapts:** uses the updated context for the next thought.[^huggingface-nd-unit1] ("Observe: Integrating Feedback to Reflect and Adapt")
 
 | Type | Examples |
 |---|---|
@@ -134,11 +140,13 @@ What this shows:
 | Response analysis | API responses, query results, computation outputs |
 | Time-based events | Deadlines reached, scheduled tasks completed |
 
-**The framework's job after each action:** ① **parse** the action → ② **execute** it → ③ **append** the result as an *Observation*.
+Source: [^huggingface-nd-unit1] ("Observe: Integrating Feedback to Reflect and Adapt")
+
+**The framework's job after each action:** ① **parse** the action → ② **execute** it → ③ **append** the result as an *Observation*.[^huggingface-nd-unit1] ("Observe: Integrating Feedback to Reflect and Adapt")
 
 ### ReAct: the research behind the cycle
 
-**ReAct** combines **reasoning** (writing thoughts in natural language) and **acting** (task-specific actions such as calling a Wikipedia search API) in one loop. The prompt follows a fixed template:
+**ReAct** combines **reasoning** (writing thoughts in natural language) and **acting** (task-specific actions such as calling a Wikipedia search API) in one loop. The prompt follows a fixed template, adapted here from Weng:[^weng-2023-agents] (§Self-Reflection)
 
 ```text
 Thought: ...
@@ -159,13 +167,13 @@ Thought 2: It is in France. The capital of France is Paris.
 Action 2: finish["France; capital is Paris"]
 ```
 
-**Results:** the original ReAct paper tested this on **knowledge-intensive tasks** (HotpotQA, FEVER: question answering and fact checking) and **decision-making tasks** (AlfWorld, a text-based household game, and WebShop, a simulated online shop). In both, **ReAct beat an "Act-only" version** with the `Thought:` step removed. Writing the reasoning down makes a real difference.
+**Results:** the original ReAct paper tested this on **knowledge-intensive tasks** (HotpotQA, FEVER: question answering and fact checking) and **decision-making tasks** (AlfWorld, a text-based household game, and WebShop, a simulated online shop). In both, **ReAct beat an "Act-only" version** with the `Thought:` step removed (Yao et al., 2023, as cited in Weng).[^weng-2023-agents] (§Self-Reflection) Writing the reasoning down makes a real difference.
 
-Huyen points out that the ReAct authors used **"reasoning" to cover both planning and reflection**. At each step the agent **explains its thinking (planning)**, **acts**, then **analyzes the observation (reflection)**, until it decides the task is finished. Interleaving reasoning and action in this way is now **a common pattern for agents**. The loop ends with a final action such as `Act N: Finish [Response to query]`. One of the paper's test sets, **HotpotQA**, is a benchmark of **multi-hop questions**: answering needs facts from several sources chained together.
+Huyen points out that the ReAct authors used **"reasoning" to cover both planning and reflection**. At each step the agent **explains its thinking (planning)**, **acts**, then **analyzes the observation (reflection)**, until it decides the task is finished. Interleaving reasoning and action in this way is now **a common pattern for agents**. The loop ends with a final action such as `Act N: Finish [Response to query]`. One of the paper's test sets, **HotpotQA**, is a benchmark of **multi-hop questions**: answering needs facts from several sources chained together.[^huyen-2025-agents] (§Reflection and error correction)
 
 ### Example: a coding agent
 
-The article shows the high-level flow of a coding agent:
+Anthropic shows the high-level flow of a coding agent:
 
 ```mermaid
 flowchart TD
@@ -178,12 +186,14 @@ flowchart TD
     T -->|Pass| D([Show result to human])
 ```
 
-*(The article has a diagram titled "High-level flow of a coding agent". This version is rebuilt from the article's text: clarify with the human, act, check results against tests, repeat. It is not a copy of the image.)*
+Adapted from: [^anthropic-2024-agents] (§Appendix 1: Agents in practice)
+
+The article's own diagram is titled "High-level flow of a coding agent". This one is rebuilt from the article's text, not copied from the image.
 
 Anthropic's own examples:
 
-- A **coding agent that solves SWE-bench tasks**. **SWE-bench** is a benchmark (a standard test set) of real GitHub issues. Solving them means editing many files based only on a task description.
-- The **"computer use" reference implementation**, where Claude uses a computer (screen, mouse, keyboard) to complete tasks.
+- A **coding agent that solves SWE-bench tasks**. **SWE-bench** is a benchmark (a standard test set) of real GitHub issues. Solving them means editing many files based only on a task description.[^anthropic-2024-agents] (§Agents)
+- The **"computer use" reference implementation**, where Claude uses a computer (screen, mouse, keyboard) to complete tasks.[^anthropic-2024-agents] (§Agents)
 
 ## How it works: when to use an agent (and when not)
 
@@ -194,12 +204,14 @@ Anthropic's own examples:
 | You **can't hardcode a fixed path** | You must **trust** the model's decisions over many turns |
 | The environment is **trusted** and you want to **scale** the task | |
 
-**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([21](21-guardrails-and-human-oversight.md)). For running coding agents safely, see [23](23-designing-agentic-loops.md).
+Source: [^anthropic-2024-agents] (§Agents)
+
+**Safety advice from the article:** test **extensively in sandboxed environments** (isolated setups where mistakes can't cause real damage), and add the right **guardrails** ([21](21-guardrails-and-human-oversight.md)).[^anthropic-2024-agents] (§Agents) For running coding agents safely, see [23](23-designing-agentic-loops.md).
 
 **Why agents need stronger models than simple apps:**
 
-- **Compound mistakes:** each step can go wrong, and the errors multiply. At **95% accuracy per step**, 10 steps succeed only about **60%** of the time, and 100 steps only about **0.6%**.
-- **Higher stakes:** with tools, agents can do more impactful things, so failures can be more serious.
+- **Compound mistakes:** each step can go wrong, and the errors multiply. At **95% accuracy per step**, 10 steps succeed only about **60%** of the time, and 100 steps only about **0.6%**.[^huyen-2025-agents] (§Planning)
+- **Higher stakes:** with tools, agents can do more impactful things, so failures can be more serious.[^huyen-2025-agents] (§Planning)
 
 ```python
 print(0.95 ** 10)    # ≈ 0.60 -> 60% chance all 10 steps go right
@@ -210,14 +222,14 @@ To catch these failures systematically, see [20](20-agent-failure-modes-and-eval
 
 ### Where agents work best in practice
 
-Agents add the most value for tasks that:
+Agents add the most value for tasks that:[^anthropic-2024-agents] (§Appendix 1: Agents in practice)
 
 - combine **conversation and action**,
 - have **clear success criteria**,
 - allow **feedback loops**, and
 - include **meaningful human oversight**.
 
-The article highlights two fields:
+Anthropic highlights two fields:
 
 | | **Customer support** | **Coding agents** |
 |---|---|---|
@@ -227,15 +239,17 @@ The article highlights two fields:
 | Measuring success | **Clear resolution** of the user's issue. Some companies charge **only for successful resolutions** (usage-based pricing). | Problem is **well-defined and structured**. Quality can be **measured objectively**. |
 | Note | | Anthropic's agents can solve real GitHub issues in **SWE-bench Verified** from the pull-request description alone. But **human review is still crucial**: passing tests doesn't prove the code fits the wider system. |
 
+Source: [^anthropic-2024-agents] (§Appendix 1: Agents in practice)
+
 ## The three core principles
 
-The article ends with three principles for building agents:
+Anthropic ends its article with three principles for building agents:[^anthropic-2024-agents] (§Summary)
 
 1. **Simplicity:** keep the agent's design simple.
 2. **Transparency:** show the agent's **planning steps** openly, so you can see what it is doing and why.
 3. **Careful agent-computer interface (ACI) design:** document and test your tools thoroughly ([06](06-writing-effective-tools.md)).
 
-Also: frameworks can help you start quickly. But as you move to production, **remove abstraction layers** and build with basic parts.
+Also: frameworks can help you start quickly. But as you move to production, **remove abstraction layers** and build with basic parts.[^anthropic-2024-agents] (§Summary)
 
 ## Common mistakes & misconceptions
 
@@ -256,7 +270,10 @@ Also: frameworks can help you start quickly. But as you move to production, **re
 
 ## Sources
 
-- [Building Effective AI Agents — Anthropic (Erik S. & Barry Zhang, Dec 19, 2024)](https://www.anthropic.com/research/building-effective-agents), including Appendix 1 (Agents in practice) and Appendix 2 (Prompt engineering your tools)
-- [A Practical Guide to Building Agents — OpenAI (PDF)](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf): exit conditions
+> **Note:** The Anthropic article has an editor's note saying much of the tooling has changed since December 2024. For newer, more detailed tool-design advice, see [06](06-writing-effective-tools.md).
 
-> **Note:** The article's editor's note says much of the tooling has changed since December 2024. For newer, more detailed tool-design advice (names, schemas, descriptions, responses and errors), see [06 — Writing Effective Tools for Agents](06-writing-effective-tools.md).
+[^anthropic-2024-agents]: Anthropic. "[Building effective agents](https://www.anthropic.com/research/building-effective-agents)." Anthropic, 2024-12-19. Accessed 2026-12-22.
+[^huggingface-nd-unit1]: Hugging Face. "[Agents Course, Unit 1: Introduction to Agents](https://huggingface.co/learn/agents-course/unit1/introduction)." Hugging Face, n.d. Accessed 2026-12-22.
+[^huyen-2025-agents]: Chip Huyen. "[Agents](https://huyenchip.com/2025/01/07/agents.html)." huyenchip.com, 2025-01-07. Accessed 2026-12-22.
+[^openai-nd-agents]: OpenAI. "[A Practical Guide to Building Agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)." OpenAI, n.d. Accessed 2026-12-22.
+[^weng-2023-agents]: Lilian Weng. "[LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/)." Lil'Log, 2023-06-23. Accessed 2026-12-22.

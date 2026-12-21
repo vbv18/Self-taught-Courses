@@ -12,7 +12,7 @@
 - **Updates** that don't damage what's already saved.
 - A decision about **when** to save.
 
-**Analogy:** A new personal assistant keeps three things: a contact card about you, a to-do list, and a page titled "how my boss likes things done". This note builds those three.
+**Analogy:** A new personal assistant keeps three things: a contact card about you, a to-do list, and a page titled "how my boss likes things done". This chapter builds those three.
 
 ## Core concepts
 
@@ -27,7 +27,7 @@ Saving instructions is powerful. The agent reads them in its system prompt every
 
 ### 2. When to save: in the hot path
 
-Saving **in the hot path** means the agent saves *while* it's talking to you, as part of its answer.
+Saving **in the hot path** means the agent saves *while* it's talking to you, as part of its answer.[^langchain-2026-academy] (module-5)
 
 | | Always save (a fixed node after every reply) | Let the agent decide (a tool) |
 |---|---|---|
@@ -39,9 +39,9 @@ The project uses the second way. First, here's how to do the first way well.
 
 #### The "always save" way, without duplicates
 
-The CampusX notebook builds this in three stages: a bot that only **reads** memories, one that only **writes** them, and one that does both. Its first writer had a flaw. Tell it your name twice, and it's saved twice.
+The CampusX notebook builds this in three stages: a bot that only **reads** memories, one that only **writes** them, and one that does both. Its first writer had a flaw. Tell it your name twice, and it's saved twice.[^campusx-2026-memory] (notebook 7) [^campusx-2026-longterm] (47:08)
 
-The fix: show the LLM what's **already saved**, and let it mark each fact as new or not.
+The fix: show the LLM what's **already saved**, and let it mark each fact as new or not.[^campusx-2026-longterm] (50:53)
 
 ```mermaid
 flowchart LR
@@ -49,6 +49,8 @@ flowchart LR
     R <--> D[(store)]
     D --> C
 ```
+
+The code is adapted from the notebook, with `limit=1000` added:[^campusx-2026-memory] (notebook 7)
 
 ```python
 import uuid
@@ -107,7 +109,7 @@ bot.invoke({"messages": [HumanMessage("Hi, I'm Lance")]}, lance)
 print(bot.invoke({"messages": [HumanMessage("What's my name?")]}, lance)["messages"][-1].content)
 ```
 
-**What's worth saving?** The notebook's prompts give good rules:
+**What's worth saving?** CampusX's prompts give good rules:[^campusx-2026-longterm] (43:40–51:21) [^campusx-2026-memory] (notebook 7)
 
 - **Stable facts only:** "is learning Python", not "is tired today".
 - **One fact per memory.** Small facts are easier to find and to replace.
@@ -125,9 +127,11 @@ print(bot.invoke({"messages": [HumanMessage("What's my name?")]}, lance)["messag
 | Hard part | Updating one field without losing the others | Deciding whether to update an old item or add a new one |
 | Reading it | Load the one document | Search, because there may be too many |
 
+Source: [^langchain-2026-academy] (module-5)
+
 ### 4. Updating without losing things
 
-The obvious way to update a profile is to give the LLM the old one and ask for a complete new one. That has three problems:
+The obvious way to update a profile is to give the LLM the old one and ask for a complete new one. That has three problems:[^langchain-2026-academy] (module-5)
 
 - **Waste:** it rewrites every field to change one.
 - **Lost information:** it may drop a field by accident.
@@ -135,13 +139,13 @@ The obvious way to update a profile is to give the LLM the old one and ask for a
 
 **Analogy:** To correct one phone number, you don't copy out the whole address book. You cross out one line.
 
-**Trustcall** is an open-source Python library that crosses out one line. The LLM writes only the **change**, in a format called **JSON Patch**:
+**Trustcall** is an open-source Python library that crosses out one line. The LLM writes only the **change**, in a format called **JSON Patch**:[^langchain-2026-academy] (module-5)
 
 ```json
 {"op": "replace", "path": "/content", "value": "Likes riding e-bikes"}
 ```
 
-You describe the document with Pydantic, and pass in what's already saved:
+You describe the document with Pydantic, and pass in what's already saved. The example is adapted from the academy's notebook:[^langchain-2026-academy] (module-5)
 
 ```python
 from pydantic import BaseModel, Field
@@ -171,11 +175,11 @@ for doc, info in zip(result["responses"], result["response_metadata"]):
 # NEW Loves bakeries
 ```
 
-`json_doc_id` is how you tell the two cases apart. If it's there, overwrite that document. If it's missing, the document is new and needs its own ID.
+`json_doc_id` is how you tell the two cases apart. If it's there, overwrite that document. If it's missing, the document is new and needs its own ID.[^langchain-2026-academy] (module-5)
 
 ## How it works: the to-do assistant
 
-The course calls this agent **task_mAIstro**. Its one tool only says *which* memory needs updating. A conditional edge then sends it to the right node.
+The course calls this agent **task_mAIstro**. Its one tool only says *which* memory needs updating. A conditional edge then sends it to the right node.[^langchain-2026-academy] (module-5)
 
 ```mermaid
 flowchart LR
@@ -187,9 +191,13 @@ flowchart LR
     A -.->|nothing to save| E([END])
 ```
 
+Adapted from: [^langchain-2026-academy] (module-5)
+
 It's the tool loop from [12](12-langgraph-control-flow.md), with three custom nodes in place of one `ToolNode`.
 
 ## Examples / hands-on
+
+The code is a shorter version of the academy's `task_mAIstro`.[^langchain-2026-academy] (module-5)
 
 ### Step 1. Describe the memories and the tool
 
@@ -326,7 +334,7 @@ Four choices worth copying:
 3. **The tool message lists what changed**, so the assistant can tell you truthfully.
 4. **The last message is left out** when extracting. It's a tool request with no answer yet, which many chat APIs reject.
 
-> ⚠️ **A trap in the course's code.** It calls `store.search(namespace)` without a limit. Checked on LangGraph 1.3.3: that returns **at most 10** items. From the 11th to-do on, some go missing with no error. That's why `load` sets `limit=1000`. With very many items, use semantic search ([13](13-langgraph-persistence-and-human-approval.md), section 5).
+> **Note:** The academy's code has a trap. It calls `store.search(namespace)` without a limit.[^langchain-2026-academy] (module-5) Our test, LangGraph 1.3.3: that returns **at most 10** items. From the 11th to-do on, some go missing with no error. That's why `load` sets `limit=1000`. With very many items, use semantic search ([13](13-langgraph-persistence-and-human-approval.md), section 5).
 
 ### Step 5. One graph, several assistants
 
@@ -338,13 +346,15 @@ Now you want one to-do list for work and one for home, each with its own tone. Y
 | `role` (goes into the system prompt) | Friendly and organized | Focused, always asks for a deadline |
 | Namespace of its to-dos | `("todo", "personal", user_id)` | `("todo", "work", user_id)` |
 
+Source: [^langchain-2026-academy] (module-6)
+
 Because the category is part of the namespace, the lists never mix.
 
-On LangGraph's server, a saved and versioned configuration of a graph is called an **assistant**. **Analogy:** one coffee machine with two saved buttons, "espresso" and "latte".
+On LangGraph's server, a saved and versioned configuration of a graph is called an **assistant**.[^langchain-2026-academy] (module-6) **Analogy:** one coffee machine with two saved buttons, "espresso" and "latte".
 
 ## Going further: running it as a service
 
-To let other programs use your agent, you put it behind a server. LangGraph's **Agent Server** keeps threads, runs and the store in a **Postgres** database, and uses **Redis** (a fast in-memory data store) to pass messages between its parts. A long job can run in the **background** while the caller checks back later.
+To let other programs use your agent, you put it behind a server. LangGraph's **Agent Server** keeps threads, runs and the store in a **Postgres** database, and uses **Redis** (a fast in-memory data store) to pass messages between its parts. A long job can run in the **background** while the caller checks back later.[^langchain-2026-academy] (module-6)
 
 A live chat brings one new problem: **double-texting**. The user sends a second message before the first is answered. You choose what happens:
 
@@ -354,6 +364,8 @@ A live chat brings one new problem: **double-texting**. The user sends a second 
 | **Enqueue** | It waits its turn | A line at a counter |
 | **Interrupt** | The first run stops. Its finished work is kept, and the new message continues from there. | "Hold on, one more thing..." |
 | **Rollback** | The first run stops and is **deleted**, as if it never happened | "Forget what I said" |
+
+Source: [^langchain-2026-academy] (module-6)
 
 Rollback deletes the *record*. If the first run already sent an email, it stays sent.
 
@@ -384,8 +396,8 @@ Rollback deletes the *record*. If the first run already sent an email, it stays 
 
 ## Sources
 
-- [LangChain Academy: *Introduction to LangGraph*](https://github.com/langchain-ai/langchain-academy), code repository (version of 24 November 2026). Module 5 (store, profile, collection, the memory agent) and Module 6 (assistants, double-texting, deployment).
+> **Note:** The academy's notebooks were read; its videos were not watched. The code was run on LangGraph 1.3.3 and Trustcall 0.0.39 with a scripted stand-in for the LLM, so real answers will differ. The server features were not run. The "good/bad" comparison in section 2 and the warnings about instructions are partly our own.
 
-- [Long Term Memory in LangGraph](https://youtu.be/KrXBcokM3Tc) — CampusX (YouTube, January 2026, in Hindi): the "always save" bot in section 2. Code: [memory-in-llms](https://github.com/campusx-official/memory-in-llms), notebooks 6 to 8. *The captions couldn't be opened, so this is based on the code and its saved outputs. I shortened it and added `limit=1000`, because the original also runs into the 10-item limit described in step 4.*
-
-*The academy's notebooks were read. Its videos were not watched. The code is a shortened version of task_mAIstro. It was run on LangGraph 1.3.3 and Trustcall 0.0.39 with a scripted stand-in for the LLM, so real answers will differ. The server features were not run. The "good/bad" comparison in section 2 and the warnings about instructions are partly my additions.*
+[^campusx-2026-longterm]: CampusX. "[Long Term Memory in LangGraph](https://youtu.be/KrXBcokM3Tc)." CampusX, 2026-01-07. Video.
+[^campusx-2026-memory]: CampusX. "[memory-in-llms](https://github.com/campusx-official/memory-in-llms)." Commit d280e22, 2026-01-07.
+[^langchain-2026-academy]: LangChain. "[langchain-academy](https://github.com/langchain-ai/langchain-academy)." Commit c91e13b, 2026-11-24.
