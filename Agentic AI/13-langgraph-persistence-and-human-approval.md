@@ -1,12 +1,12 @@
 # Persistence in LangGraph: Memory, Human Approval and Time Travel
 
-> **In one line:** Save the graph's state after every step, and you get four abilities: remember a chat, pause for a human, go back in time, and recover after a crash. Add a second storage box, and the agent also remembers users across chats.
+> **In one line:** Save the graph's state after every step, and it can remember a chat, pause for a human, go back in time and recover from a crash. A second store lets it remember users across chats.
+>
+> **Level:** Intermediate · **Read first:** [12](12-langgraph-control-flow.md) (Example 5), [07](07-agent-memory.md)
 
-*Before this note:* [14 — Control Flow in LangGraph](14-langgraph-control-flow.md) (you need the tool loop from Example 5). [05 — Agent Memory](05-agent-memory.md) and [12 — Guardrails](12-guardrails-and-human-oversight.md) explain the ideas behind it.
+## The problem
 
-## Why it matters
-
-The chatbot in [14](14-langgraph-control-flow.md) forgets everything when `invoke` ends. It also runs any tool the LLM asks for, without checking with you. Both problems have the same fix: **persistence**, which means saving the state somewhere so it outlives one run.
+The chatbot in [12](12-langgraph-control-flow.md) forgets everything when `invoke` ends. It also runs any tool the LLM asks for, without checking with you. Both problems have the same fix: **persistence**, which means saving the state somewhere so it outlives one run.
 
 | You want to... | LangGraph feature | Section |
 |---|---|---|
@@ -20,7 +20,7 @@ The chatbot in [14](14-langgraph-control-flow.md) forgets everything when `invok
 
 ## Core concepts
 
-All examples use this small math agent. It's the tool loop from [14](14-langgraph-control-flow.md), wrapped in a function so you can reuse it. `MessagesState` is a ready-made state with one key, `messages`, that uses the `add_messages` reducer.
+All examples use this small math agent. It's the tool loop from [12](12-langgraph-control-flow.md), wrapped in a function so you can reuse it. `MessagesState` is a ready-made state with one key, `messages`, that uses the `add_messages` reducer.
 
 ```python
 from langchain_core.messages import HumanMessage
@@ -59,7 +59,7 @@ def build_agent(tools, **compile_options):
 
 ### 1. Checkpointer and threads: memory for one conversation
 
-A **checkpointer** saves a snapshot of the whole state after every step. Each snapshot is a **checkpoint**. Checkpoints are grouped into a **thread**: one conversation, with its own ID.
+A **checkpointer** saves a snapshot of the whole state after every step. Each snapshot is a **checkpoint**. Checkpoints are grouped into a **thread**: one conversation, with its own ID.[^campusx-2025-persistence] (14:50–20:10)
 
 **Analogy:** A video game with save slots. The game saves as you play (checkpoints). Each player has their own slot (thread), so loading slot 2 never shows you slot 3's progress.
 
@@ -78,13 +78,13 @@ print(ask("What is my name?", chat_2))     # same thread: it knows "Bob"
 print(ask("What is my name?", chat_3))     # new thread: it has no idea
 ```
 
-You send only the **new** message. LangGraph loads the older ones from the thread.
+You send only the **new** message. LangGraph loads the older ones from the thread.[^langchain-2024-persistence] (0:08; 2:31–3:04)
 
 - The checkpointer saves **all** state keys, not only messages.
-- `InMemorySaver` is lost when the program stops. For real use, choose one backed by a database.
+- `InMemorySaver` is lost when the program stops. For real use, choose one backed by a database.[^campusx-2025-persistence] (14:50) [^langchain-2024-persistence] (2:14)
 - With a checkpointer, `thread_id` is **required**. Without it you get a `ValueError`.
 
-**Keeping the chat after a restart.** **SQLite** is a database kept in a single file. Swap the saver, and nothing else changes:
+**Keeping the chat after a restart.** **SQLite** is a database kept in a single file. Swap the saver, and nothing else changes:[^campusx-2025-sqlite] (3:39) [^langchain-2026-academy] (module-2)
 
 ```python
 import sqlite3
@@ -98,9 +98,9 @@ ask("Add 3 and 4", saved_chat)
 print(ask("Multiply that by 2", saved_chat))      # "that" = 7, even if you restart in between
 ```
 
-`check_same_thread=False` lets Python use the connection from several threads of the program. (Those are Python's threads, not chat threads.) To build a full chat app on top of this, see [21](21-chatbot-app-with-streaming-and-sqlite.md).
+`check_same_thread=False` lets Python use the connection from several threads of the program. (Those are Python's threads, not chat threads.)[^campusx-2025-sqlite] (7:37) To build a full chat app on top of this, see [17](17-chatbot-app-with-streaming-and-sqlite.md).
 
-**For many users: Postgres.** SQLite is one file. **Postgres** is a database server that many programs can use at once. The easiest way to try it is **Docker**, a tool that runs a program in its own isolated box, so you don't have to install it. Describe the box in `docker-compose.yml`, then start it with `docker compose up -d`:
+**For many users: Postgres.** SQLite is one file. **Postgres** is a database server that many programs can use at once. The easiest way to try it is **Docker**, a tool that runs a program in its own isolated box, so you don't have to install it. Describe the box in `docker-compose.yml`, then start it with `docker compose up -d`. The setup is adapted from CampusX:[^campusx-2026-shortterm] (11:16–12:38) [^campusx-2026-memory]
 
 ```yaml
 services:
@@ -138,9 +138,11 @@ When the `with` block ends, the connection closes. An agent used after that fail
 | `metadata["step"]` | The step number |
 | `created_at` | When it was saved |
 
-`agent.get_state_history(config)` returns all of them, newest first. A graph with two nodes in a row saves **four**: one for the new input, one before the first node, and one after each node.
+Source: [^langchain-2026-academy] (module-2)
 
-**Recovering from a crash.** **Fault tolerance** means a failure doesn't cost you the work already done. Run the graph again with the **same thread** and `None` as input ("nothing new, carry on"):
+`agent.get_state_history(config)` returns all of them, newest first. A graph with two nodes in a row saves **four**: one for the new input, one before the first node, and one after each node.[^campusx-2025-persistence] (25:35)
+
+**Recovering from a crash.** **Fault tolerance** means a failure doesn't cost you the work already done. Run the graph again with the **same thread** and `None` as input ("nothing new, carry on"):[^campusx-2025-persistence] (9:51–10:15; 38:05)
 
 ```python
 from typing import TypedDict
@@ -184,14 +186,14 @@ Step 1 doesn't run again. But the step that failed starts **from its first line*
 
 ### 2. Human-in-the-loop: pause and ask
 
-**Human-in-the-loop (HITL)** means a person approves or corrects a step. Because the state is saved, the graph can **stop completely** and continue minutes or days later.
+**Human-in-the-loop (HITL)** means a person approves or corrects a step. Because the state is saved, the graph can **stop completely** and continue minutes or days later.[^campusx-2025-hitl] (14:21) [^campusx-2025-persistence] (44:28)
 
 **Analogy:** An assistant leaves a letter on your desk for a signature. They don't stand there waiting. They do other work and pick it up once you've signed.
 
-**Why not let the agent do everything?** Agents still struggle with unclear requests, invented facts, money and ethical judgment. The CampusX video gives two core reasons for keeping a human in the loop:
+**Why not let the agent do everything?** Agents still struggle with unclear requests, invented facts, money and ethical judgment. The CampusX video gives two core reasons for keeping a human in the loop:[^campusx-2025-hitl] (4:22)
 
-- **Reliability:** a person catches mistakes before they do damage.
-- **Accountability:** for a serious decision, a person must be responsible, not a program.
+- **Accuracy:** LLMs aren't perfect. They make mistakes, misread unclear requests and invent facts. A person catches this before it does damage.
+- **Accountability:** for a serious decision, a person must be responsible, not a program.[^campusx-2025-hitl] (6:30)
 
 There are five common reasons to pause:
 
@@ -200,16 +202,20 @@ There are five common reasons to pause:
 | **Approve an action** | "May I buy 10 shares?" |
 | **Review and edit** | The agent drafts an email. You fix a sentence, then it's sent. |
 | **Clear up an unclear request** | "Book a flight to Paris." "Which date?" |
-| **Escalate** | The agent can't or shouldn't decide, so a person takes over ([12](12-guardrails-and-human-oversight.md)) |
+| **Escalate** | The agent can't or shouldn't decide, so a person takes over ([21](21-guardrails-and-human-oversight.md)) |
 | **Debug** | Stop before a step that goes wrong, and look at the state |
 
-The playlist shows three ways, from oldest to newest:
+Source: [^campusx-2025-hitl] (11:36) [^langchain-2026-academy] (module-3)
+
+The videos show three ways, from oldest to newest:
 
 | Way | How | Verdict |
 |---|---|---|
 | Ask inside the tool node with Python's `input()` | The program sits and waits | Fine for a notebook demo only |
 | **Static interrupt**: `interrupt_before` / `interrupt_after` | You list **nodes** to pause at when compiling | Simple. Pauses **every** time. |
 | **Dynamic interrupt**: `interrupt()` | You call it **inside your code**, with a question | Most flexible. Pauses only where and when you say. |
+
+Source: [^langchain-2024-hitl] (0:54–1:35) [^langchain-2024-olympiad] [^langchain-2025-functional] (8:12)
 
 #### Dynamic: `interrupt()`
 
@@ -236,7 +242,7 @@ print(final["messages"][-1].content)
 
 1. `interrupt(value)` stops the graph. `value` is whatever the person needs to see.
 2. `Command(resume=...)` continues. Its value becomes what `interrupt()` returns.
-3. The answer can be yes/no, or **feedback** such as "make it more formal".
+3. The answer can be yes/no, or **feedback** such as "make it more formal".[^langchain-2025-functional] (8:12–8:43)
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +258,7 @@ sequenceDiagram
     G-->>U: "Done, the email was sent"
 ```
 
-**In a chat program**, check after every turn whether the graph has paused. This loop works with any agent in this note:
+**In a chat program**, check after every turn whether the graph has paused. This loop works with any agent in this chapter:[^campusx-2025-hitl] (31:22)
 
 ```python
 def chat_turn(text, config, ask_human=input):
@@ -263,13 +269,13 @@ def chat_turn(text, config, ask_human=input):
     return result["messages"][-1].content
 ```
 
-The course's version checks with `if`, so it handles only one pause per turn. With `while`, a second question isn't missed.
+CampusX's version checks with `if`, so it handles only one pause per turn. With `while`, a second question isn't missed.[^campusx-2025-tutorials]
 
-> ⚠️ **When in doubt, the answer must be "no".** The course's first example asks for "(y/n)", but its code refuses only if the answer is exactly `"no"`. Type `n`, and the action is **approved**. Checks like this are called **fail-open**. Turn it around, as `send_email` does above: continue **only** on a clear "yes", and treat everything else as a refusal. The course's second example, a tool that buys stocks, does it this way.
+> ⚠️ **When in doubt, the answer must be "no".** CampusX's first example asks for "(y/n)", but its code refuses only if the answer is exactly `"no"`. Type `n`, and the action is **approved**. Checks like this are called **fail-open**. Turn it around, as `send_email` does above: continue **only** on a clear "yes", and treat everything else as a refusal. The course's second example, a tool that buys stocks, does it this way.
 
-> **Important: on resume, the paused node runs again from its first line.** Anything the node did *before* the pause happens a second time.
+> **On resume, the paused node runs again from its first line.** Anything the node did *before* the pause happens a second time.
 >
-> **Checked on LangGraph 1.3.3:** if the LLM asks for a safe tool and an interrupting tool **in the same turn**, `ToolNode` runs both, pauses, then runs the safe one **again** on resume. So put `interrupt()` first in a tool, and keep risky tools in their own node ([16](16-customer-support-agent.md) does this).
+> **Note:** Our test, LangGraph 1.3.3: if the LLM asks for a safe tool and an interrupting tool **in the same turn**, `ToolNode` runs both, pauses, then runs the safe one **again** on resume. So put `interrupt()` first in a tool, and keep risky tools in their own node ([22](22-customer-support-agent.md) does this).
 
 #### Static: `interrupt_before` and `interrupt_after`
 
@@ -286,7 +292,7 @@ result = agent.invoke(None, config)                      # None = "no new input,
 print(result["messages"][-1].content)
 ```
 
-While it's paused you can also **edit the state**. The coding-contest agent in [07](07-agent-case-studies-and-challenges.md) uses this to let a person drop in a hint:
+While it's paused you can also **edit the state**. The coding-contest agent in [24](24-agent-case-studies-and-challenges.md) uses this to let a person drop in a hint:[^langchain-2024-olympiad]
 
 ```python
 agent.update_state(config, {"messages": [HumanMessage("Hint: check the edge cases.")]})
@@ -294,13 +300,13 @@ agent.update_state(config, {"messages": [HumanMessage("Hint: check the edge case
 
 > Add a hint like this only after the tools have run (`interrupt_after=["tools"]`). Many chat APIs reject a tool request that isn't followed by its result.
 
-To **replace** a message instead of adding one, send the new text with the old message's ID. `add_messages` then overwrites it ([18](18-langgraph-state-and-messages.md), section 4).
+To **replace** a message instead of adding one, send the new text with the old message's ID. `add_messages` then overwrites it ([14](14-langgraph-state-and-messages.md), section 4).
 
-You can also choose the pause for a single run, without compiling again: `agent.invoke(inputs, config, interrupt_before=["tools"])`.
+You can also choose the pause for a single run, without compiling again: `agent.invoke(inputs, config, interrupt_before=["tools"])`.[^langchain-2026-academy] (module-3)
 
 #### A node that stands for the human
 
-Sometimes feedback should send the graph **back** to redo a step. Add an empty node as a placeholder, pause before it, and write the person's answer into the state **as if that node had said it** (`as_node`). The edges after it then decide where to go.
+Sometimes feedback should send the graph **back** to redo a step. Add an empty node as a placeholder, pause before it, and write the person's answer into the state **as if that node had said it** (`as_node`). The edges after it then decide where to go.[^langchain-2026-academy] (module-4)
 
 ```python
 from typing import Literal, TypedDict
@@ -340,11 +346,11 @@ team_graph.invoke(None, config)                                             # ha
 
 Without `as_node="human_feedback"`, LangGraph would still run the empty node afterwards. Newer code can do the same with `interrupt()` inside the node, which is usually shorter.
 
-> **Reading older code?** The academy course also shows `NodeInterrupt`, an error you raise inside a node to pause it. It has been **deprecated** since LangGraph 1.0. Use `interrupt()`. With `NodeInterrupt`, resuming without changing the state just hits the same pause again.
+> **Note:** The academy course also shows `NodeInterrupt`, an error you raise inside a node to pause it.[^langchain-2026-academy] (module-3) It has been **deprecated** since LangGraph 1.0. **[citation needed]** Use `interrupt()`. With `NodeInterrupt`, resuming without changing the state just hits the same pause again.
 
 ### 3. Time travel: go back and take another path
 
-Every checkpoint is still there. You can look at them, replay from one, or take a different path.
+Every checkpoint is still there. You can look at them, replay from one, or take a different path.[^campusx-2025-persistence] (47:36)
 
 **Analogy:** Reload an earlier save. Play on the same way (replay), or choose the other door (fork). Your first play-through isn't erased.
 
@@ -353,6 +359,8 @@ Every checkpoint is still there. You can look at them, replay from one, or take 
 | **Look** | Read the state now, or at any earlier step | `get_state`, `get_state_history` |
 | **Replay** | Continue from an old checkpoint with **no** changes | `invoke(None, old.config)` |
 | **Fork** | Continue from an old checkpoint with **something different** | Send a new message, or change the state first |
+
+Source: [^langchain-2026-academy] (module-3) [^langchain-2025-functional] (11:38–12:25)
 
 **Fork by sending a new message:**
 
@@ -382,11 +390,11 @@ new_config = agent.update_state(before_first_answer.config,
 print(agent.invoke(None, new_config)["messages"][-1].content)       # 3 + 5 = 8
 ```
 
-`update_state` only **saves** a new checkpoint. Nothing runs until you call `invoke(None, new_config)`. The old checkpoints stay in the history.
+`update_state` only **saves** a new checkpoint. Nothing runs until you call `invoke(None, new_config)`. The old checkpoints stay in the history.[^langchain-2026-academy] (module-3)
 
-It's useful for debugging ("what if it had chosen the other tool?") and for an "edit my last message" button.
+It's useful for debugging ("what if it had chosen the other tool?") and for an "edit my last message" button.[^campusx-2025-persistence] (48:21)
 
-> **Replay isn't a recording.** The academy notebook says LangGraph just re-plays steps it has already run. Checked on LangGraph 1.3.3: steps **after** the checkpoint really **run again**, including LLM calls and tools. You pay again, the answer can differ, and an email tool would send a second email. The CampusX notebook shows this nicely: replaying from just before "write a joke about pizza" gives a *different* pizza joke.
+> **Note:** Replay isn't a recording. The academy notebook says LangGraph just re-plays steps it has already run.[^langchain-2026-academy] (module-3) Our test, LangGraph 1.3.3: steps **after** the checkpoint really **run again**, including LLM calls and tools. You pay again, the answer can differ, and an email tool would send a second email. The CampusX notebook shows this nicely: replaying from just before "write a joke about pizza" gives a *different* pizza joke.[^campusx-2025-tutorials]
 
 ### 4. Store: memory across conversations
 
@@ -402,7 +410,9 @@ A thread is one conversation. Facts such as the user's name should survive into 
 | Holds | The state after each step | Small documents (dictionaries) you define |
 | Found by | `thread_id` | `namespace` + `key`, or by search |
 
-A **namespace** is like a folder path. Put the user ID in it, so users never see each other's memories.
+Source: [^langchain-2025-functional] (15:01) [^langchain-2024-semantic]
+
+A **namespace** is like a folder path. Put the user ID in it, so users never see each other's memories.[^campusx-2026-longterm] (12:05)
 
 ```python
 from langgraph.store.memory import InMemoryStore
@@ -415,7 +425,7 @@ print(store.get(("memories", "user-1"), "food").value)        # {'text': 'Loves 
 print(len(store.search(("memories", "user-1"))))              # 1: only this user's memories
 ```
 
-**Connecting it to an agent** takes two steps, the same two as in LangChain's memory template:
+**Connecting it to an agent** takes two steps, the same two as in LangChain's memory template:[^langchain-2024-memoryagents] (2:07–4:33)
 
 1. **Before the LLM call**, search the store and put the results in the system prompt.
 2. **Give the LLM a tool** to save new facts.
@@ -467,10 +477,10 @@ print(answer["messages"][-1].content)                                      # it 
 ```
 
 **Notice two safety details:**
-- LangGraph fills in `config` and `store`. The LLM never sees them, so it **can't ask for another user's data**.
-- The `memory_id` lets the LLM **update** a fact ("I moved to Paris") instead of storing two facts that disagree.
+- LangGraph fills in `config` and `store`. The LLM never sees them, so it **can't ask for another user's data**.[^langchain-2024-memoryagents] (4:04) [^langchain-2024-semantic] (4:54)
+- The `memory_id` lets the LLM **update** a fact ("I moved to Paris") instead of storing two facts that disagree.[^langchain-2024-memoryagents] (4:33)
 
-**Keeping the store after a restart.** `InMemoryStore` is lost when the program stops, just like `InMemorySaver`. `PostgresStore` works like `PostgresSaver` in section 1: same database, same `with` block, and `store.setup()` the first time.
+**Keeping the store after a restart.** `InMemoryStore` is lost when the program stops, just like `InMemorySaver`. `PostgresStore` works like `PostgresSaver` in section 1: same database, same `with` block, and `store.setup()` the first time.[^campusx-2026-longterm] [^campusx-2026-memory]
 
 ```python
 from langgraph.store.postgres import PostgresStore
@@ -480,22 +490,22 @@ with PostgresStore.from_conn_string(DB_URI) as store:
     memory_agent = graph.compile(checkpointer=InMemorySaver(), store=store)
 ```
 
-For a bigger version with a user profile, a to-do list and saved instructions, see [19](19-long-term-memory-agent.md).
+For a bigger version with a user profile, a to-do list and saved instructions, see [16](16-long-term-memory-agent.md).
 
-> Saving a wrong "fact" affects every future chat. The functional-API video therefore asks for approval (section 2) before each memory is written.
+> **Note:** Saving a wrong "fact" affects every future chat. The functional-API video therefore asks for approval (section 2) before each memory is written.[^langchain-2025-functional] (16:54)
 
 ### 5. Semantic search: find the *right* memories
 
-After many chats there are too many memories for one prompt. There are two ways to get this wrong:
+After many chats there are too many memories for one prompt. There are two ways to get this wrong:[^langchain-2024-memoryagents] (2:07–2:16)
 
 - **Too many** memories in the prompt: the useful one is buried, and the rest distract the LLM.
 - **Too few**: the one you needed is missing.
 
-**Semantic search** finds memories by **meaning**, using embeddings ([05](05-agent-memory.md), section 4). You then take the closest few.
+**Semantic search** finds memories by **meaning**, using embeddings ([07](07-agent-memory.md), section 4). You then take the closest few.
 
 **Analogy:** Ask a librarian for "something about feeling lonely". They don't look for the word "lonely" in titles. They know which books fit.
 
-It needs **three ingredients**: a store, an index setting with an embedding model, and a node that searches.
+It needs **three ingredients**: a store, an index setting with an embedding model, and a node that searches.[^langchain-2024-semantic] (1:31)
 
 ```python
 from langchain_openai import OpenAIEmbeddings
@@ -517,20 +527,22 @@ for item in store.search(user, query="What food does the user like?", limit=2):
 
 In the agent above, `chat_with_memory` already passes a `query`. Give it this store and it searches by meaning, with no other change.
 
-> **Checked on LangGraph 1.3.3:**
+> **Note:** Our test, LangGraph 1.3.3:
 > - Without an `index` setting, `query` is **ignored without a warning**. You just get unsorted items.
 > - Items saved with `index=False` can still show up in a search, at the end and with the score `None`. Use a small `limit`, or skip items without a score.
 
-In the videos, the index is set in `langgraph.json`, the settings file for LangGraph's hosted platform. The idea is the same.
+In the videos, the index is set in `langgraph.json`, the settings file for LangGraph's hosted platform. The idea is the same.[^langchain-2024-semantic]
 
 ### 6. The functional API: the same powers without a graph
 
-Maybe you already have an agent written as a plain `while` loop. The **functional API** adds persistence with two decorators. (A **decorator** is an `@name` line above a function that gives it extra abilities.)
+Maybe you already have an agent written as a plain `while` loop. The **functional API** adds persistence with two decorators. (A **decorator** is an `@name` line above a function that gives it extra abilities.)[^langchain-2025-functional]
 
 | Decorator | Put it on | What it does |
 |---|---|---|
 | `@entrypoint` | The main function | Takes the checkpointer and store, and gives you `invoke`, `stream` and so on |
 | `@task` | Each slow or costly step | Saves the step's result, so it **isn't repeated** after a pause |
+
+Source: [^langchain-2025-functional] (4:00–4:24)
 
 **Analogy:** The graph API is an architect's drawing of a house. The functional API adds smoke alarms and a power backup to the house you already live in.
 
@@ -568,19 +580,24 @@ result = math_agent.invoke(Command(resume=True), config)
 print(result[-1].content)
 ```
 
-A normal `while` loop, no nodes, no edges. On resume, `math_agent` starts from the top, but the first `call_llm` is **not** paid for again: its saved result is reused.
+A normal `while` loop, no nodes, no edges. On resume, `math_agent` starts from the top, but the first `call_llm` is **not** paid for again: its saved result is reused.[^langchain-2025-functional] (11:38)
 
-| | Graph API ([14](14-langgraph-control-flow.md)) | Functional API |
+| | Graph API ([12](12-langgraph-control-flow.md)) | Functional API |
 |---|---|---|
 | You write | State, nodes, edges | Ordinary Python (`if`, `while`) |
 | You can draw it | Yes | No fixed graph to draw |
 | Good when | The flow is complex, or others must understand it | You already have working code, or the flow is simple |
+
+Source: [^langchain-2025-functional]
 
 ### 7. Streaming: show progress while it runs
 
 `invoke` shows nothing until the whole graph is done. **Streaming** hands you pieces as they appear.
 
 **Analogy:** A pizza app. `invoke` is silence until the doorbell rings. Streaming tells you "in the oven", then "on its way".
+
+- Streaming doesn't make the model faster. An LLM writes one **token** (a piece of a word) at a time, and streaming shortens the time to the **first** word. The last one arrives at the same moment. *Like a restaurant that brings each dish when it's ready: you start eating after five minutes, not forty.*[^campusx-2025-streaming] (4:13–7:00)
+- The user can see early that an answer is going the wrong way.[^campusx-2025-streaming] (5:35)
 
 You choose what you get with `stream_mode`:
 
@@ -589,6 +606,8 @@ You choose what you get with `stream_mode`:
 | `"updates"` | Only what each node **changed** | Progress: "searching... writing..." |
 | `"values"` | The **whole state** after each step | Debugging |
 | `"messages"` | The LLM's answer in small pieces (**tokens**), as it's written | The typing effect in a chat |
+
+Source: [^langchain-2026-academy] (module-3)
 
 ```python
 agent = build_agent([add, multiply], checkpointer=InMemorySaver())
@@ -599,7 +618,7 @@ for update in agent.stream({"messages": [HumanMessage("Add 3 and 4")]}, config, 
         print(node, "→", change["messages"][-1].type)          # chat_node → ai, tools → tool, ...
 ```
 
-For tokens, each item is a pair: the piece of text, and details such as which node wrote it.
+For tokens, each item is a pair: the piece of text, and details such as which node wrote it.[^campusx-2025-streaming] (12:15–14:08)
 
 ```python
 question = {"messages": [HumanMessage("Tell me about the 49ers")]}
@@ -609,56 +628,54 @@ for piece, info in agent.stream(question, config, stream_mode="messages"):
 ```
 
 - Pass a **list** of modes, such as `["updates", "messages"]`, and you get `(mode, data)` pairs.
-- For a web page that shows the tokens as they arrive, see [21](21-chatbot-app-with-streaming-and-sqlite.md).
+- For a web page that shows the tokens as they arrive, see [17](17-chatbot-app-with-streaming-and-sqlite.md).
 - When the graph pauses for a human, the `"updates"` stream contains an `__interrupt__` entry. That's your signal to show the question.
 
-> **Older code** gets tokens with `astream_events`, which reports every event inside the graph. It still works, but `stream_mode="messages"` is simpler. The academy notebook says this mode only exists on LangGraph's server. In LangGraph 1.3.3 it works locally too.
+> **Note:** Older code gets tokens with `astream_events`, which reports every event inside the graph. It still works, but `stream_mode="messages"` is simpler. The academy notebook says this mode only exists on LangGraph's server.[^langchain-2026-academy] (module-3) Our test, LangGraph 1.3.3: it works locally too.
 
-## Common mistakes & misconceptions
+## Failure modes
 
-- **Changing the `thread_id` when you resume.** A new ID is a new conversation. The graph can't find the pause.
-- **Work before `interrupt()`.** It runs again on resume. An email sent *before* the pause would be sent twice.
-- **Thinking the checkpointer knows the user.** It knows the *thread*. Use the store for facts about a person.
-- **Letting the LLM choose the `user_id`.** One clever prompt, and it reads someone else's memories. Take it from your login system.
-- **Using `InMemorySaver` in production.** Every restart erases it.
-- **Approving by default.** Continue only on a clear "yes". A typo must never buy something.
-- **Sending the input again after a crash.** That starts a new run in the same thread. Use `invoke(None, config)` to carry on.
-- **Pausing at every step.** People stop reading and click "yes". Pause only for risky actions ([16](16-customer-support-agent.md)).
-- **Believing time travel undoes real actions.** It rewinds the *state*. A sent email stays sent, and a replay may send it again.
+| Symptom | Cause | Fix |
+|---|---|---|
+| Resuming starts a new conversation | The `thread_id` changed | Resume with the same ID |
+| An email is sent twice | It was sent before `interrupt()`, and the node restarts from its first line | Do the work **after** the pause |
+| The agent knows the user in one chat but not the next | The checkpointer knows the *thread*, not the person | Save facts about people in the store |
+| One user sees another's memories | The LLM chose the `user_id` | Take it from your login system[^langchain-2024-memoryagents] (4:04) |
+| Every restart erases the chats | `InMemorySaver` is in production | Use SQLite or Postgres |
+| A typo approves a purchase | The check fails open | Continue only on a clear "yes" |
+| After a crash, finished work runs again | The input was sent again, which starts a new run | Call `invoke(None, config)` |
+| People click "yes" without reading | The graph pauses at every step | Pause only for risky actions ([22](22-customer-support-agent.md)) |
+| A replay repeats a real action | Time travel rewinds the *state*, not the world | Block or fake side effects when you replay |
+| `query` finds nothing useful | The store has no `index` setting | Add an embedding model to the store |
 
-## Key takeaways
+## Playbook checklist
 
-- **Checkpointer + `thread_id`** = memory for one conversation. It saves the whole state after each step.
-- Use a **database** checkpointer (SQLite, Postgres) if chats must survive a restart.
-- The same saved state allows **human approval**, **time travel** and **crash recovery**. After a crash, `invoke(None, config)` carries on from the step that failed.
-- **`interrupt()`** pauses with a question, and **`Command(resume=...)`** answers it. The paused node restarts from its first line.
-- **`interrupt_before` / `interrupt_after`** pause at whole nodes. Continue with `invoke(None, config)`.
-- **Streaming** shows progress: `updates` for steps, `messages` for tokens.
-- The **store** keeps facts **across threads**. Separate users by **namespace**.
-- **Semantic search** picks the few memories that fit the current question.
-- The **functional API** gives plain Python code the same features through `@entrypoint` and `@task`.
+- [ ] Compile with a **checkpointer** and pass a **`thread_id`** in every call.
+- [ ] Use a **database** checkpointer if chats must survive a restart.
+- [ ] After a crash, continue with `invoke(None, config)`.
+- [ ] Put **`interrupt()`** first in every risky tool, and treat anything but a clear "yes" as "no".
+- [ ] Loop until there are no more interrupts.
+- [ ] Keep facts about users in the **store**, with a namespace per user.
+- [ ] Set the user ID in **your code**.
+- [ ] Add **semantic search** when there are too many memories for one prompt.
+- [ ] **Stream** `updates` for progress and `messages` for tokens.
 
 ## Sources
 
-From LangChain's [LangGraph (Python)](https://www.youtube.com/playlist?list=PLfaIDFEXuae16n2TWUkKq5PgJ0w6Pkwtg) playlist (YouTube):
+> **Note:** The academy's notebooks were read; its videos were not watched. The examples are rewritten for LangGraph 1.3.3 and were run with a stand-in for the LLM in December 2026. The Postgres code was not run. The oldest videos use names that newer versions replaced, such as `MessageGraph` and `ToolExecutor`.
 
-- [Persistence](https://youtu.be/YE6A5d8kNp4): checkpointer, threads, the "Bob" example
-- [Human-in-the-Loop](https://youtu.be/9H4gwJGgvfg): asking inside the tool node
-- [Functional API Overview](https://youtu.be/NXhyWJozM8A) (January 2025): decorators, `interrupt`, time travel, store
-- [Smarter Memory with Semantic Search in LangGraph](https://youtu.be/HfJ4h380J_U) and [Smarter LangGraph Memory Agents with Semantic Search](https://youtu.be/-BKqJim5o-0) (December 2024)
-- [Computing Olympiad Agents](https://youtu.be/UqYzzjTmKj8) and [Customer Support Bot](https://youtu.be/b3XsvoFWp4c): static interrupts and `update_state`
-
-From [LangChain Academy: *Introduction to LangGraph*](https://github.com/langchain-ai/langchain-academy), code repository (version of 24 November 2026; the notebooks were read, the videos were not watched):
-
-- Module 2: the SQLite checkpointer
-- Module 3: streaming, breakpoints, editing the state, `NodeInterrupt`, replay and fork
-- Module 4: the `human_feedback` node (a smaller version of the one in its research assistant)
-
-From CampusX's *Agentic AI using LangGraph* series (YouTube, in Hindi):
-
-- [Persistence in LangGraph | Time Travel](https://youtu.be/_IPP7_Bi8uA) (July 2025) and [Human in the loop using LangGraph](https://youtu.be/xxqZzVZ4gE0) (December 2025). Code: [langgraph-tutorials](https://github.com/campusx-official/langgraph-tutorials), notebooks 10 and 14
-- [How To Implement Short Term Memory](https://youtu.be/FSBkTI1QuvY) and [Long Term Memory in LangGraph](https://youtu.be/KrXBcokM3Tc) (January 2026): Postgres. Code: [memory-in-llms](https://github.com/campusx-official/memory-in-llms)
-
-*The captions of the CampusX videos couldn't be opened. What comes from them is based on their **code, descriptions and chapter lists**, not on what is said. The Postgres code was not run.*
-
-*The examples are rewritten for LangGraph 1.3.3 and were run with a stand-in for the LLM. The oldest videos use `MessageGraph` (now deprecated) and `ToolExecutor` (removed). Notes marked "Checked" come from small tests in December 2026, not from the videos or notebooks.*
+[^campusx-2025-hitl]: CampusX. "[Human in the loop (HITL) using LangGraph \| CampusX](https://youtu.be/xxqZzVZ4gE0)." CampusX, 2025-12-12. Video.
+[^campusx-2025-persistence]: CampusX. "[Persistence in LangGraph \| Time Travel in LangGraph \| CampusX](https://youtu.be/_IPP7_Bi8uA)." CampusX, 2025-07-30. Video.
+[^campusx-2025-sqlite]: CampusX. "[LangGraph + SQLite \| Chatbot with Database Integration \| CampusX](https://youtu.be/c6a47iX5JkU)." CampusX, 2025-08-08. Video.
+[^campusx-2025-streaming]: CampusX. "[Streaming in LangGraph \| CampusX](https://youtu.be/D1PcZaeQ2eg)." CampusX, 2025-08-03. Video.
+[^campusx-2025-tutorials]: CampusX. "[langgraph-tutorials](https://github.com/campusx-official/langgraph-tutorials)." Commit d700de2, 2025-12-16.
+[^campusx-2026-longterm]: CampusX. "[Long Term Memory in LangGraph](https://youtu.be/KrXBcokM3Tc)." CampusX, 2026-01-07. Video.
+[^campusx-2026-memory]: CampusX. "[memory-in-llms](https://github.com/campusx-official/memory-in-llms)." Commit d280e22, 2026-01-07.
+[^campusx-2026-shortterm]: CampusX. "[How To Implement Short Term Memory Using LangGraph](https://youtu.be/FSBkTI1QuvY)." CampusX, 2026-01-03. Video.
+[^langchain-2024-hitl]: LangChain. "[LangGraph: Human-in-the-Loop](https://youtu.be/9H4gwJGgvfg)." LangChain, 2024-01-17. Video.
+[^langchain-2024-memoryagents]: LangChain. "[Smarter LangGraph Memory Agents with Semantic Search](https://youtu.be/-BKqJim5o-0)." LangChain, 2024-12-04. Video.
+[^langchain-2024-olympiad]: LangChain. "[Build Computing Olympiad Agents with LangGraph](https://youtu.be/UqYzzjTmKj8)." LangChain, 2024-04-25. Video.
+[^langchain-2024-persistence]: LangChain. "[LangGraph: Persistence](https://youtu.be/YE6A5d8kNp4)." LangChain, 2024-02-05. Video.
+[^langchain-2024-semantic]: LangChain. "[Smarter Memory with Semantic Search in LangGraph](https://youtu.be/HfJ4h380J_U)." LangChain, 2024-12-05. Video.
+[^langchain-2025-functional]: LangChain. "[LangGraph Functional API Overview](https://youtu.be/NXhyWJozM8A)." LangChain, 2025-01-29. Video.
+[^langchain-2026-academy]: LangChain. "[langchain-academy](https://github.com/langchain-ai/langchain-academy)." Commit c91e13b, 2026-11-24.
