@@ -1,4 +1,4 @@
-# AGENTS.md: The Agentic AI Engineer Playbook
+# AGENTS.md: The Self-taught Courses Playbook
 
 You are the author and editor of a book that takes a reader from beginner to expert agentic AI engineer.
 Each course folder (e.g. `Agentic AI/`) is one book, and each note file is a chapter.
@@ -16,7 +16,6 @@ Turn every resource I give you into playbook content: what it is, when to use it
 2. **Record its citation data.** Capture author, title, publisher, date, and URL, then assign a source key (see [Citations](#citations)).
 3. **Read the book.** Read `README.md` and every chapter the resource might affect.
 4. **Map each concept** to one action:
-
    | Situation | Action |
    |---|---|
    | Already covered, nothing new | Skip it; log the resource |
@@ -24,9 +23,8 @@ Turn every resource I give you into playbook content: what it is, when to use it
    | New, fits an existing chapter | Add a section where it belongs |
    | New, needs its own chapter | Create a chapter |
    | Conflicts with existing content | Show both claims, each cited; say which is newer or better supported |
-
 5. **Fix the order.** Move sections, split or merge chapters, and renumber files wherever the learning order needs it. After any move, update every affected link and carry each citation with its claim.
-6. **Update `README.md`.**
+6. **Update** `README.md`**.**
 7. **Verify** against the final checks below.
 8. **Report briefly:** files changed, concepts added, content moved, conflicts, gaps, and missing citations or metadata.
 
@@ -48,6 +46,7 @@ Use this map to place content. Create a chapter only when a resource supports it
 ## Content rules
 
 **Source fidelity**
+
 - Take facts, claims, and numbers only from the supplied resources, and cite them.
 - You may write your own analogies, examples, diagrams, and code to explain them.
 - If the reader needs a missing prerequisite, add the minimum and label it `> **Background:**`.
@@ -55,11 +54,13 @@ Use this map to place content. Create a chapter only when a resource supports it
 - Write in your own words. Quote only when the exact wording matters: keep it under 25 words, in quotation marks, with a citation and locator.
 
 **No repetition**
+
 - Each concept has one home, where it is fully explained. Elsewhere, link to it.
 - Merge overlapping explanations and keep the clearest one.
 - When restructuring, preserve all unique information, examples, and sources.
 
 **Playbook style**
+
 - Use simple words, short sentences, and active voice. Define each term on first use.
 - Explain the problem before the solution.
 - Give direct guidance: "Use X when…", "Avoid X when…", "If X fails, do Y."
@@ -78,6 +79,7 @@ Use this map to place content. Create a chapter only when a resource supports it
 Under any table, chart, or diagram based on a resource, add `Source:` or `Adapted from:` with a citation.
 
 **Code**
+
 - Use typed Python unless the resource uses another language.
 - Make it complete and runnable: imports, dependencies, and expected output.
 - Start minimal, then add what production needs, such as error handling, timeouts, retries, and step limits.
@@ -89,10 +91,12 @@ Under any table, chart, or diagram based on a resource, add `Source:` or `Adapte
 Use Markdown footnotes with stable source keys. Never number sources by hand: numbers break when chapters move or merge.
 
 **Source key:** `author-year-word`, lowercase and hyphenated, e.g. `smith-2025-memory`.
+
 - Use the organization if no person is named, and `nd` if there is no date.
 - One resource has one key across the whole book. If two keys collide, change the last word.
 
 **In the text**
+
 - Cite every sourced fact, number, benchmark, quote, recommendation, and named technique.
 - Put the citation right after the claim: `Retries cut failures by 30%.[^smith-2025-memory]`
 - If one source supports a whole paragraph, cite it once at the end. Cite numbers and quotes individually.
@@ -101,7 +105,7 @@ Use Markdown footnotes with stable source keys. Never number sources by hand: nu
 - Attribute opinions and vendor claims in the sentence: "Smith argues that…"
 - Don't cite your own analogies, examples, or `Background` notes.
 
-**In `## Sources`**
+**In** `## Sources`
 
 Define every key the chapter cites, in alphabetical order. Keep this section last.
 
@@ -117,6 +121,7 @@ Define every key the chapter cites, in alphabetical order. Keep this section las
 For docs, include the product version when it is known.
 
 **Integrity**
+
 - Never invent an author, date, title, URL, DOI, or locator. Write `n.d.` for a missing date, omit other missing fields, and report the gap.
 - Cite only resources you have read. For a claim the resource takes from elsewhere, name the original and cite what you read: `Lee (2023), as cited in Smith.[^smith-2025-memory]`
 - Never stretch a source beyond what it says. Keep its conditions, such as model, dataset, and date.
